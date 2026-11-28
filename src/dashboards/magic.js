@@ -487,6 +487,7 @@ export function showMagicDashboard(container, options = {}) {
             <button type="button" data-tab="wantlist" aria-selected="${tab==='wantlist'}">Wantlist <span>${wantlist.length}</span></button>
           </nav>
           <p id="magic-viewer-notice" class="mv-notice" aria-live="polite">${esc(notice)}</p>
+          <p id="magic-gallery-progress" class="mv-notice mv-gallery-progress"${galleryState.count || galleryState.message ? '' : ' hidden'} aria-live="off">${galleryProgressHtml()}</p>
           ${tab === 'collezione' ? `<section class="mv-panel">
             <div class="mv-panel-heading"><div><h2>Collezione</h2><p>Apri una carta per leggere l’effetto. Il simbolo ◇ la aggiunge alla wantlist.</p></div><strong>${cards.reduce((sum,card)=>sum+(Number(card.quantity)||1),0)} carte</strong></div>
             <div class="mv-import"><div><h3>Aggiungi carte</h3><p>Carica una lista PDF, TXT o DOCX, fotografa una carta o prendi fino a ${MAX_FOTO} foto dalla galleria: si legge solo il nome.</p></div><div class="mv-import-actions"><label class="mv-file">Scegli file<input id="mv-file" type="file" accept=".pdf,.txt,.docx,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><span class="mv-import-photos"><button type="button" class="mv-file" id="mv-camera" aria-label="Fotografa una carta e leggine il nome"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h2.6l1.5-2.3h7.8L17.4 8H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.4" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Fotocamera</button><label class="mv-file" id="mv-gallery"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v13h-17z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m5.5 16 4.2-4.6 3 3.2 2.4-2.5 4.4 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9.3" r="1.4" fill="currentColor"/></svg>Galleria<input id="mv-photos" type="file" accept="image/*" multiple></label></span></div></div>
@@ -631,21 +632,46 @@ export function showMagicDashboard(container, options = {}) {
     // Foto dalla galleria: una carta per foto, fino a MAX_FOTO. Il nome si legge
     // in locale (nessuna immagine caricata) e finisce nella stessa revisione
     // dell'import da file, così un tasto solo salva tutto in collezione.
+    // Progresso: riga dedicata che resiste ai render successivi, quindi lo stato
+    // vive qui e il render la ridisegna invece di azzerarla.
+    const galleryState = { node: null, count: 0, total: 0, message: '' };
+    const galleryProgressHtml = () => (galleryState.count || galleryState.message
+        ? `${galleryState.message ? `<span aria-hidden="true">${esc(galleryState.message)}</span>` : ''}<strong aria-label="${galleryState.count} di ${galleryState.total}">${galleryState.count}/${galleryState.total}</strong>`
+        : '');
+    const setGalleryProgress = (count, total, message) => {
+        galleryState.count = count; galleryState.total = total; galleryState.message = message;
+        const node = container.querySelector('#magic-gallery-progress');
+        galleryState.node = node;
+        if (!node) return;
+        node.classList.toggle('is-done', total > 0 && count >= total);
+        node.setAttribute('aria-busy', String(total > 0 && count < total));
+        if (count || message) node.removeAttribute('hidden');
+        else node.setAttribute('hidden', 'hidden');
+        node.innerHTML = galleryProgressHtml();
+    };
     async function importPhotos(files) {
         if (busy || !files.length) return;
         const scelte = files.slice(0, MAX_FOTO);
         if (files.length > MAX_FOTO) setNotice(`Scelgo le prime ${MAX_FOTO} foto: oltre non è gestibile in una volta.`);
-        busy = true; setNotice(`Leggo ${scelte.length} foto sul dispositivo…`);
+        busy = true;
+        const totalSelezionate = scelte.length;
+        setGalleryProgress(0, totalSelezionate, `Galleria: ${totalSelezionate} foto da leggere…`);
         try {
-            const { cards: letti, unreadable } = await scanMagicCardPhotos(scelte, setNotice);
-            setNotice(`Cerco ${letti.length} nomi nel catalogo…`);
+            const { cards: letti, unreadable } = await scanMagicCardPhotos(scelte, (msg) => {
+                // Il messaggio del servizio resta l'avviso; se contiene il numero
+                // della foto, aggiorno anche il contatore dedicato.
+                const match = /^Leggo la foto (\d+) di (\d+)/.exec(msg || '');
+                if (match) setGalleryProgress(Number(match[1]), Math.max(totalSelezionate, Number(match[2])), msg);
+                setNotice(msg);
+            });
             pending = [...pending, ...await riconosciNomi(letti)];
             render();
             const esatte = pending.filter(item => item.card).length, daAssociare = pending.length - esatte;
-            const perse = unreadable ? ` ${unreadable} senza nome leggibile.` : '';
-            setNotice(`${esatte} carte riconosciute, ${daAssociare} da associare.${perse} Controlla e aggiungi alla collezione.`);
+            setGalleryProgress(totalSelezionate, totalSelezionate, `Galleria: ${letti.length} letti, ${unreadable} senza nome`);
+            setNotice(`Galleria: ${letti.length} nome${letti.length === 1 ? '' : 'i'} letti da ${totalSelezionate} foto${unreadable ? `, ${unreadable} senza nome leggibile` : ''}. ${esatte} carte riconosciute, ${daAssociare} da associare. Controlla e aggiungi alla collezione.`);
         } catch (error) {
-            setNotice(`Scansione delle foto non riuscita: ${error.message}`);
+            setGalleryProgress(0, totalSelezionate, `Galleria: errore — ${error.message}`);
+            setNotice(`Galleria: errore — ${error.message}`);
         } finally {
             busy = false;
         }
@@ -773,7 +799,9 @@ export function showMagicDashboard(container, options = {}) {
                 const trovati = await riconosciNomi([{ name: testo, quantity: 1 }]);
                 const trovata = trovati[0];
                 if (!trovata?.card && !trovata?.matches?.length) {
-                    riprendi(`Nel catalogo non c’è «${testo}»: inquadra meglio la riga del nome e riprova.`);
+                    pending = [...pending, { name: testo, quantity: 1 }];
+                    render();
+                    setNotice(`Ho letto «${testo}»: scegli la carta giusta o ignora la riga.`);
                     return;
                 }
                 stop();

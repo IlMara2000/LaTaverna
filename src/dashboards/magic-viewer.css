@@ -9,6 +9,10 @@
 #ui .mv-tabs button[aria-selected=true] { color:#fff; border-bottom-color:#d2aaff; }
 #ui .mv-tabs button span { display:grid; place-items:center; min-width:21px; height:21px; padding:0 5px; border-radius:12px; background:#ffffff1c; font-size:11px; }
 #ui .mv-notice { min-height:22px; margin:8px 2px 12px; color:#ead9ff; font-size:13px; }
+#ui .mv-gallery-progress { min-height:32px; color:#9a6cd6; background:#1b0f2844; border:1px solid #4a2d6e; border-radius:10px; padding:7px 12px; font-size:13px; box-shadow:0 2px 0 #241630; }
+#ui .mv-gallery-progress[hidden] { display:none; }
+#ui .mv-gallery-progress strong { margin-left:6px; color:#d9b6ff; font-variant-numeric:tabular-nums; }
+#ui .mv-gallery-progress.is-done { background:#231730; border-color:#6c4491; color:#d9b6ff; }
 #ui .mv-panel { min-height:340px; padding:clamp(16px,3vw,26px); border:1px solid #ffffff35; border-radius:23px; color:#30213d; background:linear-gradient(145deg,#fff 0%,#f8f5fc 72%,#eee5fa); box-shadow:0 16px 38px #09031355,inset 0 1px #fff; }
 #ui .mv-panel-heading { display:flex; flex-direction:column; align-items:center; gap:12px; margin-bottom:18px; text-align:center; }
 #ui .mv-panel-heading>div { display:flex; flex-direction:column; align-items:center; gap:6px; }
