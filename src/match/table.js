@@ -746,8 +746,20 @@ export function showMatchTable(host, options = {}) {
     if (event.target.closest('button:not([data-card-id]), select, input, textarea')) return;
     const id = card.dataset.cardId;
     if (!id) return;
-    // Un tocco sulla carta apre sempre l'anteprima: tappare il mana resta sul
-    // pulsante «Mana» della carta, così non si confonde lettura e mossa.
+    // La mano è una striscia di miniature accavallate: il primo tocco apre la
+    // carta sopra il tavolo (arte intera e comandi scoperti), il secondo apre
+    // l'anteprima. Sul campo il tocco apre direttamente l'anteprima, perché lì
+    // la carta è già tutta visibile. Tappare il mana resta sul pulsante
+    // «Mana» della carta, così non si confonde lettura e mossa.
+    if (card.dataset.zone === 'hand') {
+      const eraAperta = card.classList.contains('is-expanded');
+      slots.board.querySelectorAll('.mt-hand .mt-card.is-expanded')
+        .forEach(nodo => nodo.classList.remove('is-expanded'));
+      if (!eraAperta) {
+        card.classList.add('is-expanded');
+        return;
+      }
+    }
     options.onPreview?.({ id });
   };
 
