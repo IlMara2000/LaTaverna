@@ -73,8 +73,8 @@ body.magic-table-active .floating-trigger { display: none !important; }
     radial-gradient(70% 45% at 50% 100%, rgb(196 164 255 / 7%), transparent 70%);
 }
 
-/* Ogni campo ha tre corsie sovrapposte: creature in alto, permanenti e magie
-   al centro, terre in basso. Le corsie vuote restano visibili con la sola
+/* Ogni campo ha tre corsie sovrapposte: terre in alto, creature al centro,
+   permanenti e magie in basso. Le corsie vuote restano visibili con la sola
    etichetta, così si capisce dove finirà una carta appena entra. */
 .mt-field {
   display: flex;
@@ -183,8 +183,8 @@ body.magic-table-active .floating-trigger { display: none !important; }
    superficie resta continua. L'etichetta torna quando arriva la prima carta. */
 .mt-lane.is-empty .mt-lane__label { display: none; }
 
-/* Su PC le tre corsie diventano colonne affiancate (creature | permanenti |
-   terre): la finestra è larga e l'altezza è quella che manca. Sul telefono
+/* Su PC le tre corsie diventano colonne affiancate (terre | creature |
+   permanenti): la finestra è larga e l'altezza è quella che manca. Sul telefono
    restano tre fasce sovrapposte, che è l'impaginato che regge in orizzontale. */
 @media (pointer: fine) and (min-width: 760px) and (orientation: landscape) {
   .mt-table .mt-field { flex-direction: row; align-items: stretch; gap: calc(0.8 * var(--u)); }

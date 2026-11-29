@@ -87,11 +87,14 @@ function tileHtml(card, side, zone = 'board', extra = '') {
   </div>`;
 }
 
-/* Il campo si legge su tre corsie: creature, altri permanenti e magie, terre. */
+/* Il campo si legge su tre corsie: terre a sinistra, creature al centro (quelle
+   che entrano in campo si vedono lì, dove si guarda il combattimento), altri
+   permanenti e magie a destra. L'ordine dell'array è anche l'ordine delle
+   colonne sul PC e delle fasce sul telefono. */
 const LANES = [
+  { kind: 'lands', label: 'Terre', match: card => isLand(card) },
   { kind: 'creatures', label: 'Creature', match: card => isCreature(card) },
   { kind: 'permanents', label: 'Permanenti e magie', match: card => !isCreature(card) && !isLand(card) },
-  { kind: 'lands', label: 'Terre', match: card => isLand(card) },
 ];
 
 // Un campo con carte in due corsie non entra in una fascia alta una corsia
