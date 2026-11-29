@@ -776,11 +776,10 @@ export function showMagicDashboard(container, options = {}) {
 
         // Solo la fascia del titolo dentro il riquadro carta: `object-fit: cover`
         // sposta il video, quindi la posizione va riportata ai pixel della camera.
-        // Tre cose misurate su carte vere (vedi docs/lettura-carta-da-foto.md):
+        // Due cose misurate su carte vere (vedi docs/lettura-carta-da-foto.md):
         // 8% di respiro attorno alla riga, perché senza la modalità «una riga»
-        // si perde fra bordo della carta e simbolo di mana; la tela si ferma a
-        // ~900 px, perché con la camera vera il 4x fa glifi troppo grandi; e le
-        // fasce scure (nome bianco su nero) si raddrizzano prima dell’OCR.
+        // si perde fra bordo della carta e simbolo di mana, e la tela ferma a
+        // ~900 px, perché con la camera vera il 4x fa glifi troppo grandi.
         const fotogramma = () => {
             const schermo = video.getBoundingClientRect();
             const larghezza = video.videoWidth || 1, altezza = video.videoHeight || 1;
@@ -797,19 +796,11 @@ export function showMagicDashboard(container, options = {}) {
             tela.width = Math.max(320, Math.round(w * ingrandimento));
             tela.height = Math.max(80, Math.round(h * ingrandimento));
             const contesto = tela.getContext('2d');
-            const disegna = filtro => {
-                contesto.filter = 'none';
-                contesto.fillStyle = '#fff';
-                contesto.fillRect(0, 0, tela.width, tela.height);
-                contesto.filter = filtro;
-                contesto.drawImage(video, x, y, w, h, 0, 0, tela.width, tela.height);
-            };
+            contesto.fillStyle = '#fff';
+            contesto.fillRect(0, 0, tela.width, tela.height);
             // Nome chiaro su plastica scura: più contrasto aiuta l’OCR.
-            disegna('grayscale(1) contrast(1.7)');
-            const pixel = contesto.getImageData(0, 0, tela.width, tela.height).data;
-            let somma = 0, campioni = 0;
-            for (let indice = 0; indice < pixel.length; indice += 64) { somma += pixel[indice]; campioni += 1; }
-            if (somma / campioni < 128) disegna('grayscale(1) contrast(1.7) invert(1)');
+            contesto.filter = 'grayscale(1) contrast(1.7)';
+            contesto.drawImage(video, x, y, w, h, 0, 0, tela.width, tela.height);
             return tela;
         };
 

@@ -31,10 +31,10 @@ Prova del percorso vero, senza webcam: una finta camera 1280×720 con dentro la 
 | | Sol Ring | Swords to Plowshares | Counterspell |
 |---|---|---|---|
 | fascia esatta, tela 4×, «una riga» | niente (conf 0) | `ore to Powshares` (38) → fuzzy a vuoto | `ETT` (32) → 5 carte sbagliate |
-| +8% di margine, tela ≤900, inversione fasce scure | `hr` | `Swords to Plowshares` ✓ | `CT` |
+| +8% di margine e tela ≤900 | `hr` | `Swords to Plowshares` ✓ | `CT` |
 | sopra + «blocco di testo» e riga più sicura | `Sol Ring J` (86) ✓ | `Swords to Plowshares *` (75) ✓ | `Counterspell G&` (59) ✓ |
 
-Prima: 0/3 — nessun candidato giusto, e una lettura che mostra cinque carte a caso. Dopo le tre correzioni: 1/3. Dopo anche il cambio di segmentazione: 3/3, sia con la fascia normale sia invertita.
+Prima: 0/3 — nessun candidato giusto, e una lettura che mostra cinque carte a caso. Dopo il margine e la tela: 1/3. Dopo anche il cambio di segmentazione: 3/3.
 
 Cosa hanno insegnato i numeri:
 
@@ -43,7 +43,7 @@ Cosa hanno insegnato i numeri:
 - **Il 4× va limitato.** A dimensione camera i glifi arrivano a ~190 px e peggiorano: la tela buona è 800–900 px, non 2000.
 - **La modalità «una riga» non regge il margine.** Con l'8% in più entra un filo di artwork, quindi la fascia ha due righe: `pageseg 7` sceglie quella sbagliata (`CT` per «Counterspell»), `pageseg 6` le trova tutte e due.
 - **La riga giusta non è la prima.** Su Sol Ring l'artwork produce una riga inventata a confidenza 12 e «Sol Ring J» è la seconda, a 86: vale la riga più sicura fra quelle con almeno quattro lettere.
-- **L'inversione da sola non basta.** La luminanza media dell'intera fascia non distingue le barre scure (l'artwork chiaro sotto la barra la porta a 147, sopra la soglia di 128): con la riga più sicura il titolo si legge in entrambe le polarità, quindi l'inversione resta come aiuto, non come soluzione.
+- **L'inversione non serve.** Con la riga più sicura il titolo si legge in entrambe le polarità (Sol Ring 86 normale, 88 invertito), e la luminanza media dell'intera fascia non distingue comunque le barre scure: l'artwork chiaro sotto la barra la porta a 147, sopra la soglia di 128. Invertire costava una lettura dei pixel per fotogramma senza cambiare la lettura, quindi non c'è.
 
 ## Perché non funziona
 
