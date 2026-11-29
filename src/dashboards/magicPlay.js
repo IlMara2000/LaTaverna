@@ -280,6 +280,9 @@ export function showMagicPlay(container, options = {}) {
         if (botMode) {
             if (busy || disposed || !localGame) return false;
             busy = true;
+            // Una mossa del giocatore riapre la catena del bot anche se si era fermata.
+            botPlateau = 0;
+            botLastSignature = '';
             try {
                 // Una partita salvata prima dello strato M1 si aggiorna alla prima
                 // mossa: così il tavolo non resta con metà motore.
@@ -693,6 +696,13 @@ export function showMagicPlay(container, options = {}) {
     // sostituito o annullato, il numero non torna e il messaggio non fa nulla.
     let botStep = null;
     let botStepSeq = 0;
+    // Il canale non ha ritardo: una catena che non cambia più nulla girerebbe a
+    // vuoto bruciando la CPU. Si conta quindi ogni passo che lascia la partita
+    // dov'era e, dopo qualche giro, la catena si ferma (riparte alla mossa
+    // successiva del giocatore o quando la scheda torna visibile).
+    const BOT_PLATEAU_LIMIT = 4;
+    let botPlateau = 0;
+    let botLastSignature = '';
     const botChannel = typeof MessageChannel === 'function' ? new MessageChannel() : null;
 
     function cancelBotStep() {
@@ -701,18 +711,27 @@ export function showMagicPlay(container, options = {}) {
         botStep = null;
     }
 
+    /** Firma di ciò che conta per capire se un passo ha mosso la partita. */
+    const botStateSignature = state => (state
+        ? [state.step, state.activePlayer, state.priority?.playerId || '', (state.priority?.passed || []).join('+'), (state.stack || []).length].join('|')
+        : '');
+
     function runBotStep(id) {
         if (!botStep || botStep.id !== id) return;
         const step = botStep;
         botStep = null;
         if (!botMode || disposed) return;
         step.run();
+        const signature = botStateSignature(localGame);
+        botPlateau = signature === botLastSignature ? botPlateau + 1 : 0;
+        botLastSignature = signature;
     }
 
     if (botChannel) botChannel.port1.onmessage = event => runBotStep(event.data);
 
     /** Mette in coda il passo del bot: la chiama solo scheduleBotIfNeeded, che prima annulla quello vecchio. */
     function armBot(run, delay) {
+        if (botPlateau >= BOT_PLATEAU_LIMIT) return;
         botStepSeq += 1;
         const step = { run, timer: 0, id: botStepSeq };
         botStep = step;
@@ -730,6 +749,7 @@ export function showMagicPlay(container, options = {}) {
             return;
         }
         if (botToMove()) armBot(() => botMove(), 380);
+        else { botPlateau = 0; botLastSignature = ''; }
     }
 
     // ── il bot ──────────────────────────────────────────────────────────
@@ -1903,7 +1923,13 @@ export function showMagicPlay(container, options = {}) {
     render();
     if (room?.code) watch(room);
 
-    const onVisible = () => { if (document.visibilityState === 'visible') syncNow(); };
+    const onVisible = () => {
+        if (document.visibilityState !== 'visible') return;
+        // Tornando in primo piano la catena del bot può ripartire.
+        botPlateau = 0;
+        botLastSignature = '';
+        syncNow();
+    };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
 
