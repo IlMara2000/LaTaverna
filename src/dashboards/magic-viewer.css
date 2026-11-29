@@ -231,9 +231,18 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-camera__box { display:grid; gap:10px; width:min(100%,560px); max-height:100%; overflow:auto; padding:14px; border:1px solid #ffffff2e; border-radius:20px; background:#1b1226; color:#f4ecff; box-shadow:0 18px 44px #000000a6; }
 #ui .mv-camera__stage { position:relative; overflow:hidden; aspect-ratio:4/3; border-radius:14px; background:#000; }
 #ui .mv-camera__video { display:block; width:100%; height:100%; object-fit:cover; }
-#ui .mv-camera__guide { position:absolute; inset-inline:10%; top:34%; height:16%; border:2px solid #ffd682; border-radius:10px; box-shadow:0 0 0 100vmax #00000066; }
-#ui .mv-camera__guide span { display:inline-block; padding:2px 6px; border-radius:0 0 6px 0; background:#00000099; color:#ffd682; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
-#ui .mv-camera__letters { position:absolute; inset-inline:8px; bottom:8px; min-height:28px; margin:0; padding:6px 8px; border-radius:8px; background:#000000a8; color:#b8ffd0; font-family:ui-monospace,SFMono-Regular,monospace; font-size:14px; letter-spacing:.14em; text-transform:uppercase; }
+/* Il riquadro giallo ha la forma della carta (63:88): è la guida, non un
+   ritaglio trovato dall'app. La fascia verde interna copre la riga del nome ed
+   è l'unica parte che finisce all'OCR. */
+#ui .mv-camera__guide { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:min(86%,360px); aspect-ratio:63/88; border:2px dashed #ffd682cc; border-radius:12px; box-shadow:0 0 0 100vmax #00000066; }
+#ui .mv-camera__title { position:absolute; top:3%; left:4%; right:4%; height:13%; border:2px solid #b8ffd0; border-radius:6px; background:#b8ffd014; box-shadow:0 0 10px #b8ffd040; }
+#ui .mv-camera__guide-label { position:absolute; inset-inline:0; bottom:6px; text-align:center; white-space:nowrap; overflow:hidden; color:#ffd682; font-size:11px; letter-spacing:.06em; text-transform:uppercase; text-shadow:0 1px 3px #000; }
+#ui .mv-camera__matches { display:grid; gap:6px; }
+#ui .mv-camera__match { display:grid; gap:2px; padding:9px 11px; border:1px solid #ffffff2e; border-radius:10px; background:#ffffff10; color:#f4ecff; font:inherit; text-align:left; cursor:pointer; }
+#ui .mv-camera__match strong { font-size:14px; }
+#ui .mv-camera__match small { color:#bda9d0; font-size:11px; }
+#ui .mv-camera__match:hover, #ui .mv-camera__match:focus-visible { border-color:#ffd682; background:#ffd68214; outline:none; }
+#ui .mv-camera__letters { min-height:28px; margin:0; padding:6px 8px; border-radius:8px; background:#0d0714a8; color:#b8ffd0; font-family:ui-monospace,SFMono-Regular,monospace; font-size:14px; letter-spacing:.14em; text-transform:uppercase; }
 #ui .mv-camera__hint { margin:0; min-height:20px; color:#d8cae5; font-size:13px; }
 #ui .mv-camera__actions { display:flex; flex-wrap:wrap; gap:8px; }
 #ui .mv-camera__actions .mv-button, #ui .mv-camera__actions .mv-text-button { flex:1 1 auto; min-height:44px; }
@@ -242,4 +251,15 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
   #ui .mv-camera__box { padding:10px; }
   #ui .mv-camera__stage { aspect-ratio:3/4; }
   #ui .mv-import-actions { width:100%; flex-direction:column; }
+}
+/* Telefono in orizzontale: 390 px di altezza non bastano per impilare video e
+   comandi (stretto sull'altezza la carta restava larga 87 px). Due colonne: il
+   video prende le quattro righe della prima, lettere, suggerimento, candidati e
+   pulsanti cadono da soli nella seconda. */
+@media(orientation:landscape) and (max-height:520px) {
+  #ui .mv-camera { padding:8px; }
+  #ui .mv-camera__box { width:min(100%,700px); height:100%; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto; }
+  #ui .mv-camera__stage { grid-column:1; grid-row:1/span 4; aspect-ratio:auto; }
+  #ui .mv-camera__matches { overflow:auto; }
+  #ui .mv-camera__guide { height:92%; }
 }

@@ -1,6 +1,6 @@
 # Leggere una carta da una foto: cosa è stato provato
 
-Registro delle prove fatte (novembre 2026) sul riconoscimento automatico di una carta MTG da una foto, con i numeri misurati. Serve a non ripercorrere le stesse strade: **nessuna delle quattro ha superato la soglia di accettabilità sulle foto reali**, quindi nell'app non c'è rilevamento automatico della carta.
+Registro delle prove fatte (novembre 2026) sul riconoscimento automatico di una carta MTG da una foto, con i numeri misurati. Serve a non ripercorrere le stesse strade: **nessuna delle quattro ha superato la soglia di accettabilità sulle foto reali**, quindi nell'app non c'è rilevamento automatico della carta. Al suo posto c'è la guida all'inquadratura descritta in fondo.
 
 ## Come si misura
 
@@ -36,7 +36,7 @@ Senza raddrizzamento: 0 letture utili su tutte e nove le immagini; raddoppiando 
 
 Solo tre strade hanno una possibilità concreta, in ordine di costo:
 
-1. **Guidare l'inquadratura**: overlay con il rettangolo della carta e OCR della fascia titolo del rettangolo centrale, senza rilevamento. Costa poco e sfrutta l'OCR che già esiste (`src/services/magicDocumentScan.js` + fuzzy di Scryfall in `src/dashboards/magic.js`).
+1. **Guidare l'inquadratura — fatta.** La fotocamera della collezione (`src/dashboards/magic.js`, stili in `src/dashboards/magic-viewer.css`) non cerca più la carta: mostra un riquadro tratteggiato con le proporzioni della carta (63:88) da riempire, con dentro la fascia verde del titolo (3–16% dell'altezza), e manda all'OCR **solo quella fascia**. Il nome letto non viene aggiunto da solo: si interroga il catalogo (nome esatto, poi `name:`, poi stampa italiana, poi fuzzy di Scryfall) e si mostrano fino a 5 candidati da confermare col tocco. Layout misurato a 390×844 e 844×390: guida 258×360 e 229×320 (rapporto 0,72), fascia al 3,4–3,6% della carta, alta il 12,8% e larga il 90%, nessuna sovrapposizione fra etichetta, riga delle lettere e suggerimento. In orizzontale il pannello passa a **due colonne** (video a tutta altezza a sinistra, lettere/suggerimento/candidati/pulsanti a destra): impilati, con 390 px di altezza la carta restava larga 87 px, troppo stretta per inquadrare.
 2. **Ritaglio manuale**: l'utente trascina i quattro angoli, poi vale la stessa pipeline del punto 1 (l'omografia e il raddrizzamento sono già scritti e funzionano).
 3. **Rilevatore addestrato** per bordo carta: è l'unico che regge dita, ombre e oggetti carta‑simili, ma richiede un modello e un dataset di foto scattate col telefono.
 

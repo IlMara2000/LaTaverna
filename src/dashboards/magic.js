@@ -713,11 +713,11 @@ export function showMagicDashboard(container, options = {}) {
     }
 
     /* ── fotocamera: il nome di una carta letto dal vivo ────────────────────
-       Nessuna foto viene salvata: si riconosce solo la riga del nome dentro il
-       riquadro giallo. Le lettere lette si accumulano a schermo (come un QR
-       che si completa); quando due letture coincidono la fotocamera si chiude
-       e parte la ricerca nel catalogo. Se il nome non si legge o non esiste,
-       il riquadro resta aperto, dice cosa non ha funzionato e si riprova. */
+       Nessuna foto viene salvata e nessun riquadro viene trovato da solo: il
+       riquadro giallo ha la forma della carta, e chi fotografa la fa entrare
+       tutta lì dentro; la fascia verde copre la riga del nome. Si legge solo
+       quella fascia, poi i candidati dello fuzzy di Scryfall si confermano a
+       mano. Se il nome non si legge il riquadro resta aperto e si riprova. */
     const apriFotocamera = async () => {
         if (cameraStop) return;
         if (!navigator.mediaDevices?.getUserMedia) {
@@ -730,10 +730,16 @@ export function showMagicDashboard(container, options = {}) {
           <div class="mv-camera__box" role="dialog" aria-modal="true" aria-label="Leggi il nome di una carta con la fotocamera">
             <div class="mv-camera__stage">
               <video class="mv-camera__video" playsinline muted autoplay></video>
-              <div class="mv-camera__guide" aria-hidden="true"><span>Nome della carta</span></div>
-              <p class="mv-camera__letters" aria-live="polite"></p>
+              <div class="mv-camera__guide" aria-hidden="true">
+                <span class="mv-camera__title"></span>
+                <span class="mv-camera__guide-label">Riempilo con la carta</span>
+              </div>
             </div>
-            <p class="mv-camera__hint" role="status">Inquadra la riga con il nome: la lettura si ferma da sola.</p>
+            <!-- La riga letta sta fuori dal video: sovrapposta al fotogramma
+                 finiva sopra il bordo basso della carta e l'etichetta. -->
+            <p class="mv-camera__letters" aria-live="polite"></p>
+            <p class="mv-camera__hint" role="status">Fai entrare tutta la carta nel riquadro: la fascia verde deve coprire il titolo.</p>
+            <div class="mv-camera__matches" hidden></div>
             <div class="mv-camera__actions">
               <button type="button" class="mv-button" data-camera-read>Leggi adesso</button>
               <button type="button" class="mv-button mv-soft" data-camera-retry hidden>Riprova</button>
@@ -748,7 +754,8 @@ export function showMagicDashboard(container, options = {}) {
         const stato = overlay.querySelector('.mv-camera__hint');
         const leggiOra = overlay.querySelector('[data-camera-read]');
         const riprova = overlay.querySelector('[data-camera-retry]');
-        let stream = null, worker = null, timer = null, fermo = false, letture = 0, precedente = '';
+        const scelte = overlay.querySelector('.mv-camera__matches');
+        let stream = null, worker = null, timer = null, fermo = false, letture = 0, ultimaRicerca = '';
 
         const onKey = evento => { if (evento.key === 'Escape') { evento.preventDefault(); stop(); } };
         const stop = () => {
@@ -767,14 +774,14 @@ export function showMagicDashboard(container, options = {}) {
         chiudi.addEventListener('click', stop);
         chiudi.focus();
 
-        // Solo la riga dentro il riquadro: `object-fit: cover` sposta il video,
-        // quindi la posizione del riquadro va riportata ai pixel della camera.
+        // Solo la fascia del titolo dentro il riquadro carta: `object-fit: cover`
+        // sposta il video, quindi la posizione va riportata ai pixel della camera.
         const fotogramma = () => {
             const schermo = video.getBoundingClientRect();
             const larghezza = video.videoWidth || 1, altezza = video.videoHeight || 1;
             const scala = Math.max(schermo.width / larghezza, schermo.height / altezza);
             const offsetX = (schermo.width - larghezza * scala) / 2, offsetY = (schermo.height - altezza * scala) / 2;
-            const guida = overlay.querySelector('.mv-camera__guide').getBoundingClientRect();
+            const guida = overlay.querySelector('.mv-camera__title').getBoundingClientRect();
             const x = (guida.left - schermo.left - offsetX) / scala, y = (guida.top - schermo.top - offsetY) / scala;
             const w = guida.width / scala, h = guida.height / scala;
             const tela = document.createElement('canvas');
@@ -791,31 +798,49 @@ export function showMagicDashboard(container, options = {}) {
             .replace(/[^\p{L}' ]/gu, ' ').replace(/\s+/g, ' ').trim()
             .split(' ').filter(parola => parola.length >= 2).slice(0, 6).join(' ').slice(0, 60);
 
-        const cerca = async testo => {
+        // Candidati da confermare: il nome letto non si aggiunge da solo, perché
+        // una lettura sola sbaglia troppo spesso. La prima voce è la
+        // corrispondenza esatta o lo fuzzy di Scryfall, le altre sono le simili.
+        const mostraCandidati = async testo => {
             fermo = true;
             clearInterval(timer); timer = null;
             stato.textContent = `Cerco «${testo}» nel catalogo…`;
             const riprendi = messaggio => {
                 stato.textContent = messaggio;
-                fermo = false; letture = 0; precedente = ''; riprova.hidden = false; leggiOra.disabled = false;
+                fermo = false; letture = 0; ultimaRicerca = ''; riprova.hidden = false; leggiOra.disabled = false;
+                scelte.hidden = true; scelte.innerHTML = '';
                 clearInterval(timer);
                 timer = setInterval(() => { void leggi(); }, 1200);
             };
             try {
                 const trovati = await riconosciNomi([{ name: testo, quantity: 1 }]);
-                const trovata = trovati[0];
-                if (!trovata?.card && !trovata?.matches?.length) {
-                    // Nessun candidato da scegliere: una riga senza opzioni non si
-                    // può risolvere, quindi si riprova invece di aggiungerla.
-                    riprendi(`Non trovo «${testo}» nel catalogo: inquadra meglio la riga del nome e riprova.`);
+                const visti = new Set(), candidati = [];
+                for (const card of [trovati[0]?.card, ...(trovati[0]?.matches || [])]) {
+                    if (!card?.id || visti.has(card.id)) continue;
+                    visti.add(card.id); candidati.push(card);
+                    if (candidati.length >= 5) break;
+                }
+                if (!candidati.length) {
+                    riprendi(`Non trovo «${testo}»: avvicina la carta, evita i riflessi e riprova.`);
                     return;
                 }
-                stop();
-                pending = [...pending, ...trovati];
-                render();
-                setNotice(trovata.card
-                    ? `Letta «${trovata.card.printedName || trovata.card.name}»: controlla il risultato e aggiungila alla collezione.`
-                    : `Ho letto «${testo}»: scegli la carta giusta o ignora la riga.`);
+                scelte.innerHTML = candidati.map((card, indice) => {
+                    const nome = card.printedName || card.name;
+                    const lingua = card.printedName && card.printedName !== card.name ? ` · ${card.name}` : '';
+                    return `<button type="button" class="mv-camera__match" data-camera-match="${indice}"><strong>${esc(nome)}</strong><small>${esc(card.set_name || card.set || '')}${esc(lingua)}</small></button>`;
+                }).join('');
+                scelte.hidden = false;
+                riprova.hidden = false;
+                leggiOra.disabled = false;
+                stato.textContent = `Ho letto «${testo}»: conferma la carta giusta.`;
+                candidati.forEach((card, indice) => {
+                    scelte.querySelector(`[data-camera-match="${indice}"]`).addEventListener('click', () => {
+                        pending = [...pending, { name: card.name, quantity: 1, card }];
+                        stop();
+                        render();
+                        setNotice(`Aggiunta «${card.printedName || card.name}»: controlla il risultato e salva in collezione.`);
+                    });
+                });
             } catch (errore) {
                 riprendi(`Ricerca non riuscita (${errore.message}): riprova quando la rete torna.`);
             }
@@ -830,16 +855,16 @@ export function showMagicDashboard(container, options = {}) {
                 const testo = testoLetto(data.text);
                 lettere.textContent = testo || '···';
                 if (!testo) {
-                    stato.textContent = 'Non vedo lettere: avvicina la carta o sposta il riflesso sulla plastica.';
-                } else if (testo.length >= 4 && testo === precedente) {
-                    await cerca(testo);
+                    stato.textContent = 'Non vedo il titolo: la fascia verde deve stare sulla riga del nome.';
+                } else if (testo.length >= 4 && testo !== ultimaRicerca) {
+                    ultimaRicerca = testo;
+                    await mostraCandidati(testo);
                     return;
                 } else {
-                    stato.textContent = `Ho letto «${testo}». Tieni ferma la carta un istante.`;
-                    precedente = testo;
+                    stato.textContent = `Ho letto «${testo}»: inquadra il titolo intero dentro la fascia.`;
                 }
                 letture += 1;
-                if (letture >= 8 && !fermo) {
+                if (letture >= 10 && !fermo) {
                     riprova.hidden = false;
                     stato.textContent = 'Il nome resta poco leggibile: premi «Riprova» con più luce o usa l’import da file.';
                     clearInterval(timer); timer = null;
@@ -854,7 +879,8 @@ export function showMagicDashboard(container, options = {}) {
 
         leggiOra.addEventListener('click', () => { void leggi(); });
         riprova.addEventListener('click', () => {
-            fermo = false; letture = 0; precedente = ''; riprova.hidden = true; leggiOra.disabled = false;
+            fermo = false; letture = 0; ultimaRicerca = ''; riprova.hidden = true; leggiOra.disabled = false;
+            scelte.hidden = true; scelte.innerHTML = '';
             clearInterval(timer); timer = setInterval(() => { void leggi(); }, 1200);
             void leggi();
         });
