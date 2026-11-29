@@ -776,21 +776,40 @@ export function showMagicDashboard(container, options = {}) {
 
         // Solo la fascia del titolo dentro il riquadro carta: `object-fit: cover`
         // sposta il video, quindi la posizione va riportata ai pixel della camera.
+        // Tre cose misurate su carte vere (vedi docs/lettura-carta-da-foto.md):
+        // 8% di respiro attorno alla riga, perché senza la modalità «una riga»
+        // si perde fra bordo della carta e simbolo di mana; la tela si ferma a
+        // ~900 px, perché con la camera vera il 4x fa glifi troppo grandi; e le
+        // fasce scure (nome bianco su nero) si raddrizzano prima dell’OCR.
         const fotogramma = () => {
             const schermo = video.getBoundingClientRect();
             const larghezza = video.videoWidth || 1, altezza = video.videoHeight || 1;
             const scala = Math.max(schermo.width / larghezza, schermo.height / altezza);
             const offsetX = (schermo.width - larghezza * scala) / 2, offsetY = (schermo.height - altezza * scala) / 2;
             const guida = overlay.querySelector('.mv-camera__title').getBoundingClientRect();
-            const x = (guida.left - schermo.left - offsetX) / scala, y = (guida.top - schermo.top - offsetY) / scala;
-            const w = guida.width / scala, h = guida.height / scala;
+            const respiro = 0.08;
+            const margineX = guida.width * respiro, margineY = guida.height * respiro;
+            const x = (guida.left - schermo.left - offsetX - margineX) / scala;
+            const y = (guida.top - schermo.top - offsetY - margineY) / scala;
+            const w = (guida.width + margineX * 2) / scala, h = (guida.height + margineY * 2) / scala;
+            const ingrandimento = Math.min(4, Math.max(1, 900 / w));
             const tela = document.createElement('canvas');
-            tela.width = Math.max(320, Math.round(w * 4));
-            tela.height = Math.max(80, Math.round(h * 4));
+            tela.width = Math.max(320, Math.round(w * ingrandimento));
+            tela.height = Math.max(80, Math.round(h * ingrandimento));
             const contesto = tela.getContext('2d');
+            const disegna = filtro => {
+                contesto.filter = 'none';
+                contesto.fillStyle = '#fff';
+                contesto.fillRect(0, 0, tela.width, tela.height);
+                contesto.filter = filtro;
+                contesto.drawImage(video, x, y, w, h, 0, 0, tela.width, tela.height);
+            };
             // Nome chiaro su plastica scura: più contrasto aiuta l’OCR.
-            contesto.filter = 'grayscale(1) contrast(1.7)';
-            contesto.drawImage(video, x, y, w, h, 0, 0, tela.width, tela.height);
+            disegna('grayscale(1) contrast(1.7)');
+            const pixel = contesto.getImageData(0, 0, tela.width, tela.height).data;
+            let somma = 0, campioni = 0;
+            for (let indice = 0; indice < pixel.length; indice += 64) { somma += pixel[indice]; campioni += 1; }
+            if (somma / campioni < 128) disegna('grayscale(1) contrast(1.7) invert(1)');
             return tela;
         };
 
@@ -850,9 +869,14 @@ export function showMagicDashboard(container, options = {}) {
             if (!worker || fermo) return;
             leggiOra.disabled = true;
             try {
-                const { data } = await worker.recognize(fotogramma());
+                const { data } = await worker.recognize(fotogramma(), {}, { blocks: true });
                 if (fermo) return;
-                const testo = testoLetto(data.text);
+                // La fascia include anche il bordo della carta e un filo di
+                // artwork: sull’artwork tesseract inventa righe a bassa
+                // confidenza, quindi vale la riga più sicura, non la prima.
+                const righe = (data.blocks || []).flatMap(blocco => blocco.paragraphs || []).flatMap(paragrafo => paragrafo.lines || []);
+                const migliore = righe.filter(riga => /[\p{L}]{4,}/u.test(riga.text)).sort((a, b) => (b.confidence || 0) - (a.confidence || 0))[0];
+                const testo = testoLetto(migliore?.text || data.text);
                 lettere.textContent = testo || '···';
                 if (!testo) {
                     stato.textContent = 'Non vedo il titolo: la fascia verde deve stare sulla riga del nome.';
@@ -898,8 +922,9 @@ export function showMagicDashboard(container, options = {}) {
         await video.play().catch(() => { /* il primo fotogramma arriva comunque */ });
         stato.textContent = 'Preparo il riconoscimento…';
         try {
-            // Lo stesso OCR dei PDF, già impostato per una riga di testo.
-            worker = await creaWorkerOcr(7);
+            // Lo stesso OCR dei PDF, su un blocco di testo: la modalità «una
+            // riga» (7) si perdeva i titoli bianco su nero della carta vecchia.
+            worker = await creaWorkerOcr(6);
             // Chiusa mentre il worker si caricava: va spento lo stesso.
             if (fermo) { void worker.terminate(); worker = null; return; }
             stato.textContent = 'Inquadra la riga con il nome: la lettura si ferma da sola.';

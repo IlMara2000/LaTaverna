@@ -6,7 +6,7 @@ Registro delle prove fatte (novembre 2026) sul riconoscimento automatico di una 
 
 - **4 compositi**: la carta vera (Sol Ring, scansione Scryfall) proiettata con omografia su tavoli veri fotografati, sfocatura e JPEG come una foto da telefono. Due su tavolo scuro (`Magic the Gathering - Deck.jpg`), due su tavolo chiaro a quadri (`Campo de juego Magic.jpg`). Proporzioni della carta vere (0,716), inclinazioni 3–20°, una prospettiva lieve.
 - **5 foto vere**: una carta tenuta in mano (Unsplash, inclinata ~10°, dita sul bordo) e quattro da Wikimedia Commons (carte sul tavolo, partite, mazzo).
-- OCR: tesseract.js 7, `eng`, `langPath public/ocr`, `gzip: true` — la stessa configurazione dell'app.
+- OCR: tesseract.js 7, `eng`, `langPath public/ocr`, `gzip: true` — la stessa configurazione dell'app. La prova della guida (sezione sotto) usa la finta camera a 1280×720 e legge i candidati dal DOM dell'overlay vero.
 - Un caso conta come **riconosciuto** solo se il testo letto, passato a `api.scryfall.com/cards/named?fuzzy=`, restituisce il nome giusto. Le confidenze sono quelle di tesseract.
 
 ## Risultati
@@ -23,6 +23,27 @@ Dettaglio della strada migliore (contorni), compositi: caso‑1 «Sol Ring» 81%
 Foto vere, con e senza rifinitura: foto in mano → 0 contorni (le dita aprono il bordo); tre foto → nessun contorno; due foto → un quadrilatero ma letture inutilizzabili («Sidon Lip ccc», «anil», «a bog»). La rifinitura sposta i lati di 8–13 px su 800 (2–3% della carta) ma non cambia nessun esito.
 
 Senza raddrizzamento: 0 letture utili su tutte e nove le immagini; raddoppiando il fotogramma escono solo frammenti («neo Heron Onn», «witcon Onn», «Mogg Wry»).
+
+## La catena della guida, misurata
+
+Prova del percorso vero, senza webcam: una finta camera 1280×720 con dentro la carta proiettata dove la vede l'overlay (carta larga 227 px sullo schermo = 475 px nei pixel della camera), l'overlay della collezione aperto `getUserMedia` sostituito dallo stream, il worker dell'app e `riconosciNomi` veri, i candidati letti dal DOM. Tre carte Scryfall: Sol Ring, Swords to Plowshares, Counterspell.
+
+| | Sol Ring | Swords to Plowshares | Counterspell |
+|---|---|---|---|
+| fascia esatta, tela 4×, «una riga» | niente (conf 0) | `ore to Powshares` (38) → fuzzy a vuoto | `ETT` (32) → 5 carte sbagliate |
+| +8% di margine, tela ≤900, inversione fasce scure | `hr` | `Swords to Plowshares` ✓ | `CT` |
+| sopra + «blocco di testo» e riga più sicura | `Sol Ring J` (86) ✓ | `Swords to Plowshares *` (75) ✓ | `Counterspell G&` (59) ✓ |
+
+Prima: 0/3 — nessun candidato giusto, e una lettura che mostra cinque carte a caso. Dopo le tre correzioni: 1/3. Dopo anche il cambio di segmentazione: 3/3, sia con la fascia normale sia invertita.
+
+Cosa hanno insegnato i numeri:
+
+- **Non è la larghezza a schermo.** L'OCR non vede i 227 px dell'overlay: con un flusso 720p la fascia arriva già a 497 px di camera. Anche ritagliando dalla scansione a piena risoluzione (488 px di carta) il testo si legge male allo stesso modo.
+- **Otto per cento di respiro aiuta.** Senza margine Swords resta a confidenza 38 («ore to Powshares», che il fuzzy non recupera); con il margine sale a 82.
+- **Il 4× va limitato.** A dimensione camera i glifi arrivano a ~190 px e peggiorano: la tela buona è 800–900 px, non 2000.
+- **La modalità «una riga» non regge il margine.** Con l'8% in più entra un filo di artwork, quindi la fascia ha due righe: `pageseg 7` sceglie quella sbagliata (`CT` per «Counterspell»), `pageseg 6` le trova tutte e due.
+- **La riga giusta non è la prima.** Su Sol Ring l'artwork produce una riga inventata a confidenza 12 e «Sol Ring J» è la seconda, a 86: vale la riga più sicura fra quelle con almeno quattro lettere.
+- **L'inversione da sola non basta.** La luminanza media dell'intera fascia non distingue le barre scure (l'artwork chiaro sotto la barra la porta a 147, sopra la soglia di 128): con la riga più sicura il titolo si legge in entrambe le polarità, quindi l'inversione resta come aiuto, non come soluzione.
 
 ## Perché non funziona
 
