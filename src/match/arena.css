@@ -173,14 +173,14 @@ body.magic-arena-active #ui #app { padding: 0 !important; overflow: hidden !impo
 .magic-play > .mp-panel:is(:has(#play-join), .mp-friends) { order: -1; }
 .magic-play > .mp-panel:has(.mp-roster) { order: 1; }
 
-/* Card d'avvio: un solo gesto per giocare. */
+/* Card d'avvio: un solo gesto per giocare. Nessun alone viola in cima e nessuna
+   ombra colorata sotto il pulsante: la scheda è la stessa superficie delle
+   altre, più il bordo acceso che dice «si comincia da qui». */
 .magic-play > .mp-panel:is(:has([data-start-bot]), .mp-start-hero) {
-    gap: 14px;
-    padding: 22px 20px 24px;
+    gap: var(--mp-s3);
+    padding: 20px 20px 24px;
     border-color: rgba(196, 164, 255, 0.42);
-    background:
-        radial-gradient(130% 150% at 50% 0%, rgba(139, 92, 246, 0.38), transparent 70%),
-        var(--mp-panel);
+    background: var(--mp-panel);
 }
 .magic-play > .mp-panel:is(:has([data-start-bot]), .mp-start-hero) h2 { font-size: 1.45rem; }
 .magic-play > .mp-panel:is(:has([data-start-bot]), .mp-start-hero) p { font-size: 0.88rem; }
@@ -189,8 +189,7 @@ body.magic-arena-active #ui #app { padding: 0 !important; overflow: hidden !impo
     font-size: 1.02rem;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    background: linear-gradient(135deg, #8b5cf6, #4c1d95);
-    box-shadow: 0 12px 34px rgba(76, 29, 149, 0.45);
+    background: #4a2c78;
 }
 
 /* Il mazzo è un'impostazione, non un pannello da leggere. */
@@ -198,8 +197,8 @@ body.magic-arena-active #ui #app { padding: 0 !important; overflow: hidden !impo
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 14px;
-    padding: 14px 16px;
+    gap: 8px 12px;
+    padding: 12px 16px;
 }
 .magic-play > .mp-panel:has(#play-deck) > .mp-overline,
 .magic-play > .mp-panel:has(#play-deck) > h2 { display: none; }
@@ -209,7 +208,7 @@ body.magic-arena-active #ui #app { padding: 0 !important; overflow: hidden !impo
 /* Gli amici restano raggiungibili, ma non occupano la scena. */
 .magic-play > .mp-friends {
     gap: 12px;
-    padding: 14px 16px;
+    padding: 12px 16px;
 }
 .magic-play > .mp-friends > summary {
     display: flex;

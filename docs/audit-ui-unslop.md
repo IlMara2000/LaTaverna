@@ -149,9 +149,30 @@ spaziate, tre raggi diversi per la stessa famiglia di controlli).
 
 ## Prossimi passi (ordine unslop)
 
-1. Spazi (griglia 4px, raggi annidati, un solo modo per i contatori).
+1. **Fatto** — Spazi (8/12/16 sui 4px, raggi controllo 8 / carta 12 / pannello
+   16, un solo modo per i contatori) e superfici: i gradienti viola sono
+   appiattiti dentro la palette. Dettaglio in fondo.
 2. Testi (lobby in tre righe, etichette corte, via il maiuscolo spaziato).
 3. Tipografia (una display + una UI, pavimento 11-12px, numeri tabulari).
 4. Dettagli (icone da un set solo, bordi capello, pillole → testo).
-5. Superfici (appiattire i gradienti viola **dentro** la palette, togliere
-   l'alone dal tavolo, una sola superficie per sezione).
+5. Superfici rimaste (il tema chiaro della collezione contro il tavolo scuro:
+   serve decidere quale dei due è la Taverna).
+
+## Passo 1 — cosa è cambiato
+
+- `magicPlay.css`: scala di spazi e raggi come variabili
+  (`--mp-s2/s3/s4`, `--mp-r-control/card/panel`); tutti i `border-radius`
+  9/10/14/18 portati ai tre valori; padding dei pannelli sulla griglia;
+  select e pulsanti a 44px di altezza minima.
+- Pulsanti: via il `linear-gradient` viola, dentro `#4a2c78` (uno degli stop
+  che c'erano) e via l'ombra colorata e il gradiente d'alone della card
+  d'avvio in `arena.css`.
+- `table.css`: `.mt-board` senza i due aloni viola (passa il fondo del
+  tavolo), ombra del campo neutra, `CMD n/21` non più pillola rossa ma testo
+  con cifre tabulari, come gli altri contatori della testata.
+- Palette intatta: nessuna tinta nuova, solo toni già presenti usati in
+  pieno invece che in gradiente.
+
+Verifica: `npm run lint` ok; `npm run test:table` con gli stessi 4 errori
+preesistenti di `blocco/ingresso` e nessuna misura di layout fuori soglia;
+lobby e tavolo guardati a 1280×800 e 1440×900.

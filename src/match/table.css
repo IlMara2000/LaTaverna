@@ -65,12 +65,10 @@ body.magic-table-active .floating-trigger { display: none !important; }
   block-size: 100%;
   padding: calc(1.4 * var(--u)) calc(1.6 * var(--u));
   gap: calc(0.9 * var(--u));
-  /* Una sola superficie: la luce del tavolo attraversa i campi, la mano e la
-     barra comandi. Prima ogni fascia aveva il suo riquadro e il tavolo
-     sembrava un modulo con cinque scomparti. */
-  background:
-    radial-gradient(90% 62% at 50% 46%, rgb(120 92 180 / 14%), transparent 72%),
-    radial-gradient(70% 45% at 50% 100%, rgb(196 164 255 / 7%), transparent 70%);
+  /* Una sola superficie, e senza aloni: prima c'erano due gradienti viola, uno
+     al centro e uno in basso, che accendevano il tavolo alle spalle delle
+     carte. Il colore lo portano le carte; qui passa il fondo del tavolo. */
+  background: none;
 }
 
 /* Ogni campo ha tre corsie sovrapposte: terre in alto, creature al centro,
@@ -87,7 +85,7 @@ body.magic-table-active .floating-trigger { display: none !important; }
 
 /* Nessun riquadro: il campo è la superficie. Le corsie restano riconoscibili
    dalle etichette finché hanno carte, non da un bordo. */
-.mt-field--own { box-shadow: 0 calc(1.2 * var(--u)) calc(3.2 * var(--u)) rgb(120 92 180 / 10%); }
+.mt-field--own { box-shadow: 0 calc(1.2 * var(--u)) calc(3.2 * var(--u)) rgb(0 0 0 / 26%); }
 
 /* Un campo senza carte si riduce a una riga: prima restava alto quanto una
    corsia piena e lasciava due riquadri vuoti che spingevano la mano fuori
@@ -225,8 +223,12 @@ body.magic-table-active .floating-trigger { display: none !important; }
 .mt-opponent-head__name { font-weight: 600; letter-spacing: 0.08em; color: var(--mt-ink); }
 .mt-opponent-head__life { color: var(--mt-gold); font-size: calc(1.9 * var(--u)); }
 .mt-opponent-head__life b { font-variant-numeric: tabular-nums; }
-.mt-opponent-head__cmd { padding-inline: calc(0.8 * var(--u)); border-radius: 999px; background: rgb(190 70 70 / 35%); color: #ffc9c9; font-size: calc(1.3 * var(--u)); }
-.mt-opponent-head__count { margin-inline-start: auto; font-size: calc(1.3 * var(--u)); letter-spacing: 0; text-transform: none; }
+/* Il danno da comandante era una pillola rossa accanto a un conteggio scritto
+   in chiaro: due modi per dire «questo è un numero». Ora tutti i contatori
+   della testata sono testo, con le cifre a larghezza fissa; il rosso resta
+   solo dove c'è qualcosa da temere. */
+.mt-opponent-head__cmd { color: #ffb4b4; font-size: calc(1.3 * var(--u)); font-variant-numeric: tabular-nums; }
+.mt-opponent-head__count { margin-inline-start: auto; font-size: calc(1.3 * var(--u)); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
 
 /* ─────────────────── la mano: striscia di miniature ───────────────────
    La mano resta una fascia bassa e l'altezza che non occupa va al campo, che è
