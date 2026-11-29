@@ -134,7 +134,6 @@ export function showMagicPlay(container, options = {}) {
     let pollTimer = null;
     let botMode = false;
     let localGame = null;
-    let botTimer = null;
     let selectedAttackers = new Set();
     let selectedDiscards = new Set();
     // Il tavolo si ridisegna a ogni aggiornamento della stanza (anche solo per il
@@ -652,7 +651,7 @@ export function showMagicPlay(container, options = {}) {
         if (botMode) {
             botMode = false;
             localGame = null;
-            if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+            cancelBotStep();
             busy = false;
             setNotice('Hai lasciato il tavolo.');
             render();
@@ -685,16 +684,52 @@ export function showMagicPlay(container, options = {}) {
         render();
     }
 
+    // La sveglia del bot tiene in coda **un solo passo**: cambia solo il
+    // trasporto. Da scheda visibile è un timer (il ritmo da 380 ms resta quello
+    // di sempre); a scheda nascosta è un messaggio sul canale, perché lì il
+    // browser rimanda i timer annidati (misurato: fino a un minuto, e anche un
+    // intervallo resta fermo) e il tavolo si fermerebbe sulla priorità del bot.
+    // Il messaggio porta il numero del passo: se nel frattempo è stato
+    // sostituito o annullato, il numero non torna e il messaggio non fa nulla.
+    let botStep = null;
+    let botStepSeq = 0;
+    const botChannel = typeof MessageChannel === 'function' ? new MessageChannel() : null;
+
+    function cancelBotStep() {
+        if (!botStep) return;
+        if (botStep.timer) clearTimeout(botStep.timer);
+        botStep = null;
+    }
+
+    function runBotStep(id) {
+        if (!botStep || botStep.id !== id) return;
+        const step = botStep;
+        botStep = null;
+        if (!botMode || disposed) return;
+        step.run();
+    }
+
+    if (botChannel) botChannel.port1.onmessage = event => runBotStep(event.data);
+
+    /** Mette in coda il passo del bot: la chiama solo scheduleBotIfNeeded, che prima annulla quello vecchio. */
+    function armBot(run, delay) {
+        botStepSeq += 1;
+        const step = { run, timer: 0, id: botStepSeq };
+        botStep = step;
+        if (document.hidden && botChannel) botChannel.port2.postMessage(step.id);
+        else step.timer = setTimeout(() => runBotStep(step.id), delay);
+    }
+
     function scheduleBotIfNeeded() {
         if (!botMode || disposed) return;
-        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        cancelBotStep();
         const current = localGame;
         if (!current || current.winner) return;
         if (current.mulliganActive) {
-            if (!current.playersData?.[BOT_ID]?.keptHand) botTimer = setTimeout(() => botMulliganChoice(), 350);
+            if (!current.playersData?.[BOT_ID]?.keptHand) armBot(() => botMulliganChoice(), 350);
             return;
         }
-        if (botToMove()) botTimer = setTimeout(() => botMove(), 380);
+        if (botToMove()) armBot(() => botMove(), 380);
     }
 
     // ── il bot ──────────────────────────────────────────────────────────
@@ -834,7 +869,6 @@ export function showMagicPlay(container, options = {}) {
     /** Un passo del bot per volta: la catena riparte dal timer finché serve. */
     function botMove() {
         if (!botMode || disposed || !localGame) return;
-        botTimer = null;
         // Una mossa del giocatore può essere a metà scrittura: si riprova invece
         // di lasciare il tavolo fermo sulla priorità del bot.
         if (busy) { scheduleBotIfNeeded(); return; }
@@ -1884,6 +1918,7 @@ export function showMagicPlay(container, options = {}) {
         window.removeEventListener('focus', onVisible);
         stopWatch?.(); stopWatch = null;
         clearInterval(pollTimer); pollTimer = null;
+        cancelBotStep();
     };
     window.__magicPlayCleanup = cleanup;
 }
