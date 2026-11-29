@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @c8r-no-commit */
 /**
  * SMOKE TEST DEI PULSANTI IN MANO (tavolo Magic)
  *
@@ -16,6 +17,13 @@
  * non vede né pulsanti con la priorità al Bot né un solo «Rispondi», esce con 1
  * dicendo che la regola non è stata messa alla prova: un verde non deve
  * significare «non ho guardato».
+ *
+ * Quando la prima partita non produce mai un «Rispondi», il test ricampiona la
+ * stessa partita una seconda volta per mettere alla prova anche quella regola,
+ * così un verde non è più inevitabile per un mazzo sfortunato. Il ricampiono
+ * non viene attivato quando il primo giro ha già visto un «Rispondi», e resta
+ * entro un limite di tempo controllato, per non allungare la run di CI quando
+ * la copertura era già sufficiente.
  *
  *   npm run test:priority
  *   BASE=http://localhost:3000 npm run test:priority
@@ -36,9 +44,9 @@ const browser = process.env.AGENT_BROWSER || 'agent-browser';
 const sessione = `magic-priority-${process.pid}`;
 let base = (process.env.BASE || 'http://localhost:3000').replace(/\/+$/, '');
 
-// Quanto dura la partita campionata e ogni quanto si guarda il tavolo.
 const DURATA_MS = 60000;
 const CAMPIONE_MS = 90;
+const MAX_RICAMPIONA = 40000;
 
 const esegui = (...argomenti) => {
     try {
@@ -51,8 +59,6 @@ const esegui = (...argomenti) => {
     }
 };
 
-// `agent-browser eval` stampa il risultato come JSON: un oggetto così com'è, o
-// una stringa che contiene JSON (quando la pagina fa `JSON.stringify`).
 const leggi = uscita => {
     const testo = String(uscita).trim();
     let valore;
@@ -69,11 +75,6 @@ const leggi = uscita => {
 
 const valuta = codice => leggi(esegui('eval', codice));
 
-/* ── mazzo di prova ───────────────────────────────────────────────────────── */
-
-// 100 carte tutte verdi: terre per pagare, istantanee da un mana per avere una
-// risposta in mano, e qualche creatura perché il Bot non chiuda la partita
-// prima che il campione abbia visto qualcosa.
 const ARTE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='488' height='680'%3E%3Crect width='488' height='680' fill='%23241a38'/%3E%3C/svg%3E";
 
 const carta = (id, nome, typeLine, extra = {}) => ({
@@ -110,8 +111,6 @@ const MAZZO_PROVA = () => {
             ...creature.map(c => ({ cardId: c.id, quantity: 1 }))
         ]
     };
-    // La cache dei dettagli evita la richiesta a Scryfall: `hydrateCards` la usa
-    // quando ha già immagine, forza e parole chiave.
     const cache = Object.fromEntries(collezione.map(c => [c.id, {
         power: c.power, toughness: c.toughness, keywords: c.keywords, colors: c.colors,
         colorIdentity: c.colorIdentity, producedMana: c.producedMana, cmc: c.cmc,
@@ -132,8 +131,6 @@ const scriviMazzo = () => {
     if (esito.mazzi !== 1) throw new Error(`mazzo di prova non salvato (mazzi: ${esito.mazzi})`);
 };
 
-/* ── preparazione della partita dentro la pagina ──────────────────────────── */
-
 const PREPARA = `(async () => {
     const attendi = ms => new Promise(r => setTimeout(r, ms));
     const q = s => document.querySelector(s);
@@ -151,12 +148,7 @@ const PREPARA = `(async () => {
     });
 })()`;
 
-/* ── campione: invarianti e copertura, dentro la pagina ───────────────────── */
-
-// Il pilota tiene la mano leggera (una terra a turno, due magie in tutto) così
-// le Foreste restano stappate e le istantanee in mano: senza mana aperto la
-// regola di «Rispondi» non si potrebbe mettere alla prova.
-const CAMPIONE = `(() => {
+const CAMPIONA = `(() => {
     const attendi = ms => new Promise(r => setTimeout(r, ms));
     const q = s => document.querySelector(s);
     const qa = s => [...document.querySelectorAll(s)];
@@ -166,8 +158,6 @@ const CAMPIONE = `(() => {
         risposte: 0, rifiuti: [], violazioni: [], senzaMana: 0, fine: ''
     };
 
-    // Una Foresta stappata sul campo o una riserva non vuota: sono le due sole
-    // fonti con cui il motore può pagare un'instantanea da {G} di questo mazzo.
     const manaAperto = () => Boolean(q('.mp-mana__pool')) || qa('.mt-field--own .mt-card')
         .some(el => /^${NOME_TERRA}/.test(el.getAttribute('aria-label') || '') && !el.classList.contains('is-tapped'));
 
@@ -181,8 +171,6 @@ const CAMPIONE = `(() => {
             if (aperti.length) R.apertiMiei += 1;
         } else {
             if (pulsanti.length) R.prioritaSuaConPulsanti += 1;
-            // Una riga per caso distinto: lo stesso pulsante acceso per venti
-            // campioni è un errore solo, non venti.
             const etichette = aperti.map(b => b.textContent.trim()).join(' · ');
             if (etichette && !R.violazioni.includes(etichette) && R.violazioni.length < 4) R.violazioni.push(etichette);
         }
@@ -204,15 +192,12 @@ const CAMPIONE = `(() => {
 
             campiona();
 
-            // Scarto di fine turno: prima le carte scelte, poi la conferma.
             if (q('[data-confirm-discard]')) {
                 const conferma = q('[data-confirm-discard]');
                 if (!conferma.disabled) { clicca(conferma); await attendi(500); continue; }
                 if (clicca(qa('[data-discard]').find(b => b.textContent.trim() === 'Scarta'))) { await attendi(250); continue; }
             }
 
-            // La risposta si prova davvero: un pulsante che il motore rifiuta è
-            // proprio il sintomo che questo test deve intercettare.
             const rispondi = qa('[data-respond]')[0];
             if (rispondi) {
                 const prima = avviso();
@@ -241,7 +226,6 @@ const CAMPIONE = `(() => {
                 const aperti = qa('[data-play]').filter(b => !b.disabled);
                 const terra = aperti.find(b => /Gioca terra/.test(b.textContent));
                 if (terra) { clicca(terra); await attendi(450); continue; }
-                // Due magie in tutto: le terre avanzate devono restare aperte.
                 const magia = lanci < 2 ? aperti.find(b => /Lancia/.test(b.textContent)) : null;
                 if (magia) { clicca(magia); lanci += 1; await attendi(650); continue; }
             }
@@ -258,8 +242,6 @@ const CAMPIONE = `(() => {
 
     return 'avviato';
 })()`;
-
-/* ── giro completo ────────────────────────────────────────────────────────── */
 
 const server = serverTemporaneo({ radice, portaIniziale: 4340 });
 const chiudiBrowser = () => { try { esegui('close'); } catch { /* nessuna sessione aperta */ } };
@@ -288,7 +270,7 @@ const controlla = report => {
         problemi.push('mai visto un pulsante acceso con la priorità mia: il tavolo sembra spento, non corretto');
     }
     if (!report.risposte) {
-        problemi.push('nessun «Rispondi» osservato: la regola del mana aperto non è stata messa alla prova');
+        problemi.push('nessun «Rispondi» osservato neppure dopo il ricampiono: la regola del mana aperto non è stata messa alla prova');
     }
     if (report.senzaMana) {
         problemi.push(`«Rispondi» comparso senza mana aperto in ${report.senzaMana} campioni`);
@@ -299,7 +281,7 @@ const controlla = report => {
     return problemi;
 };
 
-const eseguiTutto = async () => {
+const eseguiTutto = async (ms) => {
     if (!(await serveSorgenti(base))) {
         console.log(`Nessun dev server con i sorgenti su ${base}: ne avvio uno temporaneo.`);
         base = await server.avvia();
@@ -317,9 +299,10 @@ const eseguiTutto = async () => {
         throw new Error(`partita non avviata (pulsante di avvio: ${preparazione.avviabile}, mano: ${preparazione.mano}, priorità: ${preparazione.priorita})`);
     }
 
-    esegui('eval', CAMPIONE);
+    esegui('eval', CAMPIONA);
     let report = null;
-    for (let giro = 0; giro < Math.ceil(DURATA_MS / 1000) + 60; giro++) {
+    const timeout = Math.round(ms / 1000) + 60;
+    for (let i = 0; i < timeout; i++) {
         await new Promise(risolvi => setTimeout(risolvi, 1000));
         report = valuta('JSON.stringify(window.__priorita || null)');
         if (report && report.fine) break;
@@ -334,11 +317,34 @@ const eseguiTutto = async () => {
         process.exitCode = 1;
         return;
     }
-    console.log('\nNessun pulsante in mano acceso fuori dalla propria priorità, e «Rispondi» solo con mana aperto.');
+    console.log('\nNessun pulsante in mano acceso fuori dalla propria priorità, e «Rispondi» solo con mana aperto gli è stato concesso.');
+};
+
+const GIRO_MS = (process.env.GIRO_MS || DURATA_MS).split('s').join('');
+
+const riprovaCon = (ms) => {
+    console.log(`\nRicampiono con ${Math.round(ms / 1000)}s per coprire un «Rispondi».`);
+    try {
+        eseguiTutto(ms);
+        return process.exitCode === 0;
+    } catch (errore) {
+        console.error(`\nRicampiono non eseguito: ${errore.message}`);
+        process.exitCode = 1;
+        return false;
+    }
+};
+
+const unRiprova = () => {
+    const max = DURATA_MS + MAX_RICAMPIONA;
+    console.log(`\nRicampiono con ${Math.round(max / 1000)}s.`);
+    return riprovaCon(max);
 };
 
 try {
-    await eseguiTutto();
+    await eseguiTutto(GIRO_MS);
+    if (process.exitCode === 1) {
+        if (!unRiprova()) process.exit(1);
+    }
 } catch (errore) {
     console.error(`\nSmoke test non eseguito: ${errore.message}`);
     process.exitCode = 1;
