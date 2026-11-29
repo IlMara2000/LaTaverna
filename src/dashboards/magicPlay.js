@@ -16,6 +16,7 @@ import { viewFor } from './magic/engine/view.js';
 import { applyAction, legalActions } from './magic/engine/actions.js';
 import { createEngineMatch, isEngineState, passPriority, withEngine } from './magic/engine/turn.js';
 import { stepOf } from './magic/engine/state.js';
+import { stateSignature } from './magic/engine/stateSignature.js';
 import { enterImmersive } from '../match/immersive.js';
 import './magicPlay.css';
 
@@ -699,10 +700,9 @@ export function showMagicPlay(container, options = {}) {
     // ripete mai — e perché un passo rifiutato dal motore non viene riprovato.
     // Resta comunque una rete minima: se un passo lascia lo stato identico la
     // catena si ferma, perché il blocco della scheda visto una volta non ha
-    // ancora una spiegazione completa.
-    const botStateSignature = state => (state
-        ? [state.step, state.activePlayer, state.priority?.playerId || '', (state.priority?.passed || []).join('+'), (state.stack || []).length].join('|')
-        : '');
+    // ancora una spiegazione completa. La firma è quella condivisa col motore:
+    // guarda anche campo, mano, vite e terre giocate, così giocare una terra
+    // (che non muove la priorità) conta come un passo avvenuto.
     const botChannel = typeof MessageChannel === 'function' ? new MessageChannel() : null;
 
     function cancelBotStep() {
@@ -883,7 +883,7 @@ export function showMagicPlay(container, options = {}) {
         // di lasciare il tavolo fermo sulla priorità del bot.
         if (busy) { scheduleBotIfNeeded(); return; }
         busy = true;
-        const before = botStateSignature(localGame);
+        const before = stateSignature(localGame);
         try {
             let state = structuredClone(localGame);
             if (state.pendingChoice?.playerId === BOT_ID) {
@@ -904,7 +904,7 @@ export function showMagicPlay(container, options = {}) {
             // Se il passo non ha mosso la partita (o il motore l'ha rifiutato) la
             // catena si ferma: sul canale non c'è ritardo e riprovare lo stesso
             // stato bloccherebbe la scheda. Riparte alla mossa del giocatore.
-            if (botMode && botStateSignature(localGame) !== before) scheduleBotIfNeeded();
+            if (botMode && stateSignature(localGame) !== before) scheduleBotIfNeeded();
         }
     }
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createEngineMatch } from '../../src/dashboards/magic/engine/turn.js';
 import { applyAction, legalActions } from '../../src/dashboards/magic/engine/actions.js';
 import { createRng } from '../../src/dashboards/magic/engine/random.js';
+import { stateSignature } from '../../src/dashboards/magic/engine/stateSignature.js';
 
 // Lo stallo del bot non è uno stato del motore.
 //
@@ -105,12 +106,8 @@ const autoPassIfIdle = (state, id) => {
     return passed.ok ? passed.state : state;
 };
 
-/** Firma dello stato: se non cambia, il tavolo non sta avanzando. */
-const signature = state => [
-    state.activePlayer, state.step, state.priority?.playerId || '-',
-    (state.priority?.passed || []).join('+'), (state.stack || []).length,
-    state.pendingChoice?.kind || '', state.combat?.damageStep || ''
-].join('|');
+/** Firma dello stato: la stessa regola dell'interfaccia (engine/stateSignature.js). */
+const signature = state => stateSignature(state);
 
 /**
  * Il mescolamento del motore passa da `Math.random`: qui prende un generatore
@@ -197,6 +194,38 @@ const playGame = ({ starter, seed, maxSteps = 900 }) => withSeed(seed, () => {
         }
     }
     return { winner: null, steps: maxSteps, stalled: true, reason: 'passi esauriti', signature: signature(state) };
+});
+
+test('la firma vede il campo: giocare una terra muove lo stato', () => {
+    // Il caso che la firma vecchia non vedeva: la priorità resta al bot, lo
+    // stack non si muove, il passo è lo stesso — ma sul campo è arrivata una terra.
+    const state = withSeed(4242, () => {
+        let current = createEngineMatch({
+            players: [
+                { id: ME, name: 'Tu', cards: deck() },
+                { id: BOT, name: 'Bot', cards: Array.from({ length: 60 }, () => ({ ...island, quantity: 1 })) }
+            ],
+            startingPlayer: BOT
+        });
+        current = applyAction(current, { type: 'mulligan', playerId: ME, choice: 'keep' });
+        current = applyAction(current, { type: 'mulligan', playerId: BOT, choice: 'keep' });
+        for (let guard = 0; guard < 20 && !(current.step === 'main1' && current.priority?.playerId === BOT); guard += 1) {
+            current = applyAction(current, { type: 'passPriority', playerId: current.priority?.playerId || current.activePlayer });
+        }
+        return current;
+    });
+
+    assert.equal(state.step, 'main1', 'siamo al passo principale');
+    assert.equal(state.priority?.playerId, BOT, 'la priorità è del bot');
+    const land = (state.playersData[BOT].hand || []).find(card => /land/i.test(String(card.typeLine)));
+    assert.ok(land, 'il bot ha una terra in mano');
+
+    const after = applyAction(state, { type: 'playLand', playerId: BOT, uid: land.uid });
+    assert.equal(after.step, state.step, 'il passo non cambia');
+    assert.equal(after.priority?.playerId, state.priority?.playerId, 'la priorità non cambia');
+    assert.deepEqual(after.priority?.passed || [], state.priority?.passed || [], 'i passaggi non cambiano');
+    assert.equal((after.stack || []).length, (state.stack || []).length, 'lo stack non cambia');
+    assert.notEqual(signature(after), signature(state), 'il campo è cambiato: la firma lo vede');
 });
 
 test('il tavolo del bot non ha stati che si ripetono: le partite arrivano in fondo', () => {
