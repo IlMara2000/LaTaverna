@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngineMatch } from '../../src/dashboards/magic/engine/turn.js';
 import { applyAction, legalActions } from '../../src/dashboards/magic/engine/actions.js';
+import { createRng } from '../../src/dashboards/magic/engine/random.js';
 
 // Lo stallo del bot non è uno stato del motore.
 //
@@ -111,8 +112,18 @@ const signature = state => [
     state.pendingChoice?.kind || '', state.combat?.damageStep || ''
 ].join('|');
 
+/**
+ * Il mescolamento del motore passa da `Math.random`: qui prende un generatore
+ * con seme, così la prova è la stessa a ogni giro e una regressione si vede.
+ */
+const withSeed = (seed, work) => {
+    const original = Math.random;
+    Math.random = createRng(seed);
+    try { return work(); } finally { Math.random = original; }
+};
+
 /** Una partita intera: il giocatore gioca terra e creatura, il bot fa i suoi passi. */
-const playGame = ({ starter, maxSteps = 900 }) => {
+const playGame = ({ starter, seed, maxSteps = 900 }) => withSeed(seed, () => {
     let state = createEngineMatch({
         players: [
             { id: ME, name: 'Tu', cards: deck() },
@@ -186,10 +197,13 @@ const playGame = ({ starter, maxSteps = 900 }) => {
         }
     }
     return { winner: null, steps: maxSteps, stalled: true, reason: 'passi esauriti', signature: signature(state) };
-};
+});
 
 test('il tavolo del bot non ha stati che si ripetono: le partite arrivano in fondo', () => {
-    const results = [0, 1].map(offset => playGame({ starter: offset === 0 ? ME : BOT }));
+    const results = [
+        playGame({ starter: ME, seed: 2601 }),
+        playGame({ starter: BOT, seed: 2602 })
+    ];
     for (const result of results) {
         assert.equal(result.stalled, false, `stallo al passo ${result.steps}: ${result.reason} (${result.signature})`);
         assert.ok(['a', 'b'].includes(result.winner), 'la partita arriva a un vincitore');
