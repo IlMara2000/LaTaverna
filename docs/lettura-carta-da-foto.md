@@ -6,7 +6,7 @@ Registro delle prove fatte (novembre 2026) sul riconoscimento automatico di una 
 
 - **4 compositi**: la carta vera (Sol Ring, scansione Scryfall) proiettata con omografia su tavoli veri fotografati, sfocatura e JPEG come una foto da telefono. Due su tavolo scuro (`Magic the Gathering - Deck.jpg`), due su tavolo chiaro a quadri (`Campo de juego Magic.jpg`). Proporzioni della carta vere (0,716), inclinazioni 3–20°, una prospettiva lieve.
 - **5 foto vere**: una carta tenuta in mano (Unsplash, inclinata ~10°, dita sul bordo) e quattro da Wikimedia Commons (carte sul tavolo, partite, mazzo).
-- OCR: tesseract.js 7, `eng`, `langPath public/ocr`, `gzip: true` — la stessa configurazione dell'app. La prova della guida (sezione sotto) usa la finta camera a 1280×720 e legge i candidati dal DOM dell'overlay vero.
+- OCR: tesseract.js 7, `eng`, `langPath public/ocr`, `gzip: true` — la stessa configurazione dell'app. La prova della guida (sezione sotto) usa la finta camera a 1280×720 e legge i candidati dal DOM dell'overlay vero; la stessa catena è ripetibile da riga di comando con `node scripts/test-camera-band.mjs` (tre carte da Scryfall, la stessa fascia con l'8% di respiro e la stessa sequenza di query di `riconosciNomi`).
 - Un caso conta come **riconosciuto** solo se il testo letto, passato a `api.scryfall.com/cards/named?fuzzy=`, restituisce il nome giusto. Le confidenze sono quelle di tesseract.
 
 ## Risultati

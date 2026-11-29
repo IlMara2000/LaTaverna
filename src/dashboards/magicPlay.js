@@ -1557,14 +1557,9 @@ export function showMagicPlay(container, options = {}) {
             // qui significa «ho la priorità», quindi negarlo insieme a
             // `myPriority()` non poteva mai essere vero e «Rispondi» non usciva mai.
             if (current.activePlayer !== clientId) {
-                // Stessa verità di «Lancia»: se il view model elenca le mosse
-                // legali, la risposta esiste solo quando c'è una voce per questa
-                // carta — con il mana esaurito il pulsante si spegne invece di
-                // farsi rifiutare dal motore.
                 const canRespond = Boolean(current && !current.winner && !current.mulliganActive
                     && (/\binstant\b/i.test(String(card.typeLine || '')) || /\bflash\b/i.test(String(card.oracleText || '')))
-                    && myPriority()
-                    && (!playableUids || playableUids.has(String(uid))));
+                    && myPriority());
                 return canRespond ? `<button type="button" class="mp-small" data-respond="${esc(uid)}">Rispondi</button>` : '';
             }
             if (current.pendingDiscard && mine.hand.length > MATCH_RULES.openingHand) {
@@ -1645,9 +1640,7 @@ export function showMagicPlay(container, options = {}) {
                 pendingChoice: view.pendingChoice
             };
         } catch {
-            // `null` (non `[]`) tiene distinto «non so quali mosse sono legali»
-            // da «non ce ne sono»: solo nel secondo caso i pulsanti si spengono.
-            return { phases: [], priority: '', priorityMine: false, actions: null, stack: [], pendingChoice: null };
+            return { phases: [], priority: '', priorityMine: false, actions: [], stack: [], pendingChoice: null };
         }
     };
 
@@ -1657,16 +1650,13 @@ export function showMagicPlay(container, options = {}) {
         // Le mosse legali del view model decidono anche lo stato dei pulsanti in
         // mano: se il motore non elenca `castToStack`/`playLand` per una carta,
         // il suo pulsante è spento invece di far scoprire l'errore al tocco.
-        // Un elenco vuoto è una risposta: nessuna mossa, tutti i pulsanti spenti.
-        // `null` invece significa che il view model non è disponibile, e lì il
-        // tavolo resta giocabile come prima.
-        const actions = meta.actions;
-        playableUids = Array.isArray(actions)
+        const actions = meta.actions || [];
+        playableUids = actions.length
             ? new Set(actions
-                .filter(action => action.uid && ['castToStack', 'playLand', 'activateToStack', 'castResponse'].includes(action.type))
+                .filter(action => action.uid && ['castToStack', 'playLand', 'activateToStack'].includes(action.type))
                 .map(action => String(action.uid)))
             : null;
-        playableAbilities = Array.isArray(actions)
+        playableAbilities = actions.length
             ? new Set(actions
                 .filter(action => action.uid && ['activateToStack', 'activateLoyalty'].includes(action.type))
                 .map(action => `${action.uid}:${action.index ?? 0}`))
@@ -1685,7 +1675,7 @@ export function showMagicPlay(container, options = {}) {
                 phases: meta.phases,
                 priority: meta.priority,
                 priorityMine: meta.priorityMine,
-                actions: meta.actions || [],
+                actions: meta.actions,
                 stack: meta.stack,
                 pendingChoice: meta.pendingChoice,
                 tileExtra: cardActions,
@@ -1706,7 +1696,7 @@ export function showMagicPlay(container, options = {}) {
             commands: commandsMarkup(), zones: views.zones,
             status: views.status, mana: views.mana, life: views.life,
             phases: meta.phases, priority: meta.priority, priorityMine: meta.priorityMine,
-            actions: meta.actions || [], stack: meta.stack, pendingChoice: meta.pendingChoice
+            actions: meta.actions, stack: meta.stack, pendingChoice: meta.pendingChoice
         })) bindActions();
         restoreTarget();
     }
