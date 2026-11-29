@@ -61,7 +61,7 @@ body.magic-table-active .floating-trigger { display: none !important; }
 .mt-board {
   container-type: size;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.05fr) minmax(0, 0.95fr);
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.3fr) minmax(0, 0.7fr);
   block-size: 100%;
   padding: calc(1.4 * var(--u)) calc(1.6 * var(--u));
   gap: calc(0.9 * var(--u));
@@ -131,9 +131,9 @@ body.magic-table-active .floating-trigger { display: none !important; }
   /* Un campo occupato su due corsie non ne mostra una sola: prende altezza dal
      campo più vuoto, e un po' dalla mano. Le carte restano sopra la soglia
      leggibile e sotto la prima si vede il taglio della successiva. */
-  .mt-board--opp-busy { grid-template-rows: auto minmax(0, 1.45fr) auto minmax(0, 0.85fr) minmax(0, 0.95fr); }
-  .mt-board--own-busy { grid-template-rows: auto minmax(0, 0.85fr) auto minmax(0, 1.45fr) minmax(0, 0.95fr); }
-  .mt-board--opp-busy.mt-board--own-busy { grid-template-rows: auto minmax(0, 1.15fr) auto minmax(0, 1.15fr) minmax(0, 0.85fr); }
+  .mt-board--opp-busy { grid-template-rows: auto minmax(0, 1.5fr) auto minmax(0, 0.85fr) minmax(0, 0.7fr); }
+  .mt-board--own-busy { grid-template-rows: auto minmax(0, 0.8fr) auto minmax(0, 1.5fr) minmax(0, 0.7fr); }
+  .mt-board--opp-busy.mt-board--own-busy { grid-template-rows: auto minmax(0, 1.15fr) auto minmax(0, 1.3fr) minmax(0, 0.7fr); }
 }
 
 .mt-lane {
@@ -182,6 +182,26 @@ body.magic-table-active .floating-trigger { display: none !important; }
 /* Una corsia vuota non si annuncia: lo spazio va alle carte vere e la
    superficie resta continua. L'etichetta torna quando arriva la prima carta. */
 .mt-lane.is-empty .mt-lane__label { display: none; }
+
+/* Su PC le tre corsie diventano colonne affiancate (creature | permanenti |
+   terre): la finestra è larga e l'altezza è quella che manca. Sul telefono
+   restano tre fasce sovrapposte, che è l'impaginato che regge in orizzontale. */
+@media (pointer: fine) and (min-width: 760px) and (orientation: landscape) {
+  .mt-table .mt-field { flex-direction: row; align-items: stretch; gap: calc(0.8 * var(--u)); }
+  /* La molla spingeva le carte verso il basso in verticale: in riga occuperebbe
+     una colonna. */
+  .mt-table .mt-field__spring { display: none; }
+  .mt-table .mt-lane,
+  .mt-table .mt-lane:not(.is-empty),
+  .mt-table .mt-lane.is-empty { flex: 1 1 0; min-inline-size: 0; }
+  .mt-table .mt-lane__cards {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: none;
+  }
+}
 
 .mt-opponent-head {
   display: flex;
@@ -872,9 +892,9 @@ body.magic-table-active .floating-trigger { display: none !important; }
   .mt-commands:has(.mp-combat, .mp-mulligan),
   .mt-commands.is-choice { max-block-size: calc(38 * var(--u)); }
 
-  /* Sullo schermo stretto la mano conta più del campo avversario: le carte
-     devono restare leggibili, non diventare francobolli da 78px. */
-  .mt-board { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 0.9fr) minmax(0, 1.2fr); }
+  /* Sullo schermo stretto il campo deve restare leggibile: la mano cede
+     altezza al campo del giocatore, non il contrario. */
+  .mt-board { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.2fr) minmax(0, 0.85fr); }
   .mt-commands .mp-log summary { min-block-size: 30px; font-size: calc(1.25 * var(--u)); }
   .mt-arena-bar__exit { letter-spacing: 0.04em; }
 }

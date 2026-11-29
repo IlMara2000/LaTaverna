@@ -56,14 +56,31 @@
   .mt-arena-bar { gap: calc(0.6 * var(--u)); padding-inline: calc(1 * var(--u)); }
   /* Con il pavimento in table.css la regola base (1,6u) vinceva anche qui per
      specificità: sullo schermo stretto lo stato tornava a 13,5 px e si troncava
-     prima. Doppia classe per riportarlo alla misura da telefono. */
-  .mt-table .mt-arena-bar__status { font-size: calc(1.45 * var(--u)); }
+     prima. Doppia classe per riportarlo alla misura da telefono.
+     Su 390 px lo stato non entra in una riga e «tocchi tu» finiva tagliato: qui
+     va a capo su due righe (la barra è alta 57 px) e la priorità non si stringe
+     più fino al puntino. */
+  .mt-table .mt-arena-bar__status {
+    display: -webkit-box;
+    font-size: max(11px, calc(1.45 * var(--u)));
+    line-height: 1.1;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .mt-table .mt-priority { flex: 0 0 auto; }
   /* In combattimento lo spazio serve ai blocchi: riserva e comandante restano
      nella barra comandi fuori dal combattimento. */
   .mt-commands:has(.mp-combat) .mp-mana,
   .mt-commands:has(.mp-combat) .mp-commander-cast { display: none; }
   .mt-arena-bar__button,
   .mt-arena-bar__exit { padding-inline: calc(0.8 * var(--u)); font-size: calc(1.35 * var(--u)); }
+}
+
+/* A 320 px la priorità si mangia i 105 px che restano allo stato: qui sparisce
+   e il turno, che è già scritto nello stato, resta intero su due righe. */
+@media (max-width: 360px) {
+  .mt-table .mt-priority { display: none; }
 }
 
 .mt-arena-bar__button:focus-visible { outline: 2px solid #ffd682; outline-offset: 2px; }
