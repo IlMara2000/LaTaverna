@@ -83,7 +83,6 @@
 /* Blocchi: una riga di interruttori per attaccante, così due creature possono
    finire sullo stesso attaccante e l'ordine del danno si può scegliere (CR 509.1a). */
 .magic-play .mp-block-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.magic-play .mp-block-row > strong { font-size: .82rem; color: var(--mp-muted); margin-right: 2px; }
 .magic-play .mp-small.is-marked { border-color: var(--mp-accent); box-shadow: 0 0 0 2px rgba(196, 164, 255, .35); }
 .magic-play .mp-mana { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
 .magic-play .mp-mana small { color: var(--mp-muted); flex-basis: 100%; }

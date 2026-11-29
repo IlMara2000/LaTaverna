@@ -140,6 +140,19 @@ export function showMagicPlay(container, options = {}) {
     // Bloccanti scelti per ogni attaccante: un attaccante può averne più di uno
     // (CR 509.1a), quindi la mappa tiene un insieme per attaccante.
     let selectedBlockers = new Map();
+    // Le scelte del tavolo valgono per una mossa sola.
+    const resetSelections = () => {
+        selectedAttackers = new Set();
+        selectedDiscards = new Set();
+        selectedBlockers = new Map();
+    };
+    // L'interruttore di un bloccante: lo aggiunge a quella riga o lo toglie.
+    const toggleBlocker = (attackerId, blockerId) => {
+        const scelti = selectedBlockers.get(attackerId) || new Set();
+        if (scelti.has(blockerId)) scelti.delete(blockerId); else scelti.add(blockerId);
+        if (scelti.size) selectedBlockers.set(attackerId, scelti); else selectedBlockers.delete(attackerId);
+        render();
+    };
     // Il tavolo si ridisegna a ogni aggiornamento della stanza (anche solo per il
     // battito di presenza): il bersaglio scelto resta, e sparisce solo quando
     // quella carta non è più un'opzione valida.
@@ -620,9 +633,7 @@ export function showMagicPlay(container, options = {}) {
             }));
             if (result.error) { setNotice(result.error.message); return; }
             persistRoom(result.room);
-            selectedAttackers = new Set();
-            selectedDiscards = new Set();
-            selectedBlockers = new Map();
+            resetSelections();
             setNotice('Partita avviata.');
         } catch (error) {
             setNotice(error.message || 'Avvio non riuscito.');
@@ -966,9 +977,7 @@ export function showMagicPlay(container, options = {}) {
             // Il bot tiene o rimischia da solo; il giocatore sceglie la sua mano.
             localGame = match;
             localGame.revision = (localGame.revision || 0) + 1;
-            selectedAttackers = new Set();
-            selectedDiscards = new Set();
-            selectedBlockers = new Map();
+            resetSelections();
             setNotice('Partita avviata contro il Bot.');
         } catch (error) {
             setNotice(error.message || 'Avvio non riuscito.');
@@ -989,9 +998,7 @@ export function showMagicPlay(container, options = {}) {
             .then(() => commit(updater))
             .then(ok => {
                 if (!ok) return;
-                selectedAttackers = new Set();
-                selectedDiscards = new Set();
-                selectedBlockers = new Map();
+                resetSelections();
                 // La magia è passata: il bersaglio è stato consumato. Senza questo
                 // azzeramento la magia successiva colpirebbe la stessa carta senza
                 // che il giocatore l'abbia scelta di nuovo.
@@ -1205,10 +1212,9 @@ export function showMagicPlay(container, options = {}) {
                 ${current.combat.attackerIds.map(uid => {
                     const ownerId = current.players.find(id => (current.playersData[id]?.battlefield || []).some(card => idOf(card) === uid));
                     const attacker = current.playersData[ownerId]?.battlefield.find(card => idOf(card) === uid);
-                    const scelti = selectedBlockers.get(uid) || new Set();
                     const bottoni = blockers.map(card => {
                         const blockerId = idOf(card);
-                        const scelto = scelti.has(blockerId);
+                        const scelto = selectedBlockers.get(uid)?.has(blockerId) || false;
                         return `<button type="button" class="mp-small${scelto ? ' is-marked' : ''}" data-block-with="${esc(uid)}" data-blocker="${esc(blockerId)}" aria-pressed="${scelto}">${scelto ? '✓ ' : ''}${esc(card.name)}</button>`;
                     }).join('');
                     return `<div class="mp-block-row"><strong>${esc(attacker?.name || 'Attaccante')}</strong>${bottoni || '<small>Nessun bloccante disponibile.</small>'}</div>`;
@@ -1800,14 +1806,7 @@ export function showMagicPlay(container, options = {}) {
             if (selectedAttackers.has(uid)) selectedAttackers.delete(uid); else selectedAttackers.add(uid);
             render();
         }));
-        container.querySelectorAll('[data-block-with]').forEach(button => button.addEventListener('click', () => {
-            const attackerId = button.dataset.blockWith;
-            const blockerId = button.dataset.blocker;
-            const scelti = selectedBlockers.get(attackerId) || new Set();
-            if (scelti.has(blockerId)) scelti.delete(blockerId); else scelti.add(blockerId);
-            if (scelti.size) selectedBlockers.set(attackerId, scelti); else selectedBlockers.delete(attackerId);
-            render();
-        }));
+        container.querySelectorAll('[data-block-with]').forEach(button => button.addEventListener('click', () => toggleBlocker(button.dataset.blockWith, button.dataset.blocker)));
         container.querySelector('[data-declare-attack]')?.addEventListener('click', () => {
             const defender = container.querySelector('#play-defender')?.value || '';
             act(current => {
@@ -1819,9 +1818,7 @@ export function showMagicPlay(container, options = {}) {
             // Le assegnazioni arrivano dagli interruttori: più bloccanti sullo
             // stesso attaccante sono una lista, non un valore solo.
             const assignments = {};
-            for (const [attackerId, scelti] of selectedBlockers) {
-                if (scelti.size) assignments[attackerId] = [...scelti];
-            }
+            for (const [attackerId, scelti] of selectedBlockers) assignments[attackerId] = [...scelti];
             act(current => {
                 const next = doAction(current, { type: 'declareBlockers', blockers: assignments });
                 return safePass(next, clientId);
@@ -1892,14 +1889,7 @@ export function showMagicPlay(container, options = {}) {
             if (selectedAttackers.has(uid)) selectedAttackers.delete(uid); else selectedAttackers.add(uid);
             render();
         }));
-        container.querySelectorAll('[data-block-with]').forEach(button => button.addEventListener('click', () => {
-            const attackerId = button.dataset.blockWith;
-            const blockerId = button.dataset.blocker;
-            const scelti = selectedBlockers.get(attackerId) || new Set();
-            if (scelti.has(blockerId)) scelti.delete(blockerId); else scelti.add(blockerId);
-            if (scelti.size) selectedBlockers.set(attackerId, scelti); else selectedBlockers.delete(attackerId);
-            render();
-        }));
+        container.querySelectorAll('[data-block-with]').forEach(button => button.addEventListener('click', () => toggleBlocker(button.dataset.blockWith, button.dataset.blocker)));
         container.querySelector('[data-declare-attack]')?.addEventListener('click', () => {
             const defender = container.querySelector('#play-defender')?.value || '';
             act(current => {
@@ -1911,9 +1901,7 @@ export function showMagicPlay(container, options = {}) {
             // Le assegnazioni arrivano dagli interruttori: più bloccanti sullo
             // stesso attaccante sono una lista, non un valore solo.
             const assignments = {};
-            for (const [attackerId, scelti] of selectedBlockers) {
-                if (scelti.size) assignments[attackerId] = [...scelti];
-            }
+            for (const [attackerId, scelti] of selectedBlockers) assignments[attackerId] = [...scelti];
             act(current => {
                 const next = doAction(current, { type: 'declareBlockers', blockers: assignments });
                 return safePass(next, clientId);
