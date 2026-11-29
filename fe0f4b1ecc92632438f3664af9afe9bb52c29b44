@@ -1,0 +1,16 @@
+Nota sull'attribuzione.
+
+Questo commit doveva contenere soltanto lo script di prova
+scripts/test-camera-band.mjs e la riga del documento che lo cita
+(messaggio: "la catena fascia-OCR-candidati si rilancia da riga di
+comando").
+
+Per un errore di staging ci sono entrate anche le modifiche a
+src/dashboards/magicPlay.js (26 righe, 18+/8-): rimozione del filtro
+playableUids/playableAbilities su «Rispondi», distinzione null vs [],
+castResponse. Quel lavoro e' dell'autore del repository, non di questa
+sessione, ed e' stato ripristinato poco dopo dal commit 36e002c
+("Magic: tornano spenti i pulsanti in mano fuori dalla propria priorita").
+
+Il contenuto di magicPlay.js in HEAD e' quindi gia' quello corretto:
+git diff fe0f4b1^ HEAD -- src/dashboards/magicPlay.js e' vuoto.
