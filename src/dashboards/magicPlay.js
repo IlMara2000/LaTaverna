@@ -697,6 +697,12 @@ export function showMagicPlay(container, options = {}) {
     // perché ogni passo cambia lo stato — provato a partite intere in
     // scripts/tests/magic-engine-bot-loop.test.mjs, dove la stessa firma non si
     // ripete mai — e perché un passo rifiutato dal motore non viene riprovato.
+    // Resta comunque una rete minima: se un passo lascia lo stato identico la
+    // catena si ferma, perché il blocco della scheda visto una volta non ha
+    // ancora una spiegazione completa.
+    const botStateSignature = state => (state
+        ? [state.step, state.activePlayer, state.priority?.playerId || '', (state.priority?.passed || []).join('+'), (state.stack || []).length].join('|')
+        : '');
     const botChannel = typeof MessageChannel === 'function' ? new MessageChannel() : null;
 
     function cancelBotStep() {
@@ -877,7 +883,7 @@ export function showMagicPlay(container, options = {}) {
         // di lasciare il tavolo fermo sulla priorità del bot.
         if (busy) { scheduleBotIfNeeded(); return; }
         busy = true;
-        let moved = false;
+        const before = botStateSignature(localGame);
         try {
             let state = structuredClone(localGame);
             if (state.pendingChoice?.playerId === BOT_ID) {
@@ -890,15 +896,15 @@ export function showMagicPlay(container, options = {}) {
             state = autoPassIfIdle(state, clientId);
             state.revision = (localGame.revision || 0) + 1;
             localGame = state;
-            moved = true;
             render();
         } catch (error) {
             setNotice(error.message || 'Mossa del bot non riuscita.');
         } finally {
             busy = false;
-            // Una mossa rifiutata dal motore non si riprova: sul canale, che non
-            // ha ritardo, riprovare sempre lo stesso stato bloccherebbe la scheda.
-            if (botMode && moved) scheduleBotIfNeeded();
+            // Se il passo non ha mosso la partita (o il motore l'ha rifiutato) la
+            // catena si ferma: sul canale non c'è ritardo e riprovare lo stesso
+            // stato bloccherebbe la scheda. Riparte alla mossa del giocatore.
+            if (botMode && botStateSignature(localGame) !== before) scheduleBotIfNeeded();
         }
     }
 
@@ -1913,8 +1919,10 @@ export function showMagicPlay(container, options = {}) {
 
     const onVisible = () => {
         if (document.visibilityState !== 'visible') return;
-        // Tornando in primo piano il tavolo si riallinea con chi c'è.
+        // Tornando in primo piano il tavolo si riallinea con chi c'è e la
+        // catena del bot riparte se la rete minima l'aveva fermata.
         syncNow();
+        scheduleBotIfNeeded();
     };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
