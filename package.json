@@ -20,6 +20,7 @@
     "test:table": "node scripts/test-magic-table.mjs",
     "test:priority": "node scripts/test-magic-priority.mjs",
     "test:mockup": "node scripts/test-magic-mockup.mjs",
+    "test:camera": "node scripts/test-camera-band.mjs",
     "verify:tavolo": "npm run lint && npm run test:layout && npm run test:table && npm run test:priority",
     "test:safe-area": "node scripts/test-card-counter-safe-area.mjs",
     "tunnel": "ngrok http 127.0.0.1:31415 --traffic-policy-file scripts/ngrok-policy.json --inspect=false --log stdout",
