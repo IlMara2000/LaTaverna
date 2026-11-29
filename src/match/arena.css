@@ -15,6 +15,8 @@
   min-inline-size: 0;
   margin: 0;
   overflow: hidden;
+  /* Il pavimento tipografico della barra sta in table.css, insieme a tutti
+     gli altri: qui resta solo la misura relativa a --u. */
   font-size: calc(1.6 * var(--u));
   letter-spacing: 0.04em;
   text-overflow: ellipsis;
@@ -52,7 +54,10 @@
   .mt-arena-bar__tag,
   .mt-arena-bar__vitals { display: none; }
   .mt-arena-bar { gap: calc(0.6 * var(--u)); padding-inline: calc(1 * var(--u)); }
-  .mt-arena-bar__status { font-size: calc(1.45 * var(--u)); }
+  /* Con il pavimento in table.css la regola base (1,6u) vinceva anche qui per
+     specificità: sullo schermo stretto lo stato tornava a 13,5 px e si troncava
+     prima. Doppia classe per riportarlo alla misura da telefono. */
+  .mt-table .mt-arena-bar__status { font-size: calc(1.45 * var(--u)); }
   /* In combattimento lo spazio serve ai blocchi: riserva e comandante restano
      nella barra comandi fuori dal combattimento. */
   .mt-commands:has(.mp-combat) .mp-mana,

@@ -119,14 +119,14 @@ html.table-compact .scopa-scoreboard { padding: 6px 14px; }
 html.table-compact .scopa-scoreboard strong { font-size: 1.1rem; }
 html.table-compact .scopa-board { padding: 8px 14px 6px; border-radius: 18px; gap: 6px; grid-template-rows: auto minmax(0, 1fr) auto auto; }
 html.table-compact .scopa-opponent-hand { --scopa-card-width: 30px; --scopa-card-height: 43px; min-height: 43px; }
-html.table-compact .scopa-opponent-copy small { max-width: none; font-size: .56rem; }
+html.table-compact .scopa-opponent-copy small { max-width: none; font-size: max(10px, .56rem); }
 html.table-compact .scopa-table-cards { gap: 8px; padding: 4px; }
 html.table-compact .scopa-status { font-size: .68rem; line-height: 1.35; }
 html.table-compact .scopa-choices { max-height: 46px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
 html.table-compact :is(.scopa-capture-choice, .scopa-cancel-choice) { min-height: 32px; padding: 5px 10px; font-size: .66rem; white-space: nowrap; }
 html.table-compact .scopa-player { gap: 4px; }
 html.table-compact .scopa-player-hand { gap: 12px; padding-top: 4px; min-height: calc(var(--scopa-card-height) + 4px); }
-html.table-compact .scopa-player > p { font-size: .5rem; }
+html.table-compact .scopa-player > p { font-size: max(10px, .5rem); }
 html.table-compact .scopa-welcome { grid-row: auto; padding: 8px; gap: 8px; justify-content: center; }
 html.table-compact .scopa-welcome h2 { font-size: 1.7rem; }
 html.table-compact .scopa-welcome > p { max-width: 520px; font-size: .8rem; }
@@ -158,12 +158,12 @@ html.table-compact .s40-button { min-height: 36px; padding: 7px 12px; font-size:
 html.table-compact .s40-table { padding: 5px 10px; border-radius: 16px; gap: 4px; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 html.table-compact .s40-empty-melds { padding: 0; gap: 0; }
 html.table-compact .s40-empty-melds span { display: none; }
-html.table-compact .s40-empty-melds p { font-size: .56rem; }
+html.table-compact .s40-empty-melds p { font-size: max(10px, .56rem); }
 html.table-compact .s40-opponent-copy small { font-size: .54rem; }
 html.table-compact .s40-card.is-mini { --s40-card-width: clamp(22px, calc(var(--stage-h) * .06), 30px); }
 html.table-compact .s40-opponent { gap: 8px; }
 html.table-compact .s40-piles { gap: 7px; }
-html.table-compact .s40-pile > small { font-size: .42rem; }
+html.table-compact .s40-pile > small { font-size: max(10px, .42rem); }
 html.table-compact .s40-table-center { padding: 4px 0; min-height: 0; overflow: hidden; }
 html.table-compact .s40-melds { max-height: 100%; overflow: auto; }
 html.table-compact .s40-opponent-hand { min-height: 0; }

@@ -423,7 +423,7 @@ button.briscola-card { appearance: none; font-family: inherit; cursor: pointer; 
     transform: translateY(-50%);
 }
 
-.briscola-stock-copy { width: 42px; display: grid; justify-items: center; gap: 3px; color: rgba(242, 232, 248, .52); }
+.briscola-stock-copy { width: 42px; display: grid; justify-items: center; gap: 3px; color: rgba(242, 232, 248, .74); }
 .briscola-stock-copy small { font-size: max(10px, .48rem); font-weight: 900; letter-spacing: 1px; }
 .briscola-stock-copy strong { color: #fff; font-family: Georgia, serif; font-size: 1.25rem; }
 .briscola-stock-cards { position: relative; width: calc(var(--briscola-card-height) + 24px); height: calc(var(--briscola-card-height) + 10px); }
@@ -432,7 +432,7 @@ button.briscola-card { appearance: none; font-family: inherit; cursor: pointer; 
 .briscola-stock-cards > .briscola-card-back.is-empty { opacity: 0; }
 .briscola-trump-card { position: absolute; top: 9px; left: calc(var(--briscola-card-height) / 2 - var(--briscola-card-width) / 2); transform: rotate(90deg); }
 .briscola-card-trump { box-shadow: 0 0 0 3px rgba(200, 133, 241, .24), 0 16px 28px rgba(0, 0, 0, .38); }
-.briscola-trump-gone { position: absolute; top: 50%; left: 50%; width: 90px; color: rgba(242, 231, 248, .36); font-size: .48rem; font-weight: 900; letter-spacing: .8px; line-height: 1.3; text-align: center; transform: translate(-50%, -50%) rotate(-90deg); }
+.briscola-trump-gone { position: absolute; top: 50%; left: 50%; width: 90px; color: rgba(242, 231, 248, .62); font-size: max(10px, .48rem); font-weight: 900; letter-spacing: .8px; line-height: 1.3; text-align: center; transform: translate(-50%, -50%) rotate(-90deg); }
 
 .briscola-trick-zone {
     position: absolute;
@@ -455,11 +455,11 @@ button.briscola-card { appearance: none; font-family: inherit; cursor: pointer; 
     gap: 14px;
 }
 
-.briscola-empty-trick { color: rgba(234, 218, 242, .52); font-family: Georgia, serif; font-size: max(10px, clamp(.54rem, .8vw, .68rem)); font-style: italic; letter-spacing: .7px; text-align: center; }
+.briscola-empty-trick { color: rgb(228 218 243 / 72%); font-family: Georgia, serif; font-size: max(10px, clamp(.54rem, .8vw, .68rem)); font-style: italic; letter-spacing: .7px; text-align: center; }
 .briscola-played-card { display: grid; justify-items: center; gap: 4px; animation: briscola-card-arrive 300ms ease both; }
 .briscola-played-card:nth-child(2) { transform: rotate(4deg) translateY(5px); }
 .briscola-played-card > small { color: rgba(240, 229, 247, .68); font-size: max(10px, .48rem); font-weight: 900; letter-spacing: 1px; }
-.briscola-trump-label { padding: 6px 10px; border: 1px solid rgba(223, 184, 249, .12); border-radius: 999px; color: rgba(239, 227, 246, .64); background: rgba(10, 4, 14, .42); font-size: max(10px, .5rem); font-weight: 900; letter-spacing: .9px; }
+.briscola-trump-label { padding: 6px 10px; border: 1px solid rgba(223, 184, 249, .12); border-radius: 999px; color: rgba(239, 227, 246, .8); background: rgba(10, 4, 14, .42); font-size: max(10px, .5rem); font-weight: 900; letter-spacing: .9px; }
 .briscola-trump-label span { margin-left: 5px; padding: 2px 5px; border-radius: 4px; color: var(--suit-color); background: #faf8f2; }
 
 .briscola-flying-card { position: fixed; z-index: 20000; pointer-events: none; transition: left 400ms cubic-bezier(.2,.75,.2,1), top 400ms cubic-bezier(.2,.75,.2,1), transform 400ms ease, opacity 400ms ease; }
@@ -517,7 +517,7 @@ button.briscola-card { appearance: none; font-family: inherit; cursor: pointer; 
 .briscola-rules span { font-size: .65rem; }
 .briscola-final-score { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 22px 0; }
 .briscola-final-score span { min-width: 76px; display: grid; gap: 3px; }
-.briscola-final-score small { color: rgba(239,227,247,.5); font-size: .55rem; font-weight: 900; letter-spacing: 1px; }
+.briscola-final-score small { color: rgba(239,227,247,.72); font-size: max(10px, .55rem); font-weight: 900; letter-spacing: 1px; }
 .briscola-final-score strong { color: #fff; font-family: Georgia, serif; font-size: 2.5rem; }
 .briscola-final-score i { color: rgba(255,255,255,.25); font-style: normal; }
 .briscola-modal-actions { display: grid; grid-template-columns: 1.25fr 1fr .65fr; gap: 8px; margin-top: 20px; }
