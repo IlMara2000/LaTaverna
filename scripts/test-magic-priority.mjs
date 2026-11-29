@@ -11,9 +11,9 @@
  *    stappata o una riserva di mana non vuota. Prima compariva appena avevi la
  *    priorità e il tocco finiva in «Mana insufficiente o colori errati».
  *
- * Il campione non è un'istantanea: la priorità passa al Bot a ogni tua mossa, e
- * la finestra sbagliata dura poche centinaia di millisecondi. Se il test non
- * vede né pulsanti con la priorità al Bot né un solo «Rispondi», esce con 1
+ * La priorità passa al Bot a ogni tua mossa e la finestra sbagliata dura poche
+ * centinaia di millisecondi, quindi il campione non è un'istantanea. Se il test
+ * non vede né pulsanti con la priorità al Bot né un solo «Rispondi», esce con 1
  * dicendo che la regola non è stata messa alla prova: un verde non deve
  * significare «non ho guardato».
  *
@@ -36,8 +36,7 @@ const browser = process.env.AGENT_BROWSER || 'agent-browser';
 const sessione = `magic-priority-${process.pid}`;
 let base = (process.env.BASE || 'http://localhost:3000').replace(/\/+$/, '');
 
-// Quanto dura la partita campionata e ogni quanto si guarda il tavolo. La
-// finestra della priorità al Bot si apre dopo ogni mossa: 90 ms la vedono.
+// Quanto dura la partita campionata e ogni quanto si guarda il tavolo.
 const DURATA_MS = 60000;
 const CAMPIONE_MS = 90;
 
@@ -138,74 +137,56 @@ const scriviMazzo = () => {
 const PREPARA = `(async () => {
     const attendi = ms => new Promise(r => setTimeout(r, ms));
     const q = s => document.querySelector(s);
-    const attesa = async (selettore, limite = 25000) => {
+    const attesa = async (selettore, limite = 30000) => {
         const fine = Date.now() + limite;
         while (Date.now() < fine) { if (q(selettore)) return true; await attendi(200); }
         return false;
     };
     const avviabile = await attesa('[data-start-bot]');
     q('[data-start-bot]')?.click();
-    const mulligan = await attesa('[data-mulligan="keep"]');
+    await attesa('[data-mulligan="keep"]');
     q('[data-mulligan="keep"]')?.click();
-    const mano = await attesa('.mt-hand', 30000);
-    const priorita = await attesa('.mt-priority', 30000);
     return JSON.stringify({
-        avviabile, mulligan, mano, priorita,
-        avviso: (q('#play-notice')?.textContent || '').trim().slice(0, 80)
+        avviabile, mano: await attesa('.mt-hand'), priorita: await attesa('.mt-priority')
     });
 })()`;
 
 /* ── campione: invarianti e copertura, dentro la pagina ───────────────────── */
 
-// Il pilota tiene la mano leggera (una terra a turno, tre magie in tutto) così
+// Il pilota tiene la mano leggera (una terra a turno, due magie in tutto) così
 // le Foreste restano stappate e le istantanee in mano: senza mana aperto la
 // regola di «Rispondi» non si potrebbe mettere alla prova.
 const CAMPIONE = `(() => {
-    if (window.__priorita) return 'gia avviato';
     const attendi = ms => new Promise(r => setTimeout(r, ms));
     const q = s => document.querySelector(s);
     const qa = s => [...document.querySelectorAll(s)];
     const avviso = () => (q('#play-notice')?.textContent || '').trim();
     const R = window.__priorita = {
-        campioni: 0, prioritaSua: 0, prioritaSuaConPulsanti: 0, apertiConPrioritaMia: 0,
-        risposteViste: 0, risposteRifiutate: 0, risposte: [],
-        violazioni: [], risposteSenzaMana: [], turni: 0, fine: ''
+        campioni: 0, prioritaSuaConPulsanti: 0, apertiMiei: 0,
+        risposte: 0, rifiuti: [], violazioni: [], senzaMana: 0, fine: ''
     };
 
     // Una Foresta stappata sul campo o una riserva non vuota: sono le due sole
     // fonti con cui il motore può pagare un'instantanea da {G} di questo mazzo.
-    const manaAperto = () => {
-        const foreste = qa('.mt-field--own .mt-card')
-            .filter(el => /^${NOME_TERRA}/.test(el.getAttribute('aria-label') || '') && !el.classList.contains('is-tapped'))
-            .length;
-        return foreste > 0 || Boolean(q('.mp-mana__pool'));
-    };
+    const manaAperto = () => Boolean(q('.mp-mana__pool')) || qa('.mt-field--own .mt-card')
+        .some(el => /^${NOME_TERRA}/.test(el.getAttribute('aria-label') || '') && !el.classList.contains('is-tapped'));
 
     const campiona = () => {
         const prio = q('.mt-priority');
-        if (!prio) return null;
-        const mia = prio.dataset.mine === 'true';
+        if (!prio) return;
         const pulsanti = qa('[data-play]');
         const aperti = pulsanti.filter(b => !b.disabled);
-        const rispondi = qa('[data-respond]');
         R.campioni += 1;
-        if (mia) {
-            if (aperti.length) R.apertiConPrioritaMia += 1;
+        if (prio.dataset.mine === 'true') {
+            if (aperti.length) R.apertiMiei += 1;
         } else {
-            R.prioritaSua += 1;
             if (pulsanti.length) R.prioritaSuaConPulsanti += 1;
-            if (aperti.length && R.violazioni.length < 6) {
-                R.violazioni.push(aperti.map(b => b.textContent.trim()).slice(0, 3));
-            }
+            // Una riga per caso distinto: lo stesso pulsante acceso per venti
+            // campioni è un errore solo, non venti.
+            const etichette = aperti.map(b => b.textContent.trim()).join(' · ');
+            if (etichette && !R.violazioni.includes(etichette) && R.violazioni.length < 4) R.violazioni.push(etichette);
         }
-        if (rispondi.length && !manaAperto() && R.risposteSenzaMana.length < 6) {
-            R.risposteSenzaMana.push({
-                quante: rispondi.length,
-                turnoMio: Boolean(q('[data-phase]')),
-                avviso: avviso().slice(0, 60)
-            });
-        }
-        return { mia, pulsanti: pulsanti.length, aperti: aperti.length, rispondi: rispondi.length };
+        if (qa('[data-respond]').length && !manaAperto()) R.senzaMana += 1;
     };
 
     const clicca = el => { if (!el || el.disabled) return false; el.click(); return true; };
@@ -213,12 +194,10 @@ const CAMPIONE = `(() => {
 
     (async () => {
         const scadenza = Date.now() + ${DURATA_MS};
-        let firma = '', fermo = Date.now(), lanci = 0, eraMio = false;
+        let firma = '', fermo = Date.now(), lanci = 0;
         while (Date.now() < scadenza) {
             if (/PARTITA CONCLUSA/.test(document.body.innerText)) { R.fine = 'partita'; break; }
             const mio = Boolean(q('[data-phase]'));
-            if (mio && !eraMio) R.turni += 1;
-            eraMio = mio;
             const ora = [mio, q('.mt-priority')?.textContent, qa('.mt-card').length, avviso(), qa('[data-respond]').length].join('|');
             if (ora !== firma) { firma = ora; fermo = Date.now(); }
             else if (Date.now() - fermo > 25000) { R.fine = 'stallo'; break; }
@@ -237,16 +216,11 @@ const CAMPIONE = `(() => {
             const rispondi = qa('[data-respond]')[0];
             if (rispondi) {
                 const prima = avviso();
-                const manoPrima = qa('.mt-hand .mt-card').length;
                 rispondi.click();
-                R.risposteViste += 1;
+                R.risposte += 1;
                 await attendi(1100);
                 const dopo = avviso();
-                if (/Mana insufficiente/i.test(dopo)) R.risposteRifiutate += 1;
-                R.risposte.push({
-                    prima: prima.slice(0, 50), dopo: dopo.slice(0, 50),
-                    mano: manoPrima + '→' + qa('.mt-hand .mt-card').length
-                });
+                if (/Mana insufficiente/i.test(dopo) && !R.rifiuti.includes(dopo)) R.rifiuti.push(prima + ' → ' + dopo);
                 continue;
             }
 
@@ -293,10 +267,9 @@ const chiudiBrowser = () => { try { esegui('close'); } catch { /* nessuna sessio
 const stampa = report => {
     console.log('\nPULSANTI IN MANO — tavolo Magic\n');
     console.log(`  campioni del tavolo            ${report.campioni}`);
-    console.log(`  priorità al Bot                ${report.prioritaSua} (con pulsanti in mano: ${report.prioritaSuaConPulsanti})`);
-    console.log(`  pulsanti accesi con priorità   ${report.apertiConPrioritaMia}`);
-    console.log(`  «Rispondi» visti / rifiutati   ${report.risposteViste} / ${report.risposteRifiutate}`);
-    console.log(`  turni del giocatore            ${report.turni}`);
+    console.log(`  priorità al Bot, con pulsanti  ${report.prioritaSuaConPulsanti}`);
+    console.log(`  pulsanti accesi con priorità   ${report.apertiMiei}`);
+    console.log(`  «Rispondi» premuti / rifiutati ${report.risposte} / ${report.rifiuti.length}`);
     console.log(`  fine                           ${report.fine}`);
 };
 
@@ -309,16 +282,19 @@ const controlla = report => {
         problemi.push('mai vista la priorità al Bot con pulsanti in mano: la regola dei pulsanti spenti non è stata messa alla prova');
     }
     for (const violazione of report.violazioni) {
-        problemi.push(`con la priorità al Bot questi pulsanti erano accesi: ${violazione.join(' · ')}`);
+        problemi.push(`con la priorità al Bot questi pulsanti erano accesi: ${violazione}`);
     }
-    if (!report.risposteViste) {
+    if (!report.apertiMiei) {
+        problemi.push('mai visto un pulsante acceso con la priorità mia: il tavolo sembra spento, non corretto');
+    }
+    if (!report.risposte) {
         problemi.push('nessun «Rispondi» osservato: la regola del mana aperto non è stata messa alla prova');
     }
-    for (const caso of report.risposteSenzaMana) {
-        problemi.push(`«Rispondi» comparso senza mana aperto (${caso.quante} pulsanti, turno mio: ${caso.turnoMio})`);
+    if (report.senzaMana) {
+        problemi.push(`«Rispondi» comparso senza mana aperto in ${report.senzaMana} campioni`);
     }
-    for (const rifiuto of report.risposte.filter(r => /Mana insufficiente/i.test(r.dopo))) {
-        problemi.push(`«Rispondi» rifiutato dal motore: «${rifiuto.dopo}» (prima: «${rifiuto.prima}») — mano ${rifiuto.mano}`);
+    for (const rifiuto of report.rifiuti) {
+        problemi.push(`«Rispondi» rifiutato dal motore: ${rifiuto}`);
     }
     return problemi;
 };
@@ -338,7 +314,7 @@ const eseguiTutto = async () => {
 
     const preparazione = valuta(PREPARA);
     if (!preparazione.mano || !preparazione.priorita) {
-        throw new Error(`partita non avviata (avviabile: ${preparazione.avviabile}, mulligan: ${preparazione.mulligan}, mano: ${preparazione.mano}, priorità: ${preparazione.priorita}) «${preparazione.avviso}»`);
+        throw new Error(`partita non avviata (pulsante di avvio: ${preparazione.avviabile}, mano: ${preparazione.mano}, priorità: ${preparazione.priorita})`);
     }
 
     esegui('eval', CAMPIONE);
