@@ -73,6 +73,12 @@ jobs:
       - name: Misura l'impaginazione
         run: npm run test:layout
 
+      # Una partita vera contro il Bot, campionata dieci volte al secondo: con la
+      # priorità al Bot nessun «Gioca terra»/«Lancia» deve essere acceso, e
+      # «Rispondi» deve comparire solo con il mana aperto.
+      - name: Pulsanti in mano fuori dalla priorità
+        run: npm run test:priority
+
       # Menu del segnapunti al centro del gruppo di card e dentro gli inset di
       # sei telefoni, per 2–6 giocatori. Anche questo test si accende un Vite
       # temporaneo da solo.
