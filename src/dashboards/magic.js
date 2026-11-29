@@ -625,6 +625,12 @@ export function showMagicDashboard(container, options = {}) {
             const italiane = await cercaCarte(`!"${entry.name}" lang:it`);
             if (italiane.length === 1) entry.card = italiane[0];
             else entry.matches = italiane.length ? italiane : await cercaCarte(`name:"${entry.name}" lang:it`);
+            // Ancora niente: la ricerca fuzzy dà almeno una carta da scegliere,
+            // così la riga di revisione non resta senza opzioni.
+            if (!entry.card && !entry.matches.length) {
+                const fuzzy = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(entry.name)}`);
+                if (fuzzy.ok) entry.matches = [await fuzzy.json()];
+            }
         }
         return trovati;
     }
@@ -799,9 +805,9 @@ export function showMagicDashboard(container, options = {}) {
                 const trovati = await riconosciNomi([{ name: testo, quantity: 1 }]);
                 const trovata = trovati[0];
                 if (!trovata?.card && !trovata?.matches?.length) {
-                    pending = [...pending, { name: testo, quantity: 1 }];
-                    render();
-                    setNotice(`Ho letto «${testo}»: scegli la carta giusta o ignora la riga.`);
+                    // Nessun candidato da scegliere: una riga senza opzioni non si
+                    // può risolvere, quindi si riprova invece di aggiungerla.
+                    riprendi(`Non trovo «${testo}» nel catalogo: inquadra meglio la riga del nome e riprova.`);
                     return;
                 }
                 stop();

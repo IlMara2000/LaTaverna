@@ -225,6 +225,114 @@ async function readDocx(file) {
    dispositivo e nessuna foto viene salvata: alla collezione arriva il nome. */
 const FOTO_LATO_MAX = 1600;
 
+/* Il titolo si legge dentro la carta, non nel fotogramma: chi fotografa col
+   telefono tiene attorno un po' di tavolo o di mano, e la carta può occupare
+   metà o un terzo della foto. Prima si trova il rettangolo della carta (dove
+   l'immagine differisce dal tavolo), poi si ritaglia la striscia del titolo da
+   lì. Misurato su Sol Ring dal 100% al 40% del fotogramma: la fascia sulla foto
+   intera legge il nome solo quando la carta la riempie, quella della carta
+   trovata in tutti i casi (confidenza 60–82), mentre le letture sbagliate
+   restano sotto 45 e la soglia le scarta. */
+const FOTO_CONFIDENZA_MIN = 55;
+// Margine bianco attorno alla striscia e ingrandimento doppio: su una carta
+// piccola la riga è alta 40–60 px, e a quella misura tesseract non la legge.
+const FOTO_BANDA_MARGINE = 24;
+const FOTO_BANDA_INGRANDIMENTO = 2;
+
+const lum = (pixel, i) => pixel[i] * 0.299 + pixel[i + 1] * 0.587 + pixel[i + 2] * 0.114;
+
+const trovaRettangoloCarta = tela => {
+    // Lavoro su una copia da 240 px: basta a distinguere la carta dal tavolo e
+    // costa poco anche su una foto da 1600 px.
+    const piccola = document.createElement('canvas');
+    piccola.width = 240;
+    piccola.height = Math.max(2, Math.round(tela.height * 240 / tela.width));
+    const contesto = piccola.getContext('2d', { willReadFrequently: true });
+    contesto.drawImage(tela, 0, 0, piccola.width, piccola.height);
+    const larghezzaTela = piccola.width, altezzaTela = piccola.height;
+    const { data } = contesto.getImageData(0, 0, larghezzaTela, altezzaTela);
+    const grigio = (x, y) => lum(data, (y * larghezzaTela + x) * 4);
+    // Sfondo: la mediana del bordo del fotogramma, cioè il tavolo o la stanza.
+    const bordo = [];
+    for (let x = 0; x < larghezzaTela; x++) bordo.push(grigio(x, 0), grigio(x, altezzaTela - 1));
+    for (let y = 0; y < altezzaTela; y++) bordo.push(grigio(0, y), grigio(larghezzaTela - 1, y));
+    bordo.sort((a, b) => a - b);
+    const sfondo = bordo[bordo.length >> 1];
+    let sinistra = larghezzaTela, destra = -1, alto = altezzaTela, basso = -1;
+    for (let y = 0; y < altezzaTela; y++) {
+        for (let x = 0; x < larghezzaTela; x++) {
+            if (Math.abs(grigio(x, y) - sfondo) <= 34) continue;
+            if (x < sinistra) sinistra = x;
+            if (x > destra) destra = x;
+            if (y < alto) alto = y;
+            if (y > basso) basso = y;
+        }
+    }
+    if (destra <= sinistra) return null;
+    const larghezza = destra - sinistra + 1, altezza = basso - alto + 1;
+    const area = larghezza * altezza / (larghezzaTela * altezzaTela);
+    // Solo un rettangolo con il rapporto di una carta e di dimensioni credibili:
+    // un tavolo a pois o un fotogramma tutto occupato non sono una carta.
+    const rapporto = larghezza / altezza;
+    if (rapporto < 0.55 || rapporto > 0.95 || area < 0.08 || area > 0.97) return null;
+    const scala = tela.width / larghezzaTela;
+    return { left: sinistra * scala, top: alto * scala, width: larghezza * scala, height: altezza * scala };
+};
+
+/* Striscia del titolo: la prima fascia sopra l'arte, ingrandita e con il
+   contrasto disteso, perché tesseract legge solo se il nero del titolo e lo
+   sfondo della carta sono separati. Il margine bianco tiene la riga lontana
+   dal bordo del ritaglio: senza, un pixel di bordo nero cambiava la lettura. */
+const bandaDelTitolo = (tela, carta) => {
+    const larghezza = carta.width * 0.96, altezza = carta.height * 0.14;
+    if (larghezza < 40 || altezza < 10) return null;
+    const banda = document.createElement('canvas');
+    banda.width = Math.round(larghezza * FOTO_BANDA_INGRANDIMENTO) + FOTO_BANDA_MARGINE * 2;
+    banda.height = Math.round(altezza * FOTO_BANDA_INGRANDIMENTO) + FOTO_BANDA_MARGINE * 2;
+    const contesto = banda.getContext('2d', { willReadFrequently: true });
+    contesto.fillStyle = '#fff';
+    contesto.fillRect(0, 0, banda.width, banda.height);
+    contesto.drawImage(
+        tela,
+        carta.left + carta.width * 0.02, carta.top + carta.height * 0.02, larghezza, altezza,
+        FOTO_BANDA_MARGINE, FOTO_BANDA_MARGINE, banda.width - FOTO_BANDA_MARGINE * 2, banda.height - FOTO_BANDA_MARGINE * 2
+    );
+    const immagine = contesto.getImageData(0, 0, banda.width, banda.height);
+    const pixel = immagine.data;
+    let minimo = 255, massimo = 0;
+    for (let i = 0; i < pixel.length; i += 4) {
+        const valore = lum(pixel, i);
+        pixel[i] = valore;
+        if (valore < minimo) minimo = valore;
+        if (valore > massimo) massimo = valore;
+    }
+    const intervallo = Math.max(1, massimo - minimo);
+    for (let i = 0; i < pixel.length; i += 4) {
+        const valore = Math.round((pixel[i] - minimo) * 255 / intervallo);
+        pixel[i] = pixel[i + 1] = pixel[i + 2] = valore;
+        pixel[i + 3] = 255;
+    }
+    contesto.putImageData(immagine, 0, 0);
+    return banda;
+};
+
+const titoloNellaBanda = async (banda, worker) => {
+    const { data } = await worker.recognize(banda, {}, { blocks: true });
+    const righe = (data.blocks || []).flatMap(blocco => blocco.paragraphs || [])
+        .flatMap(paragrafo => paragrafo.lines || [])
+        .filter(riga => /[\p{L}]{3}/u.test(riga.text))
+        .sort((a, b) => b.confidence - a.confidence);
+    for (const riga of righe) {
+        const nome = cleanOcrTitle(riga.text);
+        // Un titolo inizia con la maiuscola, e una riga appoggiata al bordo del
+        // ritaglio è un titolo tagliato: meglio nessun nome che mezzo nome.
+        const tagliata = riga.bbox.x0 <= FOTO_BANDA_MARGINE - 2 || riga.bbox.x1 >= banda.width - FOTO_BANDA_MARGINE + 2;
+        if (nome.length < 3 || nome.length > 100 || !/^\p{Lu}/u.test(nome) || tagliata || isSectionHeading(nome)) continue;
+        return riga.confidence >= FOTO_CONFIDENZA_MIN ? nome : '';
+    }
+    return '';
+};
+
 const nomeDallaFoto = async (bitmap, worker) => {
     const scala = Math.min(1, FOTO_LATO_MAX / Math.max(bitmap.width, bitmap.height));
     const tela = document.createElement('canvas');
@@ -232,17 +340,23 @@ const nomeDallaFoto = async (bitmap, worker) => {
     tela.height = Math.round(bitmap.height * scala);
     tela.getContext('2d').drawImage(bitmap, 0, 0, tela.width, tela.height);
     bitmap.close();
-    const { data } = await worker.recognize(tela, {}, { blocks: true });
-    const righe = (data.blocks || []).flatMap(blocco => blocco.paragraphs || [])
-        .flatMap(paragrafo => paragrafo.lines || [])
-        .filter(riga => /[\p{L}]{3}/u.test(riga.text) && riga.bbox.y0 < tela.height * 0.5);
-    if (!righe.length) return '';
-    const corpoMax = Math.max(...righe.map(riga => riga.bbox.y1 - riga.bbox.y0));
-    const prima = righe
-        .filter(riga => riga.bbox.y1 - riga.bbox.y0 >= corpoMax * 0.7)
-        .sort((a, b) => a.bbox.y0 - b.bbox.y0)[0];
-    const nome = cleanOcrTitle(prima?.text);
-    return nome.length >= 3 && nome.length <= 100 && !isSectionHeading(nome) ? nome : '';
+    // Riconoscere l'intera foto non funziona: su una carta vera tesseract legge
+    // il testo della carta (o l'arte) e il nome non esce mai come riga. Senza
+    // rettangolo riconosciuto si presume la carta a tutta foto, come prima.
+    const altezzaCarta = Math.min(tela.height, tela.width * 88 / 63);
+    const carta = trovaRettangoloCarta(tela) || {
+        left: (tela.width - altezzaCarta * 63 / 88) / 2,
+        top: (tela.height - altezzaCarta) / 2,
+        width: altezzaCarta * 63 / 88,
+        height: altezzaCarta
+    };
+    const banda = bandaDelTitolo(tela, carta);
+    if (!banda) return '';
+    try {
+        return await titoloNellaBanda(banda, worker);
+    } catch {
+        return '';
+    }
 };
 
 /**
@@ -250,7 +364,7 @@ const nomeDallaFoto = async (bitmap, worker) => {
  * resta sul dispositivo; `unreadable` conta le foto in cui il nome non si legge.
  */
 export async function scanMagicCardPhotos(files, onProgress = () => {}) {
-    const worker = await creaWorkerOcr(3);
+    const worker = await creaWorkerOcr(6);
     const letti = [];
     let illeggibili = 0;
     try {
