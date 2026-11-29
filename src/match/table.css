@@ -229,24 +229,26 @@ body.magic-table-active .floating-trigger { display: none !important; }
 .mt-opponent-head__count { margin-inline-start: auto; font-size: calc(1.3 * var(--u)); letter-spacing: 0; text-transform: none; }
 
 /* ─────────────────── la mano: striscia di miniature ───────────────────
-   Le carte si accavallano come in un ventaglio e la mano resta una fascia
-   bassa: l'altezza che non occupa va al campo, che è quello da leggere. Il
-   primo tocco su una carta la apre sopra il tavolo (classe `is-expanded`
-   messa da table.js), il secondo apre l'anteprima: i comandi coperti dalle
-   carte vicine tornano raggiungibili senza scorrere la mano. */
+   La mano resta una fascia bassa e l'altezza che non occupa va al campo, che è
+   quello da leggere. Le carte non si accavallano: ogni pulsante deve stare
+   tutto nella carta, altrimenti finisce mezza sotto la carta vicina e il tocco
+   non arriva. Quando non entrano, la striscia scorre in orizzontale. Il primo
+   tocco su una carta la apre sopra il tavolo (classe `is-expanded` messa da
+   table.js), il secondo apre l'anteprima. */
 .mt-hand {
   display: flex;
   /* «safe center»: se le carte superano la larghezza restano raggiungibili a
      sinistra, invece di essere tagliate fuori dallo scorrimento. */
   justify-content: safe center;
   align-items: flex-end;
-  gap: 0;
+  gap: calc(0.5 * var(--u));
   block-size: calc(15 * var(--u));
   min-block-size: 0;
   padding: 0 calc(0.6 * var(--u));
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
+  scroll-snap-type: x proximity;
   overscroll-behavior-x: contain;
   border-radius: calc(1.2 * var(--u));
 }
@@ -255,10 +257,8 @@ body.magic-table-active .floating-trigger { display: none !important; }
 
 .mt-hand .mt-card {
   block-size: 100%;
-  margin-inline-start: calc(-1 * var(--mt-hand-fan, 28px));
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, border-color 160ms ease;
 }
-.mt-hand .mt-card:first-child { margin-inline-start: 0; }
 
 /* La carta toccata si alza sopra la striscia: arte intera e pulsanti fuori
    dall'accavallamento. Finché è aperta la mano non ritaglia, altrimenti la
@@ -1057,9 +1057,8 @@ body.magic-table-active .floating-trigger { display: none !important; }
   .mt-table .mt-commands .mp-life strong { font-size: 15px; }
 
   /* Mano: carte larghe, comandi fuori dall'arte invece che sopra. */
-  .mt-table .mt-hand { block-size: min(16dvh, 124px); padding: 0 6px; gap: 0; }
-  .mt-table .mt-hand .mt-card { block-size: 100%; inline-size: 96px; aspect-ratio: auto; max-inline-size: none; margin-inline-start: -48px; }
-  .mt-table .mt-hand .mt-card:first-child { margin-inline-start: 0; }
+  .mt-table .mt-hand { block-size: min(16dvh, 124px); padding: 0 6px; gap: 6px; }
+  .mt-table .mt-hand .mt-card { block-size: 100%; inline-size: 104px; aspect-ratio: auto; max-inline-size: none; }
   .mt-table .mt-hand .mt-card__art { flex: 1 1 auto; block-size: auto; }
   /* I pulsanti della mano stanno su una riga che scorre: con due modi da
      scegliere si impilavano e l'arte spariva. */
@@ -1094,7 +1093,7 @@ body.magic-table-active .floating-trigger { display: none !important; }
   .mt-table .mt-board > .mt-field--opponent { grid-column: 1; grid-row: 2; }
   .mt-table .mt-board > .mt-field--own { grid-column: 2; grid-row: 2; }
   .mt-table .mt-board > .mt-commands { grid-column: 1 / -1; grid-row: 3; }
-  .mt-table .mt-board > .mt-hand { grid-column: 1 / -1; grid-row: 4; block-size: 104px; padding: 0 6px; }
+  .mt-table .mt-board > .mt-hand { grid-column: 1 / -1; grid-row: 4; block-size: 104px; padding: 0 6px; gap: 6px; }
 
   /* Corsie: una carta alta 104 px, il campo scorre quando le corsie non entrano.
      Le corsie vuote spariscono del tutto, etichetta compresa. */
@@ -1146,8 +1145,7 @@ body.magic-table-active .floating-trigger { display: none !important; }
 
   /* Mano: i pulsanti stanno sotto l'arte, non sopra, e restano da dito. */
   .mt-table .mt-hand { justify-content: flex-start; }
-  .mt-table .mt-hand .mt-card { block-size: 100%; inline-size: 92px; aspect-ratio: auto; max-inline-size: none; margin-inline-start: -36px; }
-  .mt-table .mt-hand .mt-card:first-child { margin-inline-start: 0; }
+  .mt-table .mt-hand .mt-card { block-size: 100%; inline-size: 96px; aspect-ratio: auto; max-inline-size: none; }
   .mt-table .mt-hand .mt-card__art { flex: 1 1 auto; block-size: auto; }
   .mt-table .mt-hand .mt-card__actions { position: static; flex: 0 0 auto; max-block-size: none; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; padding: 2px 0 0; background: none; scrollbar-width: none; }
   .mt-table .mt-hand .mt-card__actions::-webkit-scrollbar { display: none; }
