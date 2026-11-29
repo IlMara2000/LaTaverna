@@ -8,9 +8,28 @@
 //
 // Conta anche il campo: priorità e passo da soli non distinguono «il bot ha
 // giocato una terra» da «non è successo niente».
-const idsOf = (cards, withTap = false) => (Array.isArray(cards) ? cards : [])
-    .map(card => `${withTap && card?.tapped ? '!' : ''}${card?.uid || card?.instanceId || ''}`)
+//
+// Il combattimento va contato a parte: nel passo del danno il motore applica il
+// danno e restituisce la priorità al giocatore attivo **senza cambiare passo né
+// priorità**. Senza `damageStep` e senza le tacche di danno addosso alle carte,
+// quel passo sembrava non aver mosso niente e chiudeva la catena del bot.
+const idsOf = (cards, withState = false) => (Array.isArray(cards) ? cards : [])
+    .map(card => [
+        withState && card?.tapped ? '!' : '',
+        withState && card?.damage ? `-${card.damage}` : '',
+        card?.uid || card?.instanceId || ''
+    ].join(''))
     .join(',');
+
+const combatPart = combat => (combat
+    ? [
+        combat.step || '',
+        combat.damageStep || '',
+        (combat.attackerIds || []).length,
+        combat.blockersDeclared ? 'dichiarati' : '',
+        Object.keys(combat.blockers || {}).length
+    ].join('/')
+    : '');
 
 /** Firma compatta ma completa: passo, priorità, stack, campo, mano, vite. */
 export function stateSignature(state) {
@@ -32,6 +51,7 @@ export function stateSignature(state) {
         (state.priority?.passed || []).join('+'),
         (state.stack || []).length,
         state.pendingChoice?.id || '',
+        combatPart(state.combat),
         ...players
     ].join('|');
 }
