@@ -168,9 +168,13 @@ export function applyStateBasedActions(currentState) {
             }
 
             // 704.5j — regola delle leggende: lo stesso giocatore non può controllare
-            // due permanenti omonimi. Restano il primo in campo, gli altri cadono.
+            // due permanenti **leggendari** omonimi. Restano il primo in campo, gli
+            // altri cadono. La condizione è il supertipo, non il nome: due terre base
+            // o due creature normali con lo stesso nome convivono (è il caso di un
+            // mazzo con cinquanta Island).
             const byName = new Map();
             for (const card of player.battlefield || []) {
+                if (!/\blegendary\b/i.test(typeLine(card))) continue;
                 const name = String(card?.name || '').toLowerCase();
                 if (!name) continue;
                 if (!byName.has(name)) { byName.set(name, [card]); continue; }

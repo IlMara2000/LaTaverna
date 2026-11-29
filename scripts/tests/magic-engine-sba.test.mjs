@@ -66,17 +66,30 @@ test('CR 122.3: i segnalini +1/+1 e −1/−1 si annullano', () => {
     assert.deepEqual(rules(after), [SBA_RULES.counters]);
 });
 
-test('CR 704.5j: due permanenti omonimi dello stesso giocatore, ne resta uno', () => {
+test('CR 704.5j: due permanenti leggendari omonimi dello stesso giocatore, ne resta uno', () => {
     const state = started();
     state.playersData.a.battlefield = [
-        permanent('l1', { name: 'Orso' }),
-        permanent('l2', { name: 'Orso' }),
-        permanent('l3', { name: 'Orso' })
+        permanent('l1', { name: 'Orso', typeLine: 'Legendary Creature — Bear' }),
+        permanent('l2', { name: 'Orso', typeLine: 'Legendary Creature — Bear' }),
+        permanent('l3', { name: 'Orso', typeLine: 'Legendary Creature — Bear' })
     ];
     const after = applyStateBasedActions(state);
     assert.equal(after.playersData.a.battlefield.length, 1, 'la regola si ripete finché non ne resta uno');
     assert.equal(after.playersData.a.graveyard.length, 2);
     assert.deepEqual(rules(after), [SBA_RULES.legend, SBA_RULES.legend]);
+});
+
+test('CR 704.5j: senza il supertipo leggendario il nome non conta, le copie restano', () => {
+    const state = started();
+    state.playersData.a.battlefield = [
+        permanent('t1', { name: 'Foresta', typeLine: 'Basic Land — Forest', power: '', toughness: '' }),
+        permanent('t2', { name: 'Foresta', typeLine: 'Basic Land — Forest', power: '', toughness: '' }),
+        permanent('e1', { name: 'Elfo' }),
+        permanent('e2', { name: 'Elfo' })
+    ];
+    const after = applyStateBasedActions(state);
+    assert.equal(after.playersData.a.battlefield.length, 4, 'due terre base omonime restano entrambe in campo');
+    assert.deepEqual(rules(after), []);
 });
 
 test('CR 704.5a: un giocatore a zero vite perde e la partita ha un vincitore', () => {
@@ -120,8 +133,8 @@ test('CR 704.5: le azioni si applicano tutte nello stesso controllo, non una per
     state.playersData.a.battlefield = [
         permanent('k1', { damageMarked: 2 }),
         permanent('k2', { damageMarked: 2 }),
-        permanent('gemella', { name: 'Gemella' }),
-        permanent('gemella-2', { name: 'Gemella' })
+        permanent('gemella', { name: 'Gemella', typeLine: 'Legendary Creature — Human' }),
+        permanent('gemella-2', { name: 'Gemella', typeLine: 'Legendary Creature — Human' })
     ];
     state.playersData.b.life = 0;
     const after = applyStateBasedActions(state);
