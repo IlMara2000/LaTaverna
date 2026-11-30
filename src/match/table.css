@@ -1468,3 +1468,173 @@ body.magic-table-active .floating-trigger { display: none !important; }
   line-height: 1.25;
   pointer-events: none;
 }
+
+/* ═══════════════ tavolo senza barra, come MTG Arena ═══════════════
+   Riferimento: Delmo, "MYTHIC iniziando DA ZERO" (youtu.be/hy1wSx1BR2s),
+   fotogrammi a 23:20 e 41:40. In Arena il centro del tavolo è vuoto: la vita
+   è un medaglione tondo addosso al giocatore, i comandi stanno sul fianco
+   destro, del menu restano solo icone. Qui la fascia diventa un velo a tutto
+   campo senza sfondo e i suoi pezzi si appoggiano ai bordi: comandi in colonna
+   sul fianco destro, vita in un medaglione in basso a sinistra. Con una scelta
+   da fare (blocchi, mulligan, risultato) torna la fascia centrata, perché lì
+   servono opzioni larghe. Solo sui tavoli larghi: i telefoni restano com'erano. */
+@media (orientation: landscape) and (min-height: 521px) {
+  /* Una corsia di rispetto a destra: la colonna comandi non copre mai una
+     carta, perché campo, corsie e mano finiscono prima del suo bordo. La riga
+     della fascia vale zero: i comandi sono assoluti e non devono allungare
+     il tabellone. */
+  .mt-table .mt-board {
+    /* Il tabellone è il contenitore del velo: senza position, i comandi
+       assoluti si agganciavano allo stage e finivano sotto il bordo. */
+    position: relative;
+    padding-inline-end: calc(16 * var(--u));
+    grid-template-rows: auto minmax(0, 1fr) 0 minmax(0, 1.05fr) auto;
+  }
+
+
+  /* La fascia è fuori dal flusso: le righe vanno assegnate a mano, altrimenti
+     il campo scende di una riga e resta una banda vuota sopra la mano. */
+  .mt-table .mt-board > .mt-opponent-head { grid-row: 1; }
+  .mt-table .mt-board > .mt-field--opponent { grid-row: 2; }
+  .mt-table .mt-board > .mt-commands { grid-row: 3; }
+  .mt-table .mt-board > .mt-field--own { grid-row: 4; }
+  .mt-table .mt-board > .mt-hand { grid-row: 5; }
+
+  .mt-table .mt-commands {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    /* nowrap, non wrap: con il wrap ogni riga si restringe al suo contenuto e
+       l'allineamento a destra non aveva dove spingere (la colonna restava a
+       sinistra). Il diario e gli effetti non crescono in altezza. */
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    align-content: flex-end;
+    justify-content: flex-end;
+    gap: calc(0.45 * var(--u));
+    max-block-size: none;
+    padding: calc(0.7 * var(--u)) calc(0.6 * var(--u)) calc(0.7 * var(--u)) calc(1 * var(--u));
+    border: 0;
+    background: none;
+    /* Niente ritaglio: il medaglione esce dal flusso della toolbar e deve poter
+       arrivare all'angolo del tavolo. Il testo non sfonda il bordo grazie a
+       max-inline-size e ai puntini sui figli della colonna. */
+    overflow: visible;
+    /* Il velo non prende i click: passano alle carte, tranne sui comandi. */
+    pointer-events: none;
+  }
+  .mt-table .mt-commands > * { flex: 0 0 auto; max-inline-size: 100%; pointer-events: auto; }
+
+  .mt-table .mt-commands .mp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(0.35 * var(--u));
+    /* Mai più larga della corsia di rispetto: il testo lungo si accorcia con
+       i puntini invece di sfondare il bordo del tavolo. */
+    max-inline-size: calc(14.5 * var(--u));
+    max-block-size: none;
+  }
+  .mt-table .mt-commands .mp-toolbar > * { max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Vita: il numero dentro un cerchio, in fondo alla colonna del bordo. */
+  .mt-table .mt-commands .mp-life {
+    display: flex;
+    /* Il medaglione non va a capo e non si fa tagliare dalla colonna: sta a
+       sinistra, dove ha tutto lo spazio del tavolo. */
+    flex-wrap: nowrap;
+    inline-size: max-content;
+    max-inline-size: none;
+    align-items: center;
+    gap: calc(0.25 * var(--u));
+    padding: calc(0.2 * var(--u)) calc(0.5 * var(--u)) calc(0.2 * var(--u)) calc(0.25 * var(--u));
+    border: thin solid rgb(255 255 255 / 12%);
+    border-radius: 999px;
+    background: rgb(8 12 16 / 62%);
+    pointer-events: auto;
+  }
+  .mt-table .mt-commands .mp-life strong {
+    display: grid;
+    place-items: center;
+    inline-size: calc(4.4 * var(--u));
+    block-size: calc(4.4 * var(--u));
+    margin-inline: calc(0.25 * var(--u));
+    border: thin solid var(--mt-gold);
+    border-radius: 50%;
+    background: rgb(20 14 8 / 78%);
+    font-size: calc(2 * var(--u));
+    line-height: 1;
+  }
+  /* La parola «Vite» resta per i lettori di schermo: sul tavolo il numero
+     dentro il cerchio dice già tutto, e la pillola deve stare nella colonna. */
+  .mt-table .mt-commands .mp-life span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mt-table .mt-commands .mp-life .mp-small { padding-inline: calc(0.35 * var(--u)); }
+
+  /* Gli altri pezzi restano nel fianco destro, a misura del testo. */
+  .mt-table .mt-commands .mp-notice,
+  .mt-table .mt-commands .mp-target,
+  .mt-table .mt-commands .mp-log,
+  .mt-table .mt-commands .mp-effects,
+  .mt-table .mt-commands .mp-discard { max-inline-size: calc(14.5 * var(--u)); }
+  .mt-table .mt-commands .mp-notice { flex: 0 0 auto; text-align: end; }
+  .mt-table .mt-commands .mp-discard { justify-content: flex-end; text-align: end; }
+  .mt-table .mt-commands .mp-target select { max-inline-size: 100%; }
+  .mt-table .mt-commands .mp-commander-cast { text-overflow: ellipsis; }
+  /* Il diario apre verso l'alto: in fondo alla colonna cresceva oltre il bordo
+     del tavolo. */
+  .mt-table .mt-commands .mp-log { order: -1; }
+  .mt-table .mt-commands .mp-log ol { max-block-size: calc(10 * var(--u)); overflow: auto; }
+
+  /* Scelta in corso: la fascia torna al centro, larga come prima, e riprende
+     la sua riga (a zero finché è un velo, altrimenti i pannelli di attacco e
+     blocco restavano alti 7 px e i pulsanti invisibili). */
+  /* :has non si annida: i pannelli stanno solo nella fascia, quindi basta
+     cercarli nel tabellone. */
+  .mt-table .mt-board:has(.mp-combat, .mp-mulligan, .mp-result, .mt-commands.is-choice) {
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.05fr) auto;
+  }
+  .mt-table .mt-commands:has(.mp-combat, .mp-mulligan, .mp-result),
+  .mt-table .mt-commands.is-choice {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    max-block-size: calc(32 * var(--u));
+    padding: calc(0.45 * var(--u)) calc(0.8 * var(--u));
+    overflow-y: auto;
+    font-size: calc(1.3 * var(--u));
+    pointer-events: auto;
+  }
+  .mt-table .mt-commands:has(.mp-combat, .mp-mulligan, .mp-result) .mp-life,
+  .mt-table .mt-commands.is-choice .mp-life {
+    position: static;
+    order: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .mt-table .mt-commands:has(.mp-combat, .mp-mulligan, .mp-result) .mp-life strong,
+  .mt-table .mt-commands.is-choice .mp-life strong {
+    inline-size: auto;
+    block-size: auto;
+    border: 0;
+    background: none;
+    font-size: calc(1.7 * var(--u));
+  }
+  .mt-table .mt-commands:has(.mp-combat, .mp-mulligan, .mp-result) .mp-life span,
+  .mt-table .mt-commands.is-choice .mp-life span { order: 0; max-inline-size: none; }
+  .mt-table .mt-commands:has(.mp-combat, .mp-mulligan, .mp-result) .mp-notice,
+  .mt-table .mt-commands.is-choice .mp-notice { max-inline-size: 100%; text-align: start; }
+}
