@@ -451,6 +451,54 @@ body.magic-table-active .floating-trigger { display: none !important; }
 
 .mt-card__keyword--more { border-style: dashed; opacity: 0.8; }
 
+/* La striscia con il «+N» è un pulsante: apre l'elenco completo. Il tocco si
+   allarga di 3 px sopra e sotto (e il margine negativo li toglie dal layout),
+   perché la striscia è alta 15 px e su una carta da 77 px il dito la manca. */
+.mt-card__keywords--more {
+  padding-block: 3px;
+  margin-block: -3px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mt-card__keywords--more:focus-visible {
+  outline: 2px solid rgb(196 164 255 / 80%);
+  outline-offset: 2px;
+  border-radius: calc(0.6 * var(--u));
+}
+
+/* L'elenco completo: un pannello sopra la carta, col testo a 12 px invece che
+   proporzionale: si legge anche quando la carta è da 77 px. */
+.mt-keywords-pop {
+  position: fixed;
+  z-index: 1190;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: min(260px, calc(100vw - 24px));
+  padding: 8px 10px;
+  border: thin solid rgb(196 164 255 / 45%);
+  border-radius: 10px;
+  background: rgb(10 13 19 / 96%);
+  box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgb(0 0 0 / 58%);
+  font: 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.mt-keywords-pop__label {
+  flex: 0 0 100%;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(244 239 228 / 62%);
+}
+
+.mt-keywords-pop .mt-card__keyword { padding: 2px 7px; line-height: 1.5; font-size: 12px; }
+
 /* Costo di mana: pillola in alto a destra, un pip per simbolo. Sta sopra
    l'arte come i distintivi, ma dall'altro lato: a 77 px di carta si leggono
    numero e colori senza coprire forza e costituzione. Solo presentazione:

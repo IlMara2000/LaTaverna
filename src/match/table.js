@@ -72,7 +72,9 @@ const KEYWORD_LABEL = {
 };
 const keywordLabel = word => KEYWORD_LABEL[word] || String(word);
 /* Senza comandi la striscia si appoggia al fondo dell'arte; con i comandi
-   entra nella loro riga, sopra i pulsanti, così non ci finisce mai sopra. */
+   entra nella loro riga, sopra i pulsanti, così non ci finisce mai sopra.
+   Con il «+N» la striscia diventa un pulsante: le parole che non entrano si
+   leggono tutte nel pannello che apre. */
 const keywordStrip = (card, solo = false) => {
   const listed = (card.keywords || []).filter(Boolean);
   if (!listed.length) return '';
@@ -81,7 +83,12 @@ const keywordStrip = (card, solo = false) => {
   const chips = shown.map(word => `<span class="mt-card__keyword${granted.has(word) ? ' is-granted' : ''}">${esc(keywordLabel(word))}</span>`).join('');
   const rest = listed.length - shown.length;
   const more = rest > 0 ? `<span class="mt-card__keyword mt-card__keyword--more">+${rest}</span>` : '';
-  return `<span class="mt-card__keywords${solo ? ' mt-card__keywords--solo' : ''}">${chips}${more}</span>`;
+  const classes = `mt-card__keywords${solo ? ' mt-card__keywords--solo' : ''}`;
+  if (rest > 0) {
+    const all = listed.map(keywordLabel).join(', ');
+    return `<button type="button" class="${classes} mt-card__keywords--more" data-keywords="${esc(card.id)}" aria-expanded="false" aria-label="Tutte le parole chiave: ${esc(all)}">${chips}${more}</button>`;
+  }
+  return `<span class="${classes}">${chips}${more}</span>`;
 };
 const manaPips = cost => {
   const pips = manaSymbols(cost).map(symbol => {
@@ -347,6 +354,7 @@ export function showMatchTable(host, options = {}) {
     lastStack: 0,
     lastChoice: '',
     lastMana: undefined,
+    keywordOpenId: '',
     menuOpen: false,
     zonesOpen: false,
     keyboardFocus: false,
@@ -382,6 +390,7 @@ export function showMatchTable(host, options = {}) {
       <div data-slot="zones"></div>
       <div data-slot="menu"></div>
     </div>
+    <div data-slot="keywords"></div>
   </div>`;
   const root = host.firstElementChild;
   const slots = {
@@ -393,6 +402,7 @@ export function showMatchTable(host, options = {}) {
     phases: root.querySelector('[data-slot="phases"]'),
     priority: root.querySelector('[data-slot="priority"]'),
     stack: root.querySelector('[data-slot="stack"]'),
+    keywords: root.querySelector('[data-slot="keywords"]'),
   };
 
   // Nessun gate di rotazione: il tavolo ha un impaginato anche in verticale,
@@ -634,6 +644,9 @@ export function showMatchTable(host, options = {}) {
       }
     });
     state.lastFoeLives = lives;
+    // Il campo è stato ridisegnato: il pannello delle parole chiave si riaggancia
+    // alla carta nuova (o si chiude se quella carta non c'è più).
+    renderKeywords();
     return rebuilt;
   }
 
@@ -693,6 +706,57 @@ export function showMatchTable(host, options = {}) {
     }
   }
 
+  /* L'elenco completo delle parole chiave di una carta: si apre toccando il
+     «+N» sulla striscia. Il pannello vive fuori dal campo (che ha
+     `overflow: hidden`), in posizione fissa, così non viene tagliato dalla
+     carta da 77 px e il testo resta a 12 px invece di rimpicciolirsi. */
+  const keywordButton = id => [...slots.board.querySelectorAll('[data-keywords]')]
+    .find(node => node.dataset.keywords === id) || null;
+
+  function positionKeywords() {
+    const pop = slots.keywords?.firstElementChild;
+    if (!pop) return;
+    const button = keywordButton(state.keywordOpenId);
+    if (!button) return;
+    // L'ancora è la carta intera, non la striscia: il pannello sta sopra la
+    // carta (o sotto, se in alto non c'è posto), così non copre la carta che
+    // si sta leggendo e la striscia resta toccabile per richiuderlo.
+    const anchor = (button.closest('.mt-card') || button).getBoundingClientRect();
+    const box = pop.getBoundingClientRect();
+    const margin = 8;
+    const left = Math.min(
+      Math.max(margin, anchor.left + anchor.width / 2 - box.width / 2),
+      window.innerWidth - box.width - margin
+    );
+    const above = anchor.top - box.height - 6;
+    const below = anchor.bottom + 6;
+    const top = Math.max(margin, Math.min(above >= margin ? above : below, window.innerHeight - box.height - margin));
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+  }
+
+  function renderKeywords() {
+    if (!slots.keywords) return;
+    const view = state.keywordOpenId ? state.views.get(state.keywordOpenId) : null;
+    const open = Boolean(view && (view.keywords || []).length);
+    slots.board.querySelectorAll('[data-keywords]').forEach(node => {
+      node.setAttribute('aria-expanded', open && node.dataset.keywords === state.keywordOpenId ? 'true' : 'false');
+    });
+    if (!open) {
+      // La carta è uscita dal campo o ha perso le parole chiave: il pannello
+      // non resta appeso al nulla.
+      state.keywordOpenId = '';
+      slots.keywords.innerHTML = '';
+      return;
+    }
+    const granted = new Set(view.grantedKeywords || []);
+    slots.keywords.innerHTML = `<div class="mt-keywords-pop" role="group" aria-label="Parole chiave di ${esc(view.name)}">
+      <span class="mt-keywords-pop__label">Parole chiave</span>
+      ${view.keywords.map(word => `<span class="mt-card__keyword${granted.has(word) ? ' is-granted' : ''}">${esc(keywordLabel(word))}</span>`).join('')}
+    </div>`;
+    positionKeywords();
+  }
+
   function render(part = 'all') {
     if (part === 'all' || part === 'board') renderBoard();
     if (part === 'all' || part === 'menu') renderMenu();
@@ -705,6 +769,13 @@ export function showMatchTable(host, options = {}) {
   };
 
   const onClick = event => {
+    const keywords = event.target.closest('[data-keywords]');
+    if (keywords) {
+      const id = keywords.dataset.keywords || '';
+      state.keywordOpenId = state.keywordOpenId === id ? '' : id;
+      renderKeywords();
+      return;
+    }
     const action = event.target.closest(ACTIONS);
     if (action) {
       if (action.matches('[data-choice-option]')) {
@@ -814,6 +885,12 @@ export function showMatchTable(host, options = {}) {
   // quindi Escape si ascolta sul documento e vale solo a pannello aperto.
   const onEscape = event => {
     if (event.key !== 'Escape') return;
+    if (state.keywordOpenId) {
+      event.stopPropagation();
+      state.keywordOpenId = '';
+      renderKeywords();
+      return;
+    }
     if (state.zonesOpen) {
       event.stopPropagation();
       state.zonesOpen = false;
@@ -829,9 +906,25 @@ export function showMatchTable(host, options = {}) {
   // Niente pressione prolungata: su iOS apre il menu di sistema (copia, «Apri
   // immagine»…) e il tocco sulla carta non arriva mai al tavolo. L'anteprima
   // si apre con un tocco singolo, che è anche il gesto più naturale.
+  // Un tocco fuori dal pannello lo chiude, come il menu: restare aperto sopra
+  // una carta che intanto è cambiata sarebbe una lettura sbagliata.
+  const onOutsideClick = event => {
+    if (!state.keywordOpenId) return;
+    if (event.target.closest?.('[data-keywords], .mt-keywords-pop')) return;
+    state.keywordOpenId = '';
+    renderKeywords();
+  };
+  // Il pannello è ancorato alla striscia: se il campo scorre o ruota,
+  // si riposiziona invece di restare appeso al vecchio punto.
+  const onReposition = () => {
+    if (state.keywordOpenId) positionKeywords();
+  };
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', markKeyboard);
   document.addEventListener('keydown', onEscape);
+  document.addEventListener('click', onOutsideClick);
+  document.addEventListener('scroll', onReposition, true);
+  window.addEventListener('resize', onReposition);
   render('all');
 
   return {
@@ -886,6 +979,9 @@ export function showMatchTable(host, options = {}) {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', markKeyboard);
       document.removeEventListener('keydown', onEscape);
+      document.removeEventListener('click', onOutsideClick);
+      document.removeEventListener('scroll', onReposition, true);
+      window.removeEventListener('resize', onReposition);
       state.views.clear();
       host.innerHTML = '';
       document.documentElement.style.overflow = pageOverflow.html;
