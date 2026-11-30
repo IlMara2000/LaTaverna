@@ -418,6 +418,28 @@ export function showMagicPlay(container, options = {}) {
     }
 
     /**
+     * Vale la pena fermare la priorità? Solo per una risposta vera: un istantaneo
+     * o una carta con lampo, e solo se il motore la elenca fra le mosse legali —
+     * cioè se il mana lo paga davvero (riserva compresa, con le fonti stappate
+     * che il pagamento tappa da sé). Tappare una terra non è una risposta.
+     */
+    function hasPlayableResponse(state, id) {
+        if (!state || state.winner || state.mulliganActive || state.pendingChoice) return false;
+        const player = state.playersData?.[id];
+        const risposte = new Set((player?.hand || [])
+            .filter(card => !isLand(card)
+                && (/\binstant\b/i.test(String(card.typeLine || '')) || hasKeyword(card, 'flash')))
+            .map(card => String(card.uid)));
+        if (!risposte.size) return false;
+        try {
+            return (legalActions(state, id) || [])
+                .some(action => action?.type === 'castToStack' && risposte.has(String(action.uid)));
+        } catch {
+            return false;
+        }
+    }
+
+    /**
      * Fuori dal proprio turno la priorità non deve diventare un tocco in più:
      * se il giocatore non ha una magia da giocare né blocchi da assegnare, si
      * passa da soli (è quello che fa l'Arena). Le due eccezioni sono i blocchi —
@@ -442,16 +464,10 @@ export function showMagicPlay(container, options = {}) {
             const puoBloccare = (state.playersData?.[id]?.battlefield || []).some(card => isCreature(card) && !card.tapped);
             if (attaccanti && puoBloccare) return state;
         }
-        // L'auto-pass deve considerare TUTTE le mosse legali, non solo i lanci
-        // sullo stack: un'abilità attivabile (o qualsiasi altra mossa legale)
-        // tiene aperta la finestra di priorità. Si esclude il solo passPriority
-        // (la mossa «passa») e le mosse manuali (es. Vite ±1).
-        const canAct = (legalActions(state, id) || []).some(action =>
-            action && action.type !== 'passPriority' && action.type !== 'pass' && !action.manual && action.type !== 'declareBlockers'
-        );
-        // I blocchi sono già gestiti sopra: se arriviamo qui senza blocchi reali,
-        // la dichiarazione non conta come mossa che tiene aperta la priorità.
-        return canAct ? state : safePass(state, id);
+        // Si ferma solo per una risposta vera (istantaneo o lampo, pagabile):
+        // tappare una terra o attivare un'abilità non è una risposta, e fermava
+        // il gioco a ogni passo del turno avversario. Senza risposta si passa.
+        return hasPlayableResponse(state, id) ? state : safePass(state, id);
     }
 
     /**
@@ -502,11 +518,9 @@ export function showMagicPlay(container, options = {}) {
             state = passForOthers(state, clientId);
             if (stepOf(state) === step) break;
             // Dopo il danno si passa di nuovo la priorità (CR 510.2): con un
-            // istantaneo in mano il turno si ferma lì, così la risposta non si
-            // perde. Le abilità sul campo non fermano: sono sempre disponibili e
-            // farebbero un tocco in più a ogni combattimento.
-            if ((state.playersData?.[clientId]?.hand || []).some(carta =>
-                /\binstant\b/i.test(String(carta.typeLine || '')) || /\bflash\b/i.test(String(carta.oracleText || '')))) break;
+            // istantaneo pagabile in mano il turno si ferma lì, così la risposta
+            // non si perde. Un istantaneo senza mana non ferma nulla.
+            if (hasPlayableResponse(state, clientId)) break;
         }
         return state;
     }
@@ -1024,17 +1038,22 @@ export function showMagicPlay(container, options = {}) {
     };
 
     function phaseButton(player) {
+        const current = gameState();
         // «Passa il turno» è di chi ha il turno, non di chi ha solo la parola:
         // il difensore ha la priorità ma non può chiudere il turno altrui.
-        if (gameState().activePlayer !== clientId || !isMyTurn() || gameState().pendingChoice) return '';
+        if (current.activePlayer !== clientId || !isMyTurn() || current.pendingChoice) return '';
         // Con la mano oltre sette carte il turno non si chiude: prima si scarta.
-        if (gameState().pendingDiscard && player.hand.length > MATCH_RULES.openingHand) return '';
-        // Un solo pulsante, ma il combattimento è una scelta: quando ci sono
-        // creature pronte il motore si ferma lì e mostra chi attacca; il secondo
-        // tocco («Non attaccare») attraversa il passo. Gli altri passi li
-        // attraversa il motore, non l'utente.
-        const inCombat = stepOf(gameState()) === 'declareAttackers';
-        return `<button type="button" class="mp-button" data-phase="next"${inCombat ? ' data-skip-combat="1"' : ''}>${inCombat ? 'Non attaccare' : 'Passa il turno'}</button>`;
+        if (current.pendingDiscard && player.hand.length > MATCH_RULES.openingHand) return '';
+        // Un solo tasto per tutto il turno. Nel passo degli attaccanti diventa la
+        // mossa vera: con delle creature scelte dichiara (CR 508.1, gli attaccanti
+        // si dichiarano tutti insieme), senza scelte attraversa il combattimento.
+        if (stepOf(current) === 'declareAttackers') {
+            const scelti = selectedAttackers.size;
+            const etichetta = scelti === 0 ? 'Non attaccare'
+                : scelti === 1 ? 'Dichiara l’attaccante' : `Dichiara ${scelti} attaccanti`;
+            return `<button type="button" class="mp-button" data-phase="next" data-declare-combat="1">${etichetta}</button>`;
+        }
+        return '<button type="button" class="mp-button" data-phase="next">Passa il turno</button>';
     }
 
     // Con qualcosa sullo stack, o con i blocchi già dichiarati, il passo avanza
@@ -1048,6 +1067,9 @@ export function showMagicPlay(container, options = {}) {
             || (current.step === 'declareBlockers' && current.combat?.blockersDeclared)
             || current.activePlayer !== clientId;
         if (!waiting) return '';
+        // Senza un istantaneo pagabile non c'è niente da passare: il tavolo va
+        // avanti da solo, e il pulsante non compare proprio.
+        if (!hasPlayableResponse(current, clientId)) return '';
         return '<button type="button" class="mp-button mp-soft" data-pass-priority>Passa la priorità</button>';
     };
 
@@ -1189,12 +1211,10 @@ export function showMagicPlay(container, options = {}) {
                         }))
                     ];
                 });
+            const scelti = selectedAttackers.size;
             return `<section class="mp-combat"><span class="mp-overline">COMBATTIMENTO</span>
-                <p>Tocca le creature che attaccano, scegli chi colpiscono, poi dichiara. ${selectedAttackers.size} ${selectedAttackers.size === 1 ? 'selezionata' : 'selezionate'}.</p>
-                <div class="mp-row">
-                    <label>Chi attacchi<select id="play-defender">${defenders.map(entry => `<option value="${esc(entry.value)}">${esc(entry.label)}</option>`).join('')}</select></label>
-                    <button type="button" class="mp-button" data-declare-attack ${selectedAttackers.size ? '' : 'disabled'}>Dichiara attaccanti</button>
-                </div>
+                <p>Tocca le creature che attaccano: il tasto del turno diventa ${scelti ? '«Dichiara l’attacco»' : '«Non attaccare»'}. ${scelti} ${scelti === 1 ? 'selezionata' : 'selezionate'}.</p>
+                <select id="play-defender" ${defenders.length > 1 ? '' : 'hidden'} aria-label="Chi attacchi">${defenders.map(entry => `<option value="${esc(entry.value)}">${esc(entry.label)}</option>`).join('')}</select>
                 ${combatGuide()}
             </section>`;
         }
@@ -1520,16 +1540,16 @@ export function showMagicPlay(container, options = {}) {
         const discard = current.pendingDiscard && overflow > 0
             ? `<div class="mp-discard"><span>Fine turno: scarta ${overflow} ${overflow === 1 ? 'carta' : 'carte'} (${selectedDiscards.size} ${selectedDiscards.size === 1 ? 'scelta' : 'scelte'})</span><button type="button" class="mp-button" data-confirm-discard ${selectedDiscards.size === overflow ? '' : 'disabled'}>Scarta</button></div>`
             : '';
-        // Il comandante resta lanciabile da un pulsante nella banda comandi: una
-        // carta intera qui occuperebbe mezza schermata senza aggiungere nulla.
+        // Il comandante è una carta, e si vede: la sua arte sta accanto alla vita
+        // e si lancia toccandola. Una riga di testo non diceva che carta fosse.
         const commanderButtons = (mine.commandZone || []).map(card => {
             const tax = (mine.commanderCasts?.[card.uid] || 0) * 2;
             const cost = tax > 0 ? `${card.manaCost || ''} +${tax}` : (card.manaCost || '');
             const canCast = playableUids
                 ? playableUids.has(String(card.uid))
                 : (isMyTurn() && current.activePlayer === clientId && ['main1', 'main2'].includes(current.phase));
-            const why = canCast ? '' : ' title="Il comandante non è lanciabile adesso: servono mana e priorità."';
-            return `<button type="button" class="mp-small mp-commander-cast" data-cast-commander="${esc(card.uid)}" ${canCast ? '' : 'disabled'}${why}>Comandante · ${esc(card.name)} <small>${renderCardSymbols(cost)}</small></button>`;
+            const why = canCast ? `Lancia ${card.name}` : 'Il comandante non è lanciabile adesso: servono mana e la tua fase principale.';
+            return `<button type="button" class="mp-commander-cast mp-commander" data-cast-commander="${esc(card.uid)}" title="${esc(why)}" aria-label="Comandante: ${esc(card.name)}" ${canCast ? '' : 'disabled'}>${cardArt(card)}<span class="mp-commander__name">${esc(card.name)}</span><small>${renderCardSymbols(cost)}</small></button>`;
         }).join('');
         // La riserva di mana compare solo quando c'è qualcosa dentro: una riga
         // «vuota» fissa rubava spazio senza dire niente di utile.
@@ -1537,15 +1557,28 @@ export function showMagicPlay(container, options = {}) {
         const manaRow = manaPoolHtml
             ? `<div class="mp-mana"><span class="mp-mana__pool" title="${esc(`Riserva: ${manaPoolLabel(mine.manaPool)}`)}">Riserva: ${manaPoolHtml}</span><button type="button" class="mp-small" data-clear-mana ${isMyTurn() ? '' : 'disabled'}>Svuota</button></div>`
             : '';
-        // «Passa il turno» apre la barra: resta visibile anche quando il resto
-        // dei controlli va in scorrimento.
-        return `<div class="mp-toolbar">${phaseButton(mine)}${priorityButton()}${commanderButtons}${discard}<div class="mp-life"><span>Vite</span><button type="button" class="mp-small" data-life="-1" ${isMyTurn() ? '' : 'disabled'}>−</button><strong>${mine.life}</strong><button type="button" class="mp-small" data-life="1" ${isMyTurn() ? '' : 'disabled'}>＋</button></div><button type="button" class="mp-small" data-leave title="Lascia il tavolo">Lascia</button></div>
-            ${manaRow}
-            <p id="play-notice" class="mp-notice" role="status" aria-live="polite" title="${esc(notice)}">${esc(notice)}</p>
-            ${current.phase !== 'combat' ? `<label class="mp-target" title="Bersaglio della magia">Bersaglio<select id="play-target"><option value="">Nessun bersaglio</option>${targetOptions()}</select></label>` : ''}
-            ${combatPanel()}
-            ${effectDetectorMarkup()}
-            <details class="mp-log"><summary>Diario della partita</summary><ol>${(current.log || []).slice(0, 12).map(line => `<li>${esc(line)}</li>`).join('')}</ol></details>`;
+        // Il bersaglio si chiede solo quando c'è una magia che lo vuole: una
+        // tendina fissa era uno dei comandi che ingombravano per niente.
+        const legali = engineMeta(current).actions;
+        const serveBersaglio = Array.isArray(legali) && legali.some(action => action?.requiresTarget);
+        // La colonna di comando è tre cose: vita, comandante, tasto del turno.
+        // Tutto il resto resta sotto, in una striscia che parla solo se ha
+        // qualcosa da dire.
+        return `<div class="mp-toolbar mp-rail">
+                <div class="mp-life"><span>Vite</span><button type="button" class="mp-small" data-life="-1" ${isMyTurn() ? '' : 'disabled'}>−</button><strong>${mine.life}</strong><button type="button" class="mp-small" data-life="1" ${isMyTurn() ? '' : 'disabled'}>＋</button></div>
+                ${commanderButtons}
+                ${priorityButton()}
+                ${phaseButton(mine)}
+            </div>
+            <div class="mp-aux">
+                ${discard}
+                ${manaRow}
+                <p id="play-notice" class="mp-notice" role="status" aria-live="polite" title="${esc(notice)}">${esc(notice)}</p>
+                ${serveBersaglio ? `<label class="mp-target" title="Bersaglio della magia">Bersaglio<select id="play-target"><option value="">Nessun bersaglio</option>${targetOptions()}</select></label>` : ''}
+                ${combatPanel()}
+                ${effectDetectorMarkup()}
+                <details class="mp-log"><summary>Diario della partita</summary><ol>${(current.log || []).slice(0, 12).map(line => `<li>${esc(line)}</li>`).join('')}</ol></details>
+            </div>`;
     };
 
     // Le magie modali («Choose one —») chiedono il modo prima di essere lanciate.
@@ -1783,7 +1816,17 @@ export function showMagicPlay(container, options = {}) {
         container.querySelector('[data-start-bot]')?.addEventListener('click', () => void startBotMatch());
         container.querySelector('[data-new-match]')?.addEventListener('click', () => void returnToLobby());
         const pulsanteFase = container.querySelector('[data-phase]');
-        pulsanteFase?.addEventListener('click', () => act(current => passTurnEngine(current, { skipCombat: pulsanteFase.dataset.skipCombat === '1' })));
+        pulsanteFase?.addEventListener('click', () => {
+            const combat = pulsanteFase.dataset.declareCombat === '1';
+            const scelti = [...selectedAttackers];
+            act(current => {
+                if (combat && scelti.length) {
+                    const defender = container.querySelector('#play-defender')?.value || '';
+                    return safePass(doAction(current, { type: 'declareAttackers', uids: scelti, defender }), clientId);
+                }
+                return passTurnEngine(current, { skipCombat: combat });
+            });
+        });
         // Tutta la scheda apre la carta, tranne i suoi comandi: i pulsanti interni
         // (Lancia, Mana, Attacca, In fondo, Scarta) non devono aprire altro.
         container.querySelectorAll('[data-zoom-card]').forEach(card => card.addEventListener('click', event => {
@@ -1960,7 +2003,17 @@ export function showMagicPlay(container, options = {}) {
         container.querySelector('[data-resolve-combat]')?.addEventListener('click', () => act(current => resolveCombatNow(current)));
         container.querySelector('[data-pass-priority]')?.addEventListener('click', () => act(current => safePass(current, clientId)));
         const pulsanteFase = container.querySelector('[data-phase]');
-        pulsanteFase?.addEventListener('click', () => act(current => passTurnEngine(current, { skipCombat: pulsanteFase.dataset.skipCombat === '1' })));
+        pulsanteFase?.addEventListener('click', () => {
+            const combat = pulsanteFase.dataset.declareCombat === '1';
+            const scelti = [...selectedAttackers];
+            act(current => {
+                if (combat && scelti.length) {
+                    const defender = container.querySelector('#play-defender')?.value || '';
+                    return safePass(doAction(current, { type: 'declareAttackers', uids: scelti, defender }), clientId);
+                }
+                return passTurnEngine(current, { skipCombat: combat });
+            });
+        });
         container.querySelectorAll('[data-life]').forEach(button => button.addEventListener('click', () => {
             act(current => adjustLife(current, clientId, clientId, Number(button.dataset.life)));
         }));

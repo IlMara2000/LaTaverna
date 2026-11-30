@@ -472,6 +472,46 @@ body.magic-table-active .floating-trigger { display: none !important; }
 .mt-commands .mp-toolbar { position: sticky; inset-block-start: 0; z-index: 2; }
 .mt-commands .mp-toolbar > .mp-button:first-child { flex: 0 0 auto; }
 
+/* ── colonna di comando: vita, comandante, tasto del turno ─────────────
+   Tre cose sole, nell'ordine in cui si usano. Il resto dei controlli vive in
+   .mp-aux: avvisi, riserva, bersaglio, combattimento e diario compaiono solo
+   quando hanno qualcosa da dire, invece di fare mucchio in mezzo al tavolo. */
+.mt-commands .mp-rail { gap: calc(0.5 * var(--u)); }
+.mt-commands .mp-rail .mp-life { gap: calc(0.4 * var(--u)); }
+.mt-commands .mp-commander {
+  display: flex;
+  align-items: center;
+  gap: calc(0.45 * var(--u));
+  max-inline-size: calc(22 * var(--u));
+  padding: calc(0.2 * var(--u)) calc(0.5 * var(--u)) calc(0.2 * var(--u)) calc(0.2 * var(--u));
+  border: thin solid var(--mt-line);
+  border-radius: calc(0.6 * var(--u));
+  background: rgb(10 14 19 / 78%);
+  color: var(--mt-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mt-commands .mp-commander img,
+.mt-commands .mp-commander .mp-card-fallback {
+  flex: 0 0 auto;
+  inline-size: calc(3.4 * var(--u));
+  block-size: calc(4.8 * var(--u));
+  object-fit: cover;
+  border-radius: calc(0.35 * var(--u));
+}
+.mt-commands .mp-commander .mp-commander__name {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(1.15 * var(--u));
+}
+.mt-commands .mp-commander small { flex: 0 0 auto; }
+.mt-commands .mp-commander:disabled { opacity: 0.5; cursor: not-allowed; }
+.mt-commands .mp-commander:not(:disabled) { border-color: var(--mt-line-strong); }
+/* La striscia secondaria non è una barra: sono i suoi figli a stare in fila. */
+.mt-commands .mp-aux { display: contents; }
+
 .mt-card__actions button:active { background: rgb(255 255 255 / 22%); }
 
 /* Una mossa non legale si vede subito: spenta e non toccabile. */
@@ -1028,6 +1068,43 @@ body.magic-table-active .floating-trigger { display: none !important; }
 
   /* Comandi: sotto il proprio campo, sopra la mano. */
   .mt-table .mt-commands { max-block-size: 24dvh; font-size: 12px; }
+  /* La colonna di comando va a lato: vita, comandante e tasto del turno,
+     impilati, fermi a destra. Il tavolo le lascia il posto invece di
+     scamiciarsi sotto, e in mezzo non resta più nessun mucchio di pulsanti. */
+  .mt-table .mt-board > .mt-opponent-head,
+  .mt-table .mt-board > .mt-field--opponent,
+  .mt-table .mt-board > .mt-field--own { margin-inline-end: 96px; }
+  .mt-table .mt-commands > .mp-rail {
+    position: fixed;
+    inset-block-start: 50%;
+    inset-inline-end: 8px;
+    transform: translateY(-50%);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    inline-size: 78px;
+    max-block-size: calc(100dvh - 96px);
+    padding: 6px;
+    gap: 6px;
+    overflow-y: auto;
+    border: thin solid rgb(255 255 255 / 10%);
+    border-radius: 12px;
+    background: rgb(8 12 16 / 62%);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+    z-index: 3;
+  }
+  .mt-table .mp-rail > * { flex: 0 0 auto; }
+  .mt-table .mp-rail .mp-life { flex-wrap: wrap; justify-content: center; gap: 2px; }
+  .mt-table .mp-rail .mp-life span { flex: 1 1 100%; text-align: center; font-size: 9px; }
+  .mt-table .mp-rail .mp-life button { inline-size: 20px; min-block-size: 36px; padding: 0; }
+  .mt-table .mp-rail .mp-life strong { font-size: 17px; min-inline-size: 24px; text-align: center; }
+  .mt-table .mp-rail .mp-commander { flex-direction: column; align-items: stretch; inline-size: 100%; max-inline-size: none; padding: 4px; gap: 3px; }
+  .mt-table .mp-rail .mp-commander img,
+  .mt-table .mp-rail .mp-commander .mp-card-fallback { inline-size: 100%; block-size: auto; aspect-ratio: 63 / 88; }
+  .mt-table .mp-rail .mp-commander__name { font-size: 10px; text-align: center; }
+  .mt-table .mp-rail .mp-button { inline-size: 100%; min-block-size: 44px; }
+  /* Il resto resta una striscia sotto il campo, non una colonna. */
+  .mt-table .mt-commands .mp-aux { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   /* Comandi su una riga sola che scorre: senza, «Passa il turno» e «Comandante»
      occupavano tre righe e il selettore del bersaglio finiva sotto il bordo.
      Gli elementi non si restringono, altrimenti il testo va a capo dentro il
@@ -1143,6 +1220,9 @@ body.magic-table-active .floating-trigger { display: none !important; }
      comandante con i puntini e pulsanti un filo più compatti, così restano
      visibili tutti fino a «Lascia». */
   .mt-table.mt-table .mt-commands .mp-commander-cast { max-inline-size: 30%; }
+  /* Il comandante in orizzontale resta una miniatura: la barra è alta 66 px. */
+  .mt-table.mt-table .mt-commands .mp-commander img,
+  .mt-table.mt-table .mt-commands .mp-commander .mp-card-fallback { inline-size: auto; block-size: 30px; }
   .mt-table.mt-table .mt-commands .mp-toolbar .mp-button,
   .mt-table.mt-table .mt-commands .mp-toolbar .mp-small { padding-inline: 6px; font-size: 11px; }
   /* Diario ed effetti non spariscono: restano in fondo alla barra, raggiunti

@@ -347,8 +347,31 @@ const MISURA = `(async () => {
         })(),
         comandi: riquadro(barra),
         avvisoVisibile: dentroBarra(q('.mt-commands .mp-notice')),
-        comandiVisibili: dentroBarra(q('.mt-commands .mp-toolbar')),
-        bersaglioVisibile: dentroBarra(q('.mt-commands .mp-target')),
+        // La colonna di comando (vita, comandante, tasto del turno) è l'unica
+        // cosa che deve stare sempre intera sullo schermo: in verticale è
+        // ancorata a lato, altrove vive nella barra.
+        railVisibile: (() => {
+            const rail = q('.mt-commands .mp-rail');
+            if (!rail) return false;
+            const r = rail.getBoundingClientRect();
+            return r.width > 40 && r.height > 24
+                && r.top >= -2 && r.left >= -2
+                && r.bottom <= innerHeight + 2 && r.right <= innerWidth + 2;
+        })(),
+        rail: (() => {
+            const rail = q('.mt-commands .mp-rail');
+            if (!rail) return null;
+            return {
+                ...riquadro(rail),
+                position: getComputedStyle(rail).position,
+                figli: [...rail.children].map(el => String(el.className).split(' ')[0])
+            };
+        })(),
+        // Il bersaglio compare solo quando una magia lo chiede: se manca va bene.
+        bersaglioVisibile: (() => {
+            const scelta = q('.mt-commands .mp-target');
+            return scelta ? dentroBarra(scelta) : true;
+        })(),
         mano: riquadro(mano),
         cartaMano: riquadro(cartaMano),
         pulsanteMano: riquadro(pulsanteMano),
@@ -771,11 +794,13 @@ const COMBATTIMENTO = scenario => `(async () => {
             await mioTurno();               // la creatura non ha più la debolezza
             await attendi(400);
             await premi();                  // il turno si ferma al combattimento
-            esito.raggiunta = await attesa('.mp-combat [data-declare-attack]');
+            // Nel passo degli attaccanti il tasto del turno diventa la mossa di
+            // combattimento: è lui a dichiarare, non un secondo pulsante.
+            esito.raggiunta = await attesa('[data-phase][data-declare-combat]');
             if (!esito.raggiunta) return esito;
-            misuri('attacco', '[data-attacker], [data-declare-attack], #play-defender');
+            misuri('attacco', '[data-attacker], [data-phase][data-declare-combat]');
             await scegliAttaccanti();
-            q('[data-declare-attack]')?.click();
+            q('[data-phase][data-declare-combat]')?.click();
             await attendi(250);
             // Il segnale ATTACCA sulla carta prova che l'attacco è stato
             // dichiarato davvero, non che il pannello sia solo comparso.
@@ -1109,7 +1134,20 @@ const controlla = (misura, { w, h }) => {
     }
 
     if (misura.avvisoVisibile !== true) problemi.push('l\'avviso della partita non sta nella barra comandi');
-    if (misura.comandiVisibili !== true) problemi.push('la riga comandi non sta nella barra comandi');
+    if (misura.railVisibile !== true) problemi.push('la colonna di comando non sta intera nello schermo');
+    // In verticale la colonna sta a lato, non in mezzo al tavolo: ancorata,
+    // stretta e più alta che larga, con vita, comandante e tasto del turno.
+    if (h > w) {
+        if (!misura.rail) problemi.push('in verticale manca la colonna di comando');
+        else {
+            if (misura.rail.position !== 'fixed') problemi.push(`in verticale la colonna di comando non è ancorata a lato (${misura.rail.position})`);
+            if (misura.rail.w > 120 || misura.rail.h <= misura.rail.w) problemi.push(`in verticale la colonna di comando non è una colonna (${misura.rail.w}x${misura.rail.h})`);
+            const figli = misura.rail.figli;
+            const ordine = figli[0] === 'mp-life' && figli.includes('mp-commander-cast') && figli[figli.length - 1] === 'mp-button';
+            if (!ordine) problemi.push(`in verticale la colonna è ${figli.join(' · ')} invece di vita, comandante, tasto del turno`);
+            nota.push(`colonna a lato ${misura.rail.w}x${misura.rail.h} a ${misura.rail.x},${misura.rail.y}`);
+        }
+    }
     if (misura.bersaglioVisibile !== true) problemi.push('il selettore del bersaglio non sta nella barra comandi');
 
     if (misura.fuori.length) problemi.push(`elementi fuori dal tavolo: ${misura.fuori.join(' · ')}`);
