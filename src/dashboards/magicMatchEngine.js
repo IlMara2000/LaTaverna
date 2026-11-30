@@ -873,6 +873,27 @@ export function adjustLife(currentState, playerId, targetId, delta) {
     return settle(state);
 }
 
+/**
+ * Segnalini +1/+1 messi o tolti a mano su un proprio permanente: è la via per
+ * registrare un effetto che il risolutore non automatizza senza inventare
+ * regole nell'interfaccia. Un tocco cambia il conteggio di uno; togliere da
+ * zero è un errore, non un numero negativo.
+ */
+export function adjustCounters(currentState, playerId, uid, delta) {
+    const state = clone(currentState);
+    const player = requirePlayer(state, playerId);
+    const card = (player.battlefield || []).find(item => (item.instanceId || item.uid || item.id) === String(uid));
+    if (!card) throw new Error('Quel permanente non è sul tuo campo.');
+    const change = Math.sign(Number(delta) || 0);
+    if (!change) throw new Error('Serve un segnalino da aggiungere o togliere.');
+    const before = Math.max(0, Number(card.counters?.plusOne || 0) || 0);
+    if (change < 0 && before === 0) throw new Error(`${card.name || 'Il permanente'} non ha segnalini +1/+1 da togliere.`);
+    const after = before + change;
+    card.counters = { ...(card.counters || {}), plusOne: after };
+    log(state, `${card.name || 'Permanente'}: ${change > 0 ? '+1' : '−1'} segnalino +1/+1 (${after}).`);
+    return settle(state);
+}
+
 /** Abbandono: il giocatore esce e la partita prosegue fra i superstiti. */
 export function concedeMatch(currentState, playerId) {
     const state = clone(currentState);

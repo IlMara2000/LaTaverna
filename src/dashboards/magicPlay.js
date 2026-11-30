@@ -40,6 +40,16 @@ const hasKeyword = (card, word) => (card?.keywords || []).some(keyword => String
 
 const cardArt = card => card?.image ? `<img src="${esc(card.image)}" alt="" loading="lazy">` : '<span class="mp-card-fallback" aria-hidden="true">Senza immagine</span>';
 
+// I segnalini +1/+1 a mano: due tocchi sul piede della carta, per gli effetti
+// che il risolutore non automatizza. Esportato perché il test del tavolo monta
+// le carte vere e misura proprio questo markup, non una sua copia.
+export const counterControls = (uid, count, { canAdd = true, canRemove = count > 0 } = {}) => `<span class="mp-counters" role="group" aria-label="Segnalini +1/+1 a mano">
+    <button type="button" class="mp-small" data-counter="${esc(uid)}" data-counter-delta="-1" title="Togli un segnalino +1/+1 (${count} sul permanente)"${canRemove ? '' : ' disabled'}>−1</button>
+    <button type="button" class="mp-small" data-counter="${esc(uid)}" data-counter-delta="1" title="Aggiungi un segnalino +1/+1 (${count} sul permanente)"${canAdd ? '' : ' disabled'}>＋1</button>
+</span>`;
+
+const counterCount = card => Number(card?.counters?.plusOne ?? card?.counters ?? 0) || 0;
+
 // La grafica della carta è un pulsante: toccandola si apre la carta in grande.
 const zoomableArt = card => `<button type="button" class="mp-card-art" data-zoom="${esc(card?.uid || '')}" aria-label="Ingrandisci ${esc(card?.name || 'carta')}">${cardArt(card)}</button>`;
 
@@ -165,6 +175,9 @@ export function showMagicPlay(container, options = {}) {
     // questa lista il pulsante comparve anche su una carta tappata o con la
     // debolezza da evocazione, e il tocco finiva in un errore.
     let playableAbilities = null;
+    // Coppie `uid:1` / `uid:-1` dei segnalini +1/+1 che il motore elenca adesso.
+    // Come sopra, `null` significa «view non disponibile»: i tocchi restano attivi.
+    let playableCounters = null;
     // Aggiornamento immediato quando la finestra torna in primo piano: i browser
     // rallentano i timer delle schede nascoste e il tavolo sembrerebbe fermo.
     let syncNow = () => {};
@@ -1625,6 +1638,16 @@ export function showMagicPlay(container, options = {}) {
                 const short = what.length > 20 ? `${what.slice(0, 19)}…` : what;
                 buttons.push(`<button type="button" class="mp-small mp-loyalty" data-loyalty="${esc(uid)}" data-loyalty-index="${index}" title="${esc(ability.text)}">${esc(change)} · ${esc(short)}</button>`);
             });
+            // Un effetto che il risolutore non automatizza si registra a mano:
+            // la creatura porta i due tocchi dei segnalini +1/+1. Il motore
+            // controlla che sia tua e che il conteggio non scenda sotto zero.
+            if (isCreature(card)) {
+                const segnalini = counterCount(card);
+                buttons.push(counterControls(nodeId, segnalini, {
+                    canAdd: !playableCounters || playableCounters.has(`${nodeId}:1`),
+                    canRemove: segnalini > 0 && (!playableCounters || playableCounters.has(`${nodeId}:-1`))
+                }));
+            }
         }
         return buttons.join('');
     };
@@ -1670,6 +1693,11 @@ export function showMagicPlay(container, options = {}) {
             ? new Set(actions
                 .filter(action => action.uid && ['activateToStack', 'activateLoyalty'].includes(action.type))
                 .map(action => `${action.uid}:${action.index ?? 0}`))
+            : null;
+        playableCounters = Array.isArray(actions)
+            ? new Set(actions
+                .filter(action => action.type === 'adjustCounters')
+                .map(action => `${action.uid}:${Number(action.delta) > 0 ? 1 : -1}`))
             : null;
         if (!table) {
             container.innerHTML = '<main class="magic-page magic-play"><div id="play-table"></div></main>';
@@ -1845,6 +1873,13 @@ export function showMagicPlay(container, options = {}) {
         container.querySelectorAll('[data-life]').forEach(button => button.addEventListener('click', () => {
             act(current => adjustLife(current, clientId, clientId, Number(button.dataset.life)));
         }));
+        // Segnalini +1/+1 a mano: anche questi passano dal motore, che verifica
+        // che il permanente sia tuo e che il conteggio non vada sotto zero.
+        container.querySelectorAll('[data-counter]').forEach(button => button.addEventListener('click', () => {
+            const uid = button.dataset.counter;
+            const delta = Number(button.dataset.counterDelta) || 1;
+            act(current => doAction(current, { type: 'adjustCounters', uid, delta }));
+        }));
         container.querySelectorAll('[data-discard]').forEach(button => button.addEventListener('click', () => {
             const uid = button.dataset.discard;
             if (selectedDiscards.has(uid)) selectedDiscards.delete(uid); else selectedDiscards.add(uid);
@@ -1925,6 +1960,13 @@ export function showMagicPlay(container, options = {}) {
         pulsanteFase?.addEventListener('click', () => act(current => passTurnEngine(current, { skipCombat: pulsanteFase.dataset.skipCombat === '1' })));
         container.querySelectorAll('[data-life]').forEach(button => button.addEventListener('click', () => {
             act(current => adjustLife(current, clientId, clientId, Number(button.dataset.life)));
+        }));
+        // Segnalini +1/+1 a mano: anche questi passano dal motore, che verifica
+        // che il permanente sia tuo e che il conteggio non vada sotto zero.
+        container.querySelectorAll('[data-counter]').forEach(button => button.addEventListener('click', () => {
+            const uid = button.dataset.counter;
+            const delta = Number(button.dataset.counterDelta) || 1;
+            act(current => doAction(current, { type: 'adjustCounters', uid, delta }));
         }));
         container.querySelectorAll('[data-discard]').forEach(button => button.addEventListener('click', () => {
             const uid = button.dataset.discard;

@@ -1639,3 +1639,23 @@ body.magic-table-active .floating-trigger { display: none !important; }
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
   }
 }
+
+/* ── Segnalini +1/+1 a mano ────────────────────────────────────────────
+   Due bersagli sul piede della carta per registrare un effetto che il
+   risolutore non automatizza. 24 px è il minimo per centrare il dito anche
+   sulla carta da 80 px del telefono in orizzontale, dove gli altri comandi
+   della corsia possono scendere sotto i 20: la regola vince per specificità
+   sia sul pavimento di table.css sia sui ritocchi di altezza degli schermi
+   bassi. */
+.mp-counters {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.mt-table .mt-lane .mt-card__actions .mp-counters button {
+  min-inline-size: 26px;
+  min-block-size: 24px;
+  padding: 0 2px;
+  font-variant-numeric: tabular-nums;
+}

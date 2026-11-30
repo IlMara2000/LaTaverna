@@ -57,6 +57,7 @@ const SOGLIE = {
     pulsanteCombattimento: 32, // «Dichiara attaccanti», «Conferma blocchi», «Scarta»
     chipCarta: 24,      // «Attacca» e «Mana» stanno sopra l'arte di una carta da 108px
     pipMana: 13,        // pip del costo di mana: 14px sui telefoni in orizzontale
+    segnalino: 24,      // «−1» e «＋1» dei segnalini a mano, sul piede della carta
     tendina: 28,        // tendine del bersaglio e dei bloccanti
     scarto: 2           // tolleranza per arrotondamenti dei subpixel
 };
@@ -573,8 +574,13 @@ const PERMANENTI = `(async () => {
         return { x: arrotonda(b.x), y: arrotonda(b.y), w: arrotonda(b.width), h: arrotonda(b.height), r: arrotonda(b.right), b: arrotonda(b.bottom) }; };
 
     let modulo;
+    let counterControls;
     try {
         modulo = await import('/src/match/table.js');
+        // Il markup vero dei segnalini, non una copia: se cambia nella
+        // schermata di partita, il test misura quello che il giocatore tocca.
+        ({ counterControls } = await import('/src/dashboards/magicPlay.js'));
+        if (typeof counterControls !== 'function') throw new Error('counterControls non esportato');
     } catch (errore) {
         return JSON.stringify({ errore: String(errore && errore.message || errore) });
     }
@@ -601,8 +607,12 @@ const PERMANENTI = `(async () => {
         hand: [],
         opponents: [{ id: 'bot', name: 'Bot', life: 40, cards: [], handCount: 5, graveyardCount: 0 }],
         commands: '<div class="mp-toolbar"><button type="button" class="mp-button">Passa il turno</button></div>',
-        tileExtra: card => card.instanceId === 'pw'
-            ? '<button type="button" class="mp-small mp-loyalty">+1 · Crea tre pedine</button>' : '',
+        tileExtra: card => {
+            if (card.instanceId === 'pw') return '<button type="button" class="mp-small mp-loyalty">+1 · Crea tre pedine</button>';
+            if (card.instanceId === 'orso') return counterControls('orso', 2);
+            if (card.instanceId === 'pedina') return counterControls('pedina', 0);
+            return '';
+        },
         life: 40
     });
     await attendi(200);
@@ -614,7 +624,13 @@ const PERMANENTI = `(async () => {
         lealta: carta.querySelector('.mt-card__loyalty')?.textContent.trim() || '',
         segnalino: carta.querySelector('.mt-card__badge--counter')?.textContent.trim() || '',
         danno: carta.querySelector('.mt-card__badge--damage')?.textContent.trim() || '',
-        comandi: [...carta.querySelectorAll('.mt-card__actions button')].map(bottone => bottone.textContent.trim())
+        comandi: [...carta.querySelectorAll('.mt-card__actions button')].map(bottone => bottone.textContent.trim()),
+        segnalini: [...carta.querySelectorAll('[data-counter]')].map(bottone => ({
+            testo: bottone.textContent.trim(),
+            delta: bottone.dataset.counterDelta,
+            disabilitato: Boolean(bottone.disabled),
+            riquadro: riquadro(bottone)
+        }))
     }));
     const stato = {
         campo: riquadro(campo),
@@ -651,10 +667,39 @@ const controllaPermanenti = (stato, { nome, w, h }) => {
         if (orso.segnalino !== '+2') problemi.push(`${dove}: segnalino «${orso.segnalino || '—'}» invece di +2`);
         if (!/4\/4/.test(orso.nome)) problemi.push(`${dove}: la creatura con due +1/+1 si legge «${orso.nome}», non 4/4`);
         if (orso.danno !== '−1') problemi.push(`${dove}: danno segnato «${orso.danno || '—'}» invece di −1`);
+        const tocchi = orso.segnalini || [];
+        if (tocchi.length !== 2) {
+            problemi.push(`${dove}: la creatura ha ${tocchi.length} tocchi per i segnalini invece di 2`);
+        }
+        for (const delta of ['-1', '1']) {
+            const tocco = tocchi.find(item => item.delta === delta);
+            if (!tocco) { problemi.push(`${dove}: manca il tocco «${delta}» dei segnalini`); continue; }
+            if (tocco.disabilitato) problemi.push(`${dove}: il tocco «${tocco.testo}» è spento con 2 segnalini sul permanente`);
+            if (tocco.riquadro.h < SOGLIE.segnalino) {
+                problemi.push(`${dove}: «${tocco.testo}» alto ${tocco.riquadro.h}px, sotto la soglia di ${SOGLIE.segnalino}px`);
+            }
+            if (tocco.riquadro.w < SOGLIE.segnalino) {
+                problemi.push(`${dove}: «${tocco.testo}» largo ${tocco.riquadro.w}px, sotto la soglia di ${SOGLIE.segnalino}px`);
+            }
+            // Il tocco vale solo se resta dentro la carta: i comandi sono
+            // sovrapposti all'arte e ai bordi il contenitore li taglia.
+            const fuori = tocco.riquadro.y < orso.riquadro.y - 1 || tocco.riquadro.b > orso.riquadro.b + 1
+                || tocco.riquadro.x < orso.riquadro.x - 1 || tocco.riquadro.r > orso.riquadro.r + 1;
+            if (fuori) problemi.push(`${dove}: «${tocco.testo}» esce dalla carta (${tocco.riquadro.x},${tocco.riquadro.y} ${tocco.riquadro.w}x${tocco.riquadro.h})`);
+        }
     }
 
     const pedina = carte.find(carta => /Soldier/.test(carta.nome));
     if (!pedina) problemi.push(`${dove}: la pedina non è in campo`);
+    else {
+        const togli = (pedina.segnalini || []).find(item => item.delta === '-1');
+        const aggiungi = (pedina.segnalini || []).find(item => item.delta === '1');
+        if (!aggiungi || aggiungi.disabilitato) problemi.push(`${dove}: la pedina senza segnalini non può riceverne uno (+1 spento o assente)`);
+        // Una pedina a zero non ha nulla da togliere: offrirlo manderebbe il
+        // tocco su una mossa che il motore rifiuta.
+        if (!togli) problemi.push(`${dove}: alla pedina manca il tocco «−1» (spento) dei segnalini`);
+        else if (!togli.disabilitato) problemi.push(`${dove}: «−1» è attivo su una pedina con zero segnalini`);
+    }
 
     // Una carta in campo si legge solo se resta sopra la soglia e dentro il suo
     // campo; se il campo scorre, le carte sotto la piega sono raggiungibili.

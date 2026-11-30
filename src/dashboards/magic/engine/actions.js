@@ -9,21 +9,22 @@
 // chiede a lui, su una copia, se la mossa è possibile.
 
 import {
-    activateAbility, activateLoyalty, adjustLife, advancePhase, castResponse, castSpell, concedeMatch, declareAttackers,
-    declareBlockers, discardCards, mulliganAction, passTurn, playLand, resolveCombat, tapMana
+    activateAbility, activateLoyalty, adjustCounters, adjustLife, advancePhase, castResponse, castSpell, concedeMatch,
+    declareAttackers, declareBlockers, discardCards, mulliganAction, passTurn, playLand, resolveCombat, tapMana
 } from '../../magicMatchEngine.js';
 import { isManaSource, manaProductionOptions, spellNeedsTarget } from '../../magicRules.js';
 import { parseCardAbilities } from '../../magicEffects.js';
 import { answerChoice } from './choices.js';
 import { combatActions, declareBlockers as declareBlockersMulti, setBlockerOrder } from './combat.js';
 import { resetPriority } from './priority.js';
+import { applyStateBasedActions } from './sba.js';
 import { stepOf } from './state.js';
 import { activateToStack, castToStack } from './stack.js';
 import { advanceStep, isEngineState, passPriority } from './turn.js';
 
 export const ACTION_TYPES = Object.freeze([
     'mulligan', 'pass', 'playLand', 'castSpell', 'castResponse', 'activateAbility', 'activateLoyalty', 'tapMana',
-    'declareAttackers', 'declareBlockers', 'resolveCombat', 'advancePhase', 'discard', 'adjustLife', 'concede',
+    'declareAttackers', 'declareBlockers', 'resolveCombat', 'advancePhase', 'discard', 'adjustLife', 'adjustCounters', 'concede',
     // Mosse dello strato M1: priorità, stack, scelte e ordine dei bloccanti.
     'passPriority', 'castToStack', 'activateToStack', 'choose', 'orderBlockers', 'advanceStep'
 ]);
@@ -87,6 +88,12 @@ export function applyAction(state, action = {}) {
         case 'advancePhase': return advancePhase(state, playerId);
         case 'discard': return discardCards(state, playerId, action.uids || []);
         case 'adjustLife': return adjustLife(state, playerId, action.targetId || playerId, Number(action.delta) || 0);
+        case 'adjustCounters': {
+            const next = adjustCounters(state, playerId, action.uid, action.delta);
+            // Nel motore M1 il controllo delle azioni di stato vale anche per una
+            // correzione a mano: togliere l'ultimo +1/+1 a una 1/1 la fa morire.
+            return isEngineState(next) ? applyStateBasedActions(next) : next;
+        }
         case 'concede': return concedeMatch(state, playerId);
         default: throw new Error(`Azione non gestita: ${type}.`);
     }
@@ -147,6 +154,31 @@ function blockersAction(state, playerId, player) {
         type: 'declareBlockers', playerId, assignments: {}, legal: true, requiresSelection: true,
         choices, id: 'declareBlockers:select', label: 'Scegli chi blocca'
     };
+}
+
+/**
+ * I segnalini +1/+1 a mano: per ogni creatura in campo un tocco per aggiungere
+ * e uno per togliere. Sono mosse `manual`, quindi non tengono aperta la
+ * finestra di priorità e non finiscono fra i comandi di turno. Togliere si
+ * offre solo quando c'è qualcosa da togliere.
+ */
+function counterActions(state, playerId, player) {
+    return (player.battlefield || []).filter(isCreature).flatMap(card => {
+        const uid = idOf(card);
+        const count = Number(card.counters?.plusOne || 0) || 0;
+        const name = card.name || 'creatura';
+        const actions = [{
+            type: 'adjustCounters', playerId, uid, delta: 1, manual: true, legal: true, cardId: uid,
+            id: `adjustCounters:${uid}:+1`, label: `+1/+1 su ${name}`
+        }];
+        if (count > 0) {
+            actions.push({
+                type: 'adjustCounters', playerId, uid, delta: -1, manual: true, legal: true, cardId: uid,
+                id: `adjustCounters:${uid}:-1`, label: `Togli un +1/+1 da ${name}`
+            });
+        }
+        return actions;
+    });
 }
 
 /**
@@ -284,6 +316,7 @@ export function legalActions(state, playerId) {
         });
     }
 
+    out.push(...counterActions(state, playerId, player));
     out.push(legalAction({ type: 'adjustLife', playerId, targetId: playerId, delta: 1 }, 'Vite +1', { manual: true }));
     out.push(legalAction({ type: 'adjustLife', playerId, targetId: playerId, delta: -1 }, 'Vite −1', { manual: true }));
 
@@ -375,6 +408,7 @@ function engineLegalActions(state, playerId, player) {
     }
 
     out.push(...combatActions(state, playerId));
+    out.push(...counterActions(state, playerId, player));
     out.push(legalAction({ type: 'adjustLife', playerId, targetId: playerId, delta: 1 }, 'Vite +1', { manual: true }));
     out.push(legalAction({ type: 'adjustLife', playerId, targetId: playerId, delta: -1 }, 'Vite −1', { manual: true }));
     return out;
