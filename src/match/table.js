@@ -48,6 +48,41 @@ const manaSymbols = cost => {
   return braced.length ? braced : [...text.replace(/\s+/g, '')];
 };
 const manaLabel = cost => manaSymbols(cost).join(' ');
+
+/* Le parole chiave sulla carta in campo, con etichette brevi: su una carta da
+   77 px «Indestructible» intero non entra, «Indistruttibile» sì. Le concesse
+   fino a fine turno hanno un bordo acceso, così si distingue ciò che la carta
+   ha stampato da ciò che le è stato dato adesso. */
+const KEYWORD_LABEL = {
+  flying: 'Volare',
+  reach: 'Portata',
+  trample: 'Trapassare',
+  deathtouch: 'Tocco letale',
+  lifelink: 'Legame vitale',
+  vigilance: 'Vigilanza',
+  haste: 'Rapidità',
+  menace: 'Minaccia',
+  'first strike': '1° colpo',
+  'double strike': '2° colpo',
+  hexproof: 'Velo',
+  indestructible: 'Indistruttibile',
+  defender: 'Difensore',
+  flash: 'Lampo',
+  ward: 'Ward',
+};
+const keywordLabel = word => KEYWORD_LABEL[word] || String(word);
+/* Senza comandi la striscia si appoggia al fondo dell'arte; con i comandi
+   entra nella loro riga, sopra i pulsanti, così non ci finisce mai sopra. */
+const keywordStrip = (card, solo = false) => {
+  const listed = (card.keywords || []).filter(Boolean);
+  if (!listed.length) return '';
+  const granted = new Set(card.grantedKeywords || []);
+  const shown = listed.slice(0, 3);
+  const chips = shown.map(word => `<span class="mt-card__keyword${granted.has(word) ? ' is-granted' : ''}">${esc(keywordLabel(word))}</span>`).join('');
+  const rest = listed.length - shown.length;
+  const more = rest > 0 ? `<span class="mt-card__keyword mt-card__keyword--more">+${rest}</span>` : '';
+  return `<span class="mt-card__keywords${solo ? ' mt-card__keywords--solo' : ''}">${chips}${more}</span>`;
+};
 const manaPips = cost => {
   const pips = manaSymbols(cost).map(symbol => {
     const tone = symbol[0].toLowerCase();
@@ -66,7 +101,8 @@ function tileHtml(card, side, zone = 'board', extra = '') {
     ? `<span class="mt-card__loyalty" title="Lealtà">◆ ${esc(card.loyalty ?? 0)}</span>`
     : '';
   const statText = card.planeswalker ? `Lealtà ${card.loyalty ?? 0}` : statLine(card);
-  const label = [card.name, manaLabel(card.manaCost), statText].filter(Boolean).join(' · ');
+  const keywords = (card.keywords || []).map(keywordLabel).join(' · ');
+  const label = [card.name, manaLabel(card.manaCost), statText, keywords].filter(Boolean).join(' · ');
   const badges = [
     card.commander ? '<span class="mt-card__badge mt-card__badge--commander">CMD</span>' : '',
     card.attacking ? '<span class="mt-card__badge mt-card__badge--attack">ATTACCA</span>' : '',
@@ -83,7 +119,8 @@ function tileHtml(card, side, zone = 'board', extra = '') {
     ${manaPips(card.manaCost)}
     ${loyalty}
     ${badges}
-    ${extra ? `<div class="mt-card__actions">${extra}</div>` : ''}
+    ${zone === 'board' && !extra ? keywordStrip(card, true) : ''}
+    ${extra ? `<div class="mt-card__actions">${zone === 'board' ? keywordStrip(card) : ''}${extra}</div>` : ''}
   </div>`;
 }
 
@@ -267,6 +304,10 @@ function toView(card, side, zone) {
       ? Number(card?.loyalty) || 0
       : null,
     commander: Boolean(card?.isCommander),
+    // Parole chiave solo sulle carte in campo: una carta in mano non ha ancora
+    // una protezione da mostrare, e la mano resta compatta.
+    keywords: onBoard ? [...(card?.keywords || [])] : [],
+    grantedKeywords: onBoard ? [...(card?.grantedKeywords || [])] : [],
     side,
     zone,
   };

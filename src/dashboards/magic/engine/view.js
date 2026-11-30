@@ -43,6 +43,11 @@ const cardView = (card, zone) => ({
     loyalty: isPlaneswalker(card) ? num(card?.loyalty) : null,
     commander: Boolean(card?.isCommander),
     token: Boolean(card?.isToken),
+    // Parole chiave stampate più quelle concesse fino a fine turno (hexproof e
+    // indestructible di Tamiyo's Safekeeping): il tavolo le mostra sulla carta.
+    keywords: [...new Set([...(card?.keywords || []), ...(card?.grantedKeywords || [])]
+        .map(word => String(word).toLowerCase()))],
+    grantedKeywords: [...new Set((card?.grantedKeywords || []).map(word => String(word).toLowerCase()))],
     zone
 });
 

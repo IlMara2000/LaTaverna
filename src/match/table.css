@@ -390,6 +390,67 @@ body.magic-table-active .floating-trigger { display: none !important; }
 .mt-card__badge--attack { inset-block-start: 0; inset-inline: 0; border-radius: 0; border: 0; text-align: center; background: rgb(255 214 130 / 90%); color: #23180a; font-weight: 700; }
 .mt-card__badge--block { inset-block-start: 0; inset-inline: 0; border-radius: 0; border: 0; text-align: center; background: rgb(120 200 255 / 90%); color: #06131d; font-weight: 700; }
 
+/* Parole chiave sulla carta in campo: stampate e concesse fino a fine turno.
+   Al massimo tre, così su una carta da 77 px restano leggibili, e le più
+   lunghe si accorciano con i puntini invece di uscire dalla carta. Le concesse
+   hanno il bordo acceso: si vede che non sono stampate. */
+.mt-card__keywords {
+  flex: 0 0 100%;
+  /* La riga resta larga quanto la carta: senza questi due limiti la parola
+     più lunga allargava la riga e usciva dalla carta. */
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Senza comandi sulla carta la striscia si appoggia al fondo dell'arte; quando
+   i comandi ci sono, entra nella loro riga sopra i pulsanti: così non ci
+   finisce mai sopra, nemmeno quando vanno a capo su una carta stretta. */
+.mt-card__keywords--solo {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  padding: calc(0.3 * var(--u)) calc(0.35 * var(--u));
+  background: linear-gradient(0deg, rgb(4 6 9 / 84%), transparent);
+}
+
+.mt-card__keyword {
+  /* Un inline ignora larghezza, overflow ed ellissi: il distintivo è un blocco
+     in linea, così su una carta stretta la parola lunga si accorcia. */
+  display: inline-block;
+  /* Il massimo vale sul riquadro intero: con il content-box padding e bordo
+     spingevano il distintivo fuori dalla carta. */
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  /* Su una carta stretta la parola lunga deve accorciarsi, non uscire dalla
+     carta: senza questo minimo un flex item resta largo quanto la parola. */
+  min-inline-size: 0;
+  vertical-align: top;
+  padding: 0 calc(0.35 * var(--u));
+  border: thin solid rgb(255 255 255 / 24%);
+  border-radius: calc(0.4 * var(--u));
+  background: rgb(10 14 19 / 90%);
+  color: #dfe8f2;
+  font-size: max(9px, calc(1.02 * var(--u)));
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mt-card__keyword.is-granted {
+  border-color: rgb(196 164 255 / 80%);
+  color: #f0e8ff;
+  box-shadow: 0 0 calc(0.5 * var(--u)) rgb(196 164 255 / 30%);
+}
+
+.mt-card__keyword--more { border-style: dashed; opacity: 0.8; }
+
 /* Costo di mana: pillola in alto a destra, un pip per simbolo. Sta sopra
    l'arte come i distintivi, ma dall'altro lato: a 77 px di carta si leggono
    numero e colori senza coprire forza e costituzione. Solo presentazione:

@@ -132,6 +132,11 @@ test('CR 601.2h: un istantaneo in risposta paga il mana e risolve tutto il testo
     const orso = state.playersData.b.battlefield.find(card => card.uid === 'orso');
     assert.deepEqual([...orso.grantedKeywords].sort(), ['hexproof', 'indestructible'], 'la prima frase non resta «a mano»');
     assert.ok(!state.log.some(line => /da gestire a mano/.test(line)), state.log.join(' | '));
+    // Il tavolo legge il view model: le parole chiave concesse arrivano alla
+    // carta in campo, così il distintivo non deve ricalcolare nulla.
+    const vista = viewFor(state, 'b').me.battlefield.find(card => card.name === 'Orso');
+    assert.deepEqual([...vista.keywords].sort(), ['hexproof', 'indestructible']);
+    assert.deepEqual([...vista.grantedKeywords].sort(), ['hexproof', 'indestructible']);
 });
 
 test('le mosse legali nello stato M1 seguono la priorità e lo stack', () => {
