@@ -22,6 +22,15 @@ const KEYWORDS = [
     'defender', 'flash', 'ward'
 ];
 
+// «gains hexproof and indestructible»: una frase sola può concedere più parole
+// chiave. Se una parte non è una parola chiave conosciuta la frase resta
+// manuale, invece di applicarne solo una e tacere sull'altra.
+const keywordsOfGrant = raw => {
+    const parts = String(raw || '').split(/\s*,\s*|\s+and\s+/i).map(word => word.trim().toLowerCase()).filter(Boolean);
+    if (!parts.length || parts.some(word => !KEYWORDS.includes(word))) return null;
+    return parts;
+};
+
 const toCount = (raw, xValue = 0) => {
     const value = String(raw ?? '').trim().toLowerCase();
     if (value === 'x') return Math.max(0, Number(xValue) || 0);
@@ -157,12 +166,19 @@ function parseSentence(raw) {
             power: Number(match[2]), toughness: Number(match[3])
         };
 
-    if ((match = line.match(new RegExp(`^(target creature|this(?: creature)?) gains? (${KEYWORDS.join('|')})(?: until end of turn)?$`, 'i'))))
-        return {
-            type: 'grantKeyword',
-            to: /^target/i.test(match[1]) ? 'target' : 'self',
-            keyword: match[2].toLowerCase()
-        };
+    // «Target permanent you control gains hexproof and indestructible until end
+    // of turn» (Tamiyo's Safekeeping): il soggetto può essere un permanente
+    // qualsiasi, non solo una creatura, e le parole chiave possono essere due.
+    if ((match = line.match(/^(target (?:creature|permanent)(?: you control)?|this(?: creature)?) gains? (.+?)(?: until end of turn)?$/i))) {
+        const keywords = keywordsOfGrant(match[2]);
+        if (keywords) {
+            return {
+                type: 'grantKeyword',
+                to: /^target/i.test(match[1]) ? 'target' : 'self',
+                keywords
+            };
+        }
+    }
 
     if ((match = line.match(new RegExp(`^put ${COUNT} \\+1/\\+1 counters? on (target creature|this(?: creature)?)$`, 'i'))))
         return { type: 'counters', count: toCount(match[1]), to: /^target/i.test(match[2]) ? 'target' : 'self', ...xMark(match[1]) };
@@ -954,9 +970,12 @@ export function applyEffects(effects, context = {}) {
                 const card = effect.to === 'self' ? selfCard() : targetCard();
                 if (!card) { unsupported.push('parola chiave senza bersaglio'); break; }
                 if (effect.to === 'target' && !needsTarget()) break;
-                card.grantedKeywords = [...new Set([...(card.grantedKeywords || []), effect.keyword])];
-                card.keywords = [...new Set([...(card.keywords || []), effect.keyword])];
-                log.push(`${sourceName}: ${card.name} ha ${effect.keyword} fino a fine turno.`);
+                // Una frase può concedere più parole chiave insieme: si applicano
+                // tutte, e clearUntilPlayer le toglie a fine turno.
+                const keywords = [...new Set(effect.keywords?.length ? effect.keywords : [effect.keyword])];
+                card.grantedKeywords = [...new Set([...(card.grantedKeywords || []), ...keywords])];
+                card.keywords = [...new Set([...(card.keywords || []), ...keywords])];
+                log.push(`${sourceName}: ${card.name} ha ${keywords.join(' e ')} fino a fine turno.`);
                 applied += 1;
                 break;
             }

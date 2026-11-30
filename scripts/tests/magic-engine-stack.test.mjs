@@ -24,6 +24,11 @@ const permanent = (uid, overrides = {}) => ({
     turnBoost: { power: 0, toughness: 0 }, ...overrides
 });
 const handCard = (uid, base = elf) => ({ ...base, uid });
+const safekeeping = {
+    id: "Tamiyo's Safekeeping", name: "Tamiyo's Safekeeping", typeLine: 'Instant', manaCost: '{G}',
+    oracleText: 'Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life.',
+    power: '', toughness: '', keywords: [], colors: ['G'], colorIdentity: ['G'], cmc: 1, image: ''
+};
 
 const started = () => {
     let state = createEngineMatch({
@@ -100,6 +105,33 @@ test('CR 405.1: lo stack è una pila, l’ultima magia lanciata si risolve per p
     assert.equal(state.stack.length, 0);
     assert.match(state.log[0], /Primo/);
     assert.equal(state.playersData.a.graveyard.length, 2, 'le due magie sono finite nel cimitero');
+});
+
+test('CR 601.2h: un istantaneo in risposta paga il mana e risolve tutto il testo', () => {
+    let state = started();
+    state.playersData.b.battlefield = [
+        permanent('orso', { name: 'Orso' }),
+        permanent('foresta', { ...forest, name: 'Foresta', power: '', toughness: '', manaCost: '' })
+    ];
+    state.playersData.b.hand = [{ ...safekeeping, uid: 'safekeeping' }];
+    // Il bot (a) è il giocatore attivo: passa la priorità, così la risposta è di b.
+    state = passPriority(state, 'a');
+    assert.equal(state.priority.playerId, 'b');
+
+    const life = state.playersData.b.life;
+    state = castToStack(state, 'b', { uid: 'safekeeping', target: 'card:b:orso' });
+    const foresta = state.playersData.b.battlefield.find(card => card.uid === 'foresta');
+    assert.equal(foresta.tapped, true, 'la Foresta paga {G} tappandosi');
+    assert.equal(state.playersData.b.manaPool.G, 0, 'la riserva non conserva mana non pagato');
+    assert.equal(state.playersData.b.life, life, 'la vita si guadagna alla risoluzione, non al lancio');
+
+    state = passPriority(state, 'b');
+    state = passPriority(state, 'a');
+    assert.equal(state.stack.length, 0);
+    assert.equal(state.playersData.b.life, life + 2, 'la seconda frase si risolve');
+    const orso = state.playersData.b.battlefield.find(card => card.uid === 'orso');
+    assert.deepEqual([...orso.grantedKeywords].sort(), ['hexproof', 'indestructible'], 'la prima frase non resta «a mano»');
+    assert.ok(!state.log.some(line => /da gestire a mano/.test(line)), state.log.join(' | '));
 });
 
 test('le mosse legali nello stato M1 seguono la priorità e lo stack', () => {

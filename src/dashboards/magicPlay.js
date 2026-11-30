@@ -66,7 +66,11 @@ async function hydrateCards(cards) {
         // Anche la lealtà va chiesta una volta: le voci salvate prima dei
         // planeswalker non ce l'hanno, e senza il dato la carta mostrerebbe 0.
         const walker = /\bplaneswalker\b/i.test(String(card.typeLine || hit?.typeLine || ''));
+        // Senza manaCost il lancio non ha un costo da pagare (e passerebbe
+        // gratis): una voce salvata prima che il dato venisse messo in cache
+        // va richiesta di nuovo, come l'immagine.
         return !hit || hit.image === undefined || (card.power === undefined || !Array.isArray(card.keywords))
+            || hit.manaCost === undefined || hit.oracleText === undefined
             || (walker && hit.loyalty === undefined);
     });
     const ids = [...new Set(missing.map(card => card.id))];
