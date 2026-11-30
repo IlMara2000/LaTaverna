@@ -400,11 +400,25 @@ body.magic-table-active .floating-trigger { display: none !important; }
      più lunga allargava la riga e usciva dalla carta. */
   min-inline-size: 0;
   max-inline-size: 100%;
+  display: block;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.mt-card__chips {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
   justify-content: center;
-  pointer-events: none;
+}
+
+/* Carta stretta: un chip e il «+N», non tre. L'elenco completo è a un tocco
+   (il pannello), quindi la carta non deve spendere mezza altezza in etichette.
+   Sotto i browser senza container query resta la versione larga. */
+.mt-card__chips--narrow { display: none; }
+@container (max-inline-size: 90px) {
+  .mt-card__chips--wide { display: none; }
+  .mt-card__chips--narrow { display: flex; }
 }
 
 /* Senza comandi sulla carta la striscia si appoggia al fondo dell'arte; quando

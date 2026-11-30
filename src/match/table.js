@@ -73,22 +73,29 @@ const KEYWORD_LABEL = {
 const keywordLabel = word => KEYWORD_LABEL[word] || String(word);
 /* Senza comandi la striscia si appoggia al fondo dell'arte; con i comandi
    entra nella loro riga, sopra i pulsanti, così non ci finisce mai sopra.
-   Con il «+N» la striscia diventa un pulsante: le parole che non entrano si
-   leggono tutte nel pannello che apre. */
+   Due versioni, scelte dalla larghezza della striscia (container query): su
+   una carta da 77 px un chip e il «+N», perché tre chip mangiavano mezza
+   carta; da 95 px in su tre chip. Se qualcosa resta fuori la striscia è un
+   pulsante e apre l'elenco completo. */
+const keywordChips = (words, granted) => words
+  .map(word => `<span class="mt-card__keyword${granted.has(word) ? ' is-granted' : ''}">${esc(keywordLabel(word))}</span>`)
+  .join('');
+const keywordCount = count => `<span class="mt-card__keyword mt-card__keyword--more">+${count}</span>`;
 const keywordStrip = (card, solo = false) => {
   const listed = (card.keywords || []).filter(Boolean);
   if (!listed.length) return '';
   const granted = new Set(card.grantedKeywords || []);
-  const shown = listed.slice(0, 3);
-  const chips = shown.map(word => `<span class="mt-card__keyword${granted.has(word) ? ' is-granted' : ''}">${esc(keywordLabel(word))}</span>`).join('');
-  const rest = listed.length - shown.length;
-  const more = rest > 0 ? `<span class="mt-card__keyword mt-card__keyword--more">+${rest}</span>` : '';
+  const wide = listed.slice(0, 3);
+  const sets = `<span class="mt-card__chips mt-card__chips--wide">${keywordChips(wide, granted)}${listed.length > wide.length ? keywordCount(listed.length - wide.length) : ''}</span>`
+    + `<span class="mt-card__chips mt-card__chips--narrow">${keywordChips(listed.slice(0, 1), granted)}${listed.length > 1 ? keywordCount(listed.length - 1) : ''}</span>`;
   const classes = `mt-card__keywords${solo ? ' mt-card__keywords--solo' : ''}`;
-  if (rest > 0) {
+  // Con un solo chip non c'è niente da aprire: resta un'etichetta ferma e il
+  // tocco sulla carta continua a mostrare l'anteprima.
+  if (listed.length > 1) {
     const all = listed.map(keywordLabel).join(', ');
-    return `<button type="button" class="${classes} mt-card__keywords--more" data-keywords="${esc(card.id)}" aria-expanded="false" aria-label="Tutte le parole chiave: ${esc(all)}">${chips}${more}</button>`;
+    return `<button type="button" class="${classes} mt-card__keywords--more" data-keywords="${esc(card.id)}" aria-expanded="false" aria-label="Tutte le parole chiave: ${esc(all)}">${sets}</button>`;
   }
-  return `<span class="${classes}">${chips}${more}</span>`;
+  return `<span class="${classes}">${sets}</span>`;
 };
 const manaPips = cost => {
   const pips = manaSymbols(cost).map(symbol => {
