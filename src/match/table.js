@@ -868,6 +868,13 @@ export function showMatchTable(host, options = {}) {
     if (event.target.closest('button:not([data-card-id]), select, input, textarea')) return;
     const id = card.dataset.cardId;
     if (!id) return;
+    // Toccare la carta chiude l'elenco delle parole chiave: durante la partita
+    // ogni altro tocco (comandi, barra, campo) lascia il pannello aperto, così
+    // si può giocare e continuare a leggere le parole chiave.
+    if (state.keywordOpenId) {
+      state.keywordOpenId = '';
+      renderKeywords();
+    }
     // La mano è una striscia di miniature accavallate: il primo tocco apre la
     // carta sopra il tavolo (arte intera e comandi scoperti), il secondo apre
     // l'anteprima. Sul campo il tocco apre direttamente l'anteprima, perché lì
@@ -913,14 +920,8 @@ export function showMatchTable(host, options = {}) {
   // Niente pressione prolungata: su iOS apre il menu di sistema (copia, «Apri
   // immagine»…) e il tocco sulla carta non arriva mai al tavolo. L'anteprima
   // si apre con un tocco singolo, che è anche il gesto più naturale.
-  // Un tocco fuori dal pannello lo chiude, come il menu: restare aperto sopra
-  // una carta che intanto è cambiata sarebbe una lettura sbagliata.
-  const onOutsideClick = event => {
-    if (!state.keywordOpenId) return;
-    if (event.target.closest?.('[data-keywords], .mt-keywords-pop')) return;
-    state.keywordOpenId = '';
-    renderKeywords();
-  };
+  // L'elenco delle parole chiave resta aperto mentre si gioca: si chiude con
+  // Esc, con un tocco sulla striscia o toccando la carta stessa.
   // Il pannello è ancorato alla striscia: se il campo scorre o ruota,
   // si riposiziona invece di restare appeso al vecchio punto.
   const onReposition = () => {
@@ -929,7 +930,6 @@ export function showMatchTable(host, options = {}) {
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', markKeyboard);
   document.addEventListener('keydown', onEscape);
-  document.addEventListener('click', onOutsideClick);
   document.addEventListener('scroll', onReposition, true);
   window.addEventListener('resize', onReposition);
   render('all');
@@ -986,7 +986,6 @@ export function showMatchTable(host, options = {}) {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', markKeyboard);
       document.removeEventListener('keydown', onEscape);
-      document.removeEventListener('click', onOutsideClick);
       document.removeEventListener('scroll', onReposition, true);
       window.removeEventListener('resize', onReposition);
       state.views.clear();
