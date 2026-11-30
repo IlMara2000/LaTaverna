@@ -102,8 +102,11 @@ async function hydrateCards(cards) {
         const details = cache[card.id] || {};
         return {
             ...card,
-            power: card.power ?? details.power ?? '',
-            toughness: card.toughness ?? details.toughness ?? '',
+            // Un valore vuoto in collezione non è un dato: la forza e la
+            // costituzione vere arrivano da Scryfall e senza di loro una
+            // creatura entrerebbe 0/0, morendo subito per la 704.5f.
+            power: card.power || details.power || '',
+            toughness: card.toughness || details.toughness || '',
             keywords: card.keywords?.length ? card.keywords : details.keywords || [],
             colors: card.colors?.length ? card.colors : details.colors || [],
             colorIdentity: card.colorIdentity?.length ? card.colorIdentity : details.colorIdentity || [],
