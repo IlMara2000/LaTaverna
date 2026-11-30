@@ -139,7 +139,10 @@ const collegaCdp = async url => {
             const esito = await invia('Runtime.evaluate', {
                 expression: espressione, awaitPromise: true, returnByValue: true
             }, sessionId);
-            if (esito.exceptionDetails) throw new Error(esito.exceptionDetails.text || 'errore nella pagina');
+            if (esito.exceptionDetails) {
+                const dettaglio = esito.exceptionDetails.exception?.description || esito.exceptionDetails.text || 'errore nella pagina';
+                throw new Error(String(dettaglio).split('\n').slice(0, 3).join(' '));
+            }
             return esito.result.value;
         },
         chiudi: () => { try { ws.close(); } catch { /* già chiusa */ } }
@@ -557,6 +560,118 @@ const controllaMana = (mana, { nome, w, h }) => {
     return { problemi };
 };
 
+/* ── permanenti: planeswalker, segnalini e pedine ─────────────────────────── */
+
+// Il tavolo deve mostrare le tre cose che una carta in campo può avere in più
+// di forza e costituzione: la lealtà di un planeswalker (al posto di P/T), il
+// segnalino +1/+1 e il danno, e una pedina senza arte. Deterministico: si monta
+// il tavolo con carte vere, così non dipende dalla mano né dal turno.
+const PERMANENTI = `(async () => {
+    const attendi = ms => new Promise(r => setTimeout(r, ms));
+    const arrotonda = n => Math.round(n);
+    const riquadro = el => { if (!el) return null; const b = el.getBoundingClientRect();
+        return { x: arrotonda(b.x), y: arrotonda(b.y), w: arrotonda(b.width), h: arrotonda(b.height), r: arrotonda(b.right), b: arrotonda(b.bottom) }; };
+
+    let modulo;
+    try {
+        modulo = await import('/src/match/table.js');
+    } catch (errore) {
+        return JSON.stringify({ errore: String(errore && errore.message || errore) });
+    }
+
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0b0f14';
+    document.body.appendChild(host);
+    const planeswalker = {
+        id: 'pw', instanceId: 'pw', name: 'Elspeth, Sun’s Champion',
+        typeLine: 'Legendary Planeswalker — Elspeth', manaCost: '{4}{W}{W}', image: '', loyalty: 4,
+        oracleText: '+1: Create three 1/1 white Soldier creature tokens. -7: Emblem.'
+    };
+    const orso = {
+        id: 'orso', instanceId: 'orso', name: 'Orso con segnalini', typeLine: 'Creature — Bear',
+        manaCost: '{1}{G}', image: '', power: '2', toughness: '2',
+        counters: { plusOne: 2 }, damageMarked: 1
+    };
+    const pedina = {
+        id: 'pedina', instanceId: 'pedina', name: 'Soldier', typeLine: 'Token Creature — Soldier',
+        image: '', power: '1', toughness: '1', isToken: true, counters: { plusOne: 0 }
+    };
+    const tabella = modulo.showMatchTable(host, {
+        own: [planeswalker, orso, pedina],
+        hand: [],
+        opponents: [{ id: 'bot', name: 'Bot', life: 40, cards: [], handCount: 5, graveyardCount: 0 }],
+        commands: '<div class="mp-toolbar"><button type="button" class="mp-button">Passa il turno</button></div>',
+        tileExtra: card => card.instanceId === 'pw'
+            ? '<button type="button" class="mp-small mp-loyalty">+1 · Crea tre pedine</button>' : '',
+        life: 40
+    });
+    await attendi(200);
+
+    const campo = host.querySelector('.mt-field--own');
+    const carte = [...campo.querySelectorAll('.mt-card')].map(carta => ({
+        nome: carta.getAttribute('aria-label') || '',
+        riquadro: riquadro(carta),
+        lealta: carta.querySelector('.mt-card__loyalty')?.textContent.trim() || '',
+        segnalino: carta.querySelector('.mt-card__badge--counter')?.textContent.trim() || '',
+        danno: carta.querySelector('.mt-card__badge--damage')?.textContent.trim() || '',
+        comandi: [...carta.querySelectorAll('.mt-card__actions button')].map(bottone => bottone.textContent.trim())
+    }));
+    const stato = {
+        campo: riquadro(campo),
+        scorre: campo ? campo.scrollHeight > campo.clientHeight + 1 : false,
+        carte,
+        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    };
+
+    tabella.destroy();
+    host.remove();
+    return JSON.stringify(stato);
+})()`;
+
+const controllaPermanenti = (stato, { nome, w, h }) => {
+    const problemi = [];
+    const dove = `${nome} · permanenti`;
+    if (stato.errore) return { problemi: [`${dove}: tavolo non montato (${stato.errore})`] };
+    if (stato.overflowX > 0) problemi.push(`${dove}: pagina che scorre in orizzontale di ${stato.overflowX}px`);
+    const carte = stato.carte || [];
+    if (carte.length !== 3) return { problemi: [`${dove}: ${carte.length} carte in campo invece di 3`] };
+
+    const walker = carte.find(carta => /Lealtà/.test(carta.nome));
+    if (!walker) problemi.push(`${dove}: il planeswalker non è in campo`);
+    else {
+        if (!/◆\s*4/.test(walker.lealta)) problemi.push(`${dove}: lealtà «${walker.lealta || '—'}» invece di 4`);
+        if (!walker.comandi.some(testo => /^\+1/.test(testo))) {
+            problemi.push(`${dove}: l'abilità di lealtà (+1) non ha il suo pulsante (${JSON.stringify(walker.comandi)})`);
+        }
+    }
+
+    const orso = carte.find(carta => /segnalini/.test(carta.nome));
+    if (!orso) problemi.push(`${dove}: la creatura con i segnalini non è in campo`);
+    else {
+        if (orso.segnalino !== '+2') problemi.push(`${dove}: segnalino «${orso.segnalino || '—'}» invece di +2`);
+        if (!/4\/4/.test(orso.nome)) problemi.push(`${dove}: la creatura con due +1/+1 si legge «${orso.nome}», non 4/4`);
+        if (orso.danno !== '−1') problemi.push(`${dove}: danno segnato «${orso.danno || '—'}» invece di −1`);
+    }
+
+    const pedina = carte.find(carta => /Soldier/.test(carta.nome));
+    if (!pedina) problemi.push(`${dove}: la pedina non è in campo`);
+
+    // Una carta in campo si legge solo se resta sopra la soglia e dentro il suo
+    // campo; se il campo scorre, le carte sotto la piega sono raggiungibili.
+    for (const carta of carte) {
+        if (carta.riquadro.h < SOGLIE.cartaCampo) {
+            problemi.push(`${dove}: «${carta.nome.split(' · ')[0]}» alta ${carta.riquadro.h}px, sotto la soglia di ${SOGLIE.cartaCampo}px`);
+        }
+        if (carta.riquadro.w < 40) {
+            problemi.push(`${dove}: «${carta.nome.split(' · ')[0]}» larga ${carta.riquadro.w}px, troppo stretta per l'arte`);
+        }
+        if (carta.riquadro.x < -2 || carta.riquadro.r > w + 2) {
+            problemi.push(`${dove}: «${carta.nome.split(' · ')[0]}» esce dallo schermo (${carta.riquadro.x}-${carta.riquadro.r} su ${w})`);
+        }
+    }
+    return { problemi };
+};
+
 /* ── combattimento ────────────────────────────────────────────────────────── */
 
 // Guidare la partita fino a una schermata di combattimento richiede turni veri:
@@ -638,17 +753,29 @@ const COMBATTIMENTO = scenario => `(async () => {
             await attendi(300);
             await premi();                  // combattimento mio: non attacco
             await premi(1400);              // «Non attaccare»
-            esito.raggiunta = await attesa('[data-block]');   // il bot attacca, tocca a me bloccare
+            // Il bot attacca solo quando ha una creatura non più debole: si
+            // continua a passare il turno finché il pannello dei blocchi non
+            // compare, invece di dichiarare rotto il tavolo al primo giro.
+            esito.raggiunta = await attesa('[data-declare-block]', 20000);
+            for (let giro = 0; giro < 40 && !esito.raggiunta; giro++) {
+                q('[data-confirm-discard]')?.click();
+                q('[data-discard]')?.click();
+                q('[data-pass-priority]')?.click();
+                q('[data-phase]')?.click();
+                await attendi(1200);
+                esito.raggiunta = Boolean(q('[data-declare-block]'));
+            }
             if (!esito.raggiunta) return esito;
-            misuri('blocco', '[data-block], [data-declare-block]');
-            // Assegnazione vera: si sceglie un bloccante, non si conferma una
-            // tendina vuota (che non dimostrerebbe nulla sui blocchi).
-            const tendina = q('[data-block]');
-            esito.bloccantiDisponibili = tendina ? tendina.options.length - 1 : 0;
-            if (esito.bloccantiDisponibili > 0) {
-                tendina.value = tendina.options[1].value;
-                tendina.dispatchEvent(new Event('change', { bubbles: true }));
-                esito.bloccato = tendina.options[1].textContent.trim();
+            misuri('blocco', '[data-block-with], [data-declare-block]');
+            // Assegnazione vera: si tocca un bloccante, non si conferma un
+            // pannello vuoto (che non dimostrerebbe nulla sui blocchi).
+            const bloccanti = [...document.querySelectorAll('[data-block-with]')]
+                .filter(bottone => !bottone.disabled);
+            esito.bloccantiDisponibili = bloccanti.length;
+            if (bloccanti.length > 0) {
+                esito.bloccato = bloccanti[0].textContent.trim();
+                bloccanti[0].click();
+                await attendi(150);
             }
             q('[data-declare-block]')?.click();
             await attendi(250);
@@ -767,7 +894,7 @@ const COMBATTIMENTO = scenario => `(async () => {
     const attesaChiusura = async (limite = 20000) => {
         const inizio = Date.now();
         while (Date.now() - inizio < limite) {
-            if (!q('.mp-combat') && !q('[data-block]')) return true;
+            if (!q('.mp-combat') && !q('[data-declare-block]')) return true;
             await attendi(250);
         }
         return false;
@@ -974,6 +1101,8 @@ const eseguiTutto = async () => {
     const problemiScelta = [];
     const righeMana = [];
     const problemiMana = [];
+    const righePermanenti = [];
+    const problemiPermanenti = [];
     try {
         await scriviMazzo(cdp);
         console.log('misura del tavolo Magic · telefono touch (pointer: coarse)\n');
@@ -1002,6 +1131,13 @@ const eseguiTutto = async () => {
             righeMana.push(`  ${'mana/costo sulle carte'.padEnd(24)}${`${misura.w}x${misura.h}`.padEnd(12)}${`${mana.carte?.length ?? 0} carte`.padEnd(14)}${esitoMana.problemi.length ? 'X' : 'ok'}`);
             problemiMana.push(...esitoMana.problemi);
 
+            // Planeswalker, segnalini e pedine: il tavolo deve mostrarli a ogni
+            // misura di telefono, senza schiacciare le carte sotto soglia.
+            const permanenti = JSON.parse(await cdp.valuta(PERMANENTI));
+            const esitoPermanenti = controllaPermanenti(permanenti, misura);
+            righePermanenti.push(`  ${'permanenti/pw e segnalini'.padEnd(24)}${`${misura.w}x${misura.h}`.padEnd(12)}${`${permanenti.carte?.length ?? 0} carte`.padEnd(14)}${esitoPermanenti.problemi.length ? 'X' : 'ok'}`);
+            problemiPermanenti.push(...esitoPermanenti.problemi);
+
             // Combattimento: una partita nuova per scenario, perché attacco,
             // blocco e richiesta di scarto richiedono mani e campi diversi.
             for (const scenario of SCENARI) {
@@ -1023,6 +1159,7 @@ const eseguiTutto = async () => {
     for (const riga of righeLotta) console.log(riga);
     if (righeScelta.length) for (const riga of righeScelta) console.log(riga);
     if (righeMana.length) for (const riga of righeMana) console.log(riga);
+    if (righePermanenti.length) for (const riga of righePermanenti) console.log(riga);
 
     const rotti = esiti.filter(esito => esito.problemi.length);
     console.log('');
@@ -1033,14 +1170,15 @@ const eseguiTutto = async () => {
     for (const problema of problemiLotta) console.log(`ERRORE · ${problema}`);
     for (const problema of problemiScelta) console.log(`ERRORE · ${problema}`);
     for (const problema of problemiMana) console.log(`ERRORE · ${problema}`);
-    if (rotti.length || problemiLotta.length || problemiScelta.length || problemiMana.length) {
-        const fuori = rotti.length + problemiLotta.length + problemiScelta.length + problemiMana.length;
-        const totale = esiti.length + righeLotta.length + righeScelta.length + righeMana.length;
+    for (const problema of problemiPermanenti) console.log(`ERRORE · ${problema}`);
+    if (rotti.length || problemiLotta.length || problemiScelta.length || problemiMana.length || problemiPermanenti.length) {
+        const fuori = rotti.length + problemiLotta.length + problemiScelta.length + problemiMana.length + problemiPermanenti.length;
+        const totale = esiti.length + righeLotta.length + righeScelta.length + righeMana.length + righePermanenti.length;
         console.log(`\n${fuori} controlli fuori soglia su ${totale} misure.`);
         process.exitCode = 1;
         return;
     }
-    console.log(`Tutte le ${esiti.length + righeLotta.length + righeScelta.length + righeMana.length} misure sono dentro le soglie.`);
+    console.log(`Tutte le ${esiti.length + righeLotta.length + righeScelta.length + righeMana.length + righePermanenti.length} misure sono dentro le soglie.`);
 };
 
 process.on('SIGINT', async () => { chiudiBrowser(); await server.ferma(); process.exit(130); });

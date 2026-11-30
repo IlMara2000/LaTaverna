@@ -1501,6 +1501,10 @@ body.magic-table-active .floating-trigger { display: none !important; }
      due bande nere sopra e sotto, e il campo sembrava ancora più vuoto. */
   .mt-table.mt-table {
     --u: calc(100dvh / 100);
+    /* La cornice 16:9 di arena.css dimensiona il tavolo in larghezza: con
+       l'altezza a tutto schermo restava 1422px su una finestra da 1280,
+       tagliando ESCI e menu. Qui la larghezza torna quella della finestra. */
+    inline-size: auto;
     block-size: 100dvh;
     margin: 0;
   }
