@@ -292,7 +292,9 @@ function beginTurn(state, id) {
     } else {
         log(state, `Inizia la partita: tocca a ${playerName(state, id)} (nessuna pesca al primo turno).`);
     }
-    return state;
+    // Gli inneschi di mantenimento possono aver cambiato mano, cimiteri o campo:
+    // i modelli «*» si ricalcolano qui, anche al primo turno (che non pesca).
+    return settle(state);
 }
 
 function requiredBottom(player) {
