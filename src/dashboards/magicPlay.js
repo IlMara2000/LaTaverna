@@ -16,6 +16,7 @@ import { viewFor } from './magic/engine/view.js';
 import { applyAction, legalActions } from './magic/engine/actions.js';
 import { createEngineMatch, isEngineState, passPriority, withEngine } from './magic/engine/turn.js';
 import { stepOf } from './magic/engine/state.js';
+import { CARD_DETAILS_KEY, hydrateCardDetails } from './magic/cardDetails.js';
 import { stateSignature } from './magic/engine/stateSignature.js';
 import { enterImmersive } from '../match/immersive.js';
 import './magicPlay.css';
@@ -23,7 +24,6 @@ import './magicPlay.css';
 const COLLECTION_KEY = 'taverna_magic_collection_v1';
 const DECKS_KEY = 'taverna_magic_decks_v1';
 const DECK_CHOICE_KEY = 'taverna_magic_match_deck';
-const CARD_CACHE_KEY = 'taverna_magic_card_details_v1';
 const LEFT_ROOM_KEY = 'taverna_magic_room_left';
 // I browser rallentano i timer delle schede in background fino a un minuto: una
 // soglia troppo stretta farebbe sembrare assente un giocatore che sta solo
@@ -55,73 +55,21 @@ const zoomableArt = card => `<button type="button" class="mp-card-art" data-zoom
 
 // Il visualizzatore salva solo i dati che servono a leggere le carte: forza,
 // costituzione e parole chiave arrivano da Scryfall una volta sola e restano
-// in cache, così il tavolo non deve richiederle a ogni turno.
+// in cache, così il tavolo non deve richiederle a ogni turno. Il recupero
+// (riprove, ripiego carta per carta e per nome) sta in magic/cardDetails.js:
+// senza i numeri una creatura entrerebbe in campo 0/0.
 async function hydrateCards(cards) {
     let cache = {};
-    try { cache = JSON.parse(localStorage.getItem(CARD_CACHE_KEY) || '{}'); } catch { cache = {}; }
-    // Le voci salvate prima di questa versione non hanno l'immagine: vanno richieste
-    // una volta, così il tavolo mostra la grafica della carta e non un riquadro vuoto.
-    const missing = cards.filter(card => {
-        const hit = cache[card.id];
-        // Anche la lealtà va chiesta una volta: le voci salvate prima dei
-        // planeswalker non ce l'hanno, e senza il dato la carta mostrerebbe 0.
-        const walker = /\bplaneswalker\b/i.test(String(card.typeLine || hit?.typeLine || ''));
-        // Senza manaCost il lancio non ha un costo da pagare (e passerebbe
-        // gratis): una voce salvata prima che il dato venisse messo in cache
-        // va richiesta di nuovo, come l'immagine.
-        return !hit || hit.image === undefined || (card.power === undefined || !Array.isArray(card.keywords))
-            || hit.manaCost === undefined || hit.oracleText === undefined
-            || (walker && hit.loyalty === undefined);
-    });
-    const ids = [...new Set(missing.map(card => card.id))];
-    for (let offset = 0; offset < ids.length; offset += 75) {
-        const identifiers = ids.slice(offset, offset + 75).map(id => ({ id }));
-        try {
-            const response = await fetch('https://api.scryfall.com/cards/collection', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers })
-            });
-            if (!response.ok) continue;
-            const payload = await response.json();
-            for (const card of payload.data || []) {
-                cache[card.id] = {
-                    power: card.power ?? '', toughness: card.toughness ?? '', keywords: card.keywords || [],
-                    colors: card.colors || [], colorIdentity: card.color_identity || [],
-                    producedMana: card.produced_mana || [], cmc: card.cmc || 0,
-                    // La lealtà è la «vita» del planeswalker: senza questo dato la
-                    // carta entrerebbe in campo senza numeri da mostrare.
-                    loyalty: card.loyalty,
-                    typeLine: card.type_line || '', manaCost: card.mana_cost || '',
-                    oracleText: card.oracle_text || '', name: card.name,
-                    image: card.image_uris?.normal || card.image_uris?.large
-                        || card.card_faces?.[0]?.image_uris?.normal || ''
-                };
-            }
-            localStorage.setItem(CARD_CACHE_KEY, JSON.stringify(cache));
-        } catch {
-            // Senza rete si gioca con i dati già salvati; le carte senza forza
-            // e costituzione restano 0/0 e vanno gestite a mano al tavolo.
+    try { cache = JSON.parse(localStorage.getItem(CARD_DETAILS_KEY) || '{}'); } catch { cache = {}; }
+    const result = await hydrateCardDetails(cards, {
+        cache,
+        // Si salva a ogni passo: un guasto a metà non deve buttare via i
+        // dettagli già arrivati.
+        save: next => {
+            try { localStorage.setItem(CARD_DETAILS_KEY, JSON.stringify(next)); } catch { /* storage pieno o bloccato */ }
         }
-    }
-    return cards.map(card => {
-        const details = cache[card.id] || {};
-        return {
-            ...card,
-            // Un valore vuoto in collezione non è un dato: la forza e la
-            // costituzione vere arrivano da Scryfall e senza di loro una
-            // creatura entrerebbe 0/0, morendo subito per la 704.5f.
-            power: card.power || details.power || '',
-            toughness: card.toughness || details.toughness || '',
-            keywords: card.keywords?.length ? card.keywords : details.keywords || [],
-            colors: card.colors?.length ? card.colors : details.colors || [],
-            colorIdentity: card.colorIdentity?.length ? card.colorIdentity : details.colorIdentity || [],
-            cmc: card.cmc || details.cmc || 0,
-            oracleText: card.oracleText || details.oracleText || '',
-            typeLine: card.typeLine || details.typeLine || '',
-            manaCost: card.manaCost || details.manaCost || '',
-            image: card.image || details.image || '',
-            loyalty: card.loyalty ?? details.loyalty
-        };
     });
+    return result.cards;
 }
 
 export function showMagicPlay(container, options = {}) {
