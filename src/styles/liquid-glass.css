@@ -52,8 +52,8 @@ html[data-theme="amethyst"] button:not(
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
     background: var(--lg-surface) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius-sm) !important;
@@ -69,12 +69,9 @@ html[data-theme="amethyst"] button:not(
         background: var(--lg-surface-strong) !important;
         border-color: var(--lg-border-strong) !important;
         box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
-        transform: translateY(-1px);
-        filter: brightness(1.06) saturate(1.05);
     }
 
     &:active {
-        transform: translateY(0) scale(0.985);
         box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
     }
 
@@ -111,8 +108,8 @@ html[data-theme="amethyst"] .route-status button {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
     background: var(--lg-surface) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius-sm) !important;
@@ -133,13 +130,10 @@ html[data-theme="amethyst"] .shop-primary-action:hover {
     background: var(--lg-surface-strong) !important;
     border-color: var(--lg-border-strong) !important;
     box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
-    transform: translateY(-1px);
-    filter: brightness(1.06) saturate(1.05);
 }
 
 html[data-theme="amethyst"] .btn:active,
 html[data-theme="amethyst"] [class*="btn-"]:active {
-    transform: translateY(0) scale(0.985);
     box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
 }
 
@@ -168,44 +162,28 @@ html[data-theme="amethyst"] :is(
                 0 0 24px rgb(255 201 60 / 18%) !important;
 }
 
-/* ── Base liquid-glass per TUTTE le card (tranne quelle dentro i minigiochi) ─ */
-/* [class*="card"] copre ogni card della piattaforma; l'esclusione :not() evita
-   i contenitori di gioco (e i loro discendenti) e le card da gioco, così le
-   carte da gioco e i tavoli mantengono il loro stile nativo. */
+/* ── Base liquid-glass per TUTTE le card ────────────────────────────────── */
 html[data-theme="amethyst"] :is(
-    [class*="card"],
-    .glass-box, .settings-profile-preview, .settings-group,
+    .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
+    .profile-glass-card, .settings-profile-preview, .settings-group,
     .settings-device-info, .settings-form, .music-playlist, .music-note,
-    .music-player, .minigame-multiplayer-panel, .game-setup-card,
-    .dnd-hero, .dnd-panel, .dnd-empty,
+    .music-player, .minigame-multiplayer-panel, .config-card, .game-setup-card,
+    .dnd-hero, .dnd-panel, .dnd-list-card, .dnd-empty, .dnd-card,
     .manual-library, .manual-section-browser, .manual-search-result,
     .manual-complete-section, .manual-book-reader, .dnd-tools-heading,
-    .dnd-tool-view, .dnd-reference-controls,
+    .dnd-tool-card, .dnd-tool-view, .dnd-reference-controls,
     .dnd-reference-browser, .dnd-ability-workbench, .dnd-encounter-builder,
     .dnd-encounter-result, .dnd-cr-form, .dnd-cr-result, .dnd-loot-controls,
     .dnd-loot-result, .dnd-initiative-board, .dnd-dm-widget,
     .reading-welcome, .reading-shelf, .reading-collection,
-    .shop-story, .shop-responsible,
+    .shop-product-card, .shop-story, .shop-responsible,
     .scopa-welcome,
     .blocks-hud, .blocks-help
-):not(
-    img,
-    .scopa-game *, .briscola-game *, .solitario-game *, .scala40-game *,
-    .game-master-wrapper *, .solo-game-wrapper *, .burraco-game *,
-    .sigilli-game *, .tictactoe-game *, .magic-match-screen *,
-    .magic-table-root *, .scippo-game *, .sc-quaderno *,
-    .scopa-card, .briscola-card, .briscola-card-back, .briscola-card-corner,
-    .s40-card, .solitario-card, .sc-card, .sigilli-card,
-    .tictactoe-round-card, .mp-hand-card, .mp-board-card, .mp-zoom-card,
-    .mp-card-art, .mp-card-fallback,
-    .mv-card, .mv-card-meta, .mv-card-open, .mv-deck-card, .mv-price-card,
-    .mt-card__art, .mt-card__art--empty, .mt-zones__card, .mt-lane__cards,
-    .community-card-image
 ) {
     position: relative;
     overflow: hidden;
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
     background: var(--lg-surface) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius) !important;
@@ -213,9 +191,6 @@ html[data-theme="amethyst"] :is(
     transition: background var(--lg-motion), border-color var(--lg-motion),
                 box-shadow var(--lg-motion), transform var(--lg-motion);
 }
-
-/* Contenuto delle scene-card sopra il canvas liquid-glass (WebGL2) */
-html[data-theme="amethyst"] .taverna-scene > * { position: relative; z-index: 2; }
 
 /* Rifrazione: alone luminoso angolare (solo pannelli UI, non carte da gioco) */
 html[data-theme="amethyst"] :is(
