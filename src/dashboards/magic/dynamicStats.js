@@ -49,17 +49,43 @@ function contaCimiteri(state, filtro) {
     return total;
 }
 
-/** «forests» → «forest», «creatures» → «creature»: il tipo è al singolare. */
-const singolare = parola => String(parola).trim().replace(/^the\s+/i, '').replace(/(?:es|s)$/i, '');
+// I soli plurali irregolari che sono sottotipi di carta: «Elves you control»
+// sono Elfi, non «elv». Gli altri li ricava la regola regolare qui sotto.
+const PLURALI_IRREGOLARI = new Map([
+    ['elves', 'elf'], ['dwarves', 'dwarf'], ['wolves', 'wolf'],
+    ['mice', 'mouse'], ['fungi', 'fungus']
+]);
+
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Le forme con cui cercare il sostantivo nel type line (che usa il singolare):
+ * quella scritta e i possibili singolari — «elves» → «elf», «forests» →
+ * «forest», «zombies» → «zombie». Le forme in più sono innocue.
+ */
+function formeDelTipo(nome) {
+    const parola = String(nome || '').trim().replace(/^the\s+/i, '').toLowerCase();
+    if (!parola) return [];
+    const forme = new Set([parola]);
+    const irregolare = PLURALI_IRREGOLARI.get(parola);
+    if (irregolare) forme.add(irregolare);
+    if (/ies$/.test(parola)) {
+        forme.add(`${parola.slice(0, -3)}y`);   // mercenaries → mercenary
+        forme.add(parola.slice(0, -1));         // zombies → zombie
+    } else if (/(?:es|s)$/.test(parola)) {
+        forme.add(parola.slice(0, -2));         // sphinxes → sphinx
+        forme.add(parola.slice(0, -1));         // forests → forest
+    }
+    return [...forme].filter(Boolean);
+}
 
 /** I permanenti che controlli e che corrispondono al sostantivo. */
 function contaControllati(nome, player) {
-    const tipo = singolare(nome);
-    if (!tipo) return null;
-    return campo(player).filter(card => {
-        if (tipo === 'permanent') return true;
-        return new RegExp(`\\b${tipo}\\b`, 'i').test(typeLine(card));
-    }).length;
+    const forme = formeDelTipo(nome);
+    if (!forme.length) return null;
+    if (forme.includes('permanent')) return campo(player).length;
+    const modello = new RegExp(`\\b(?:${forme.map(escapeRegExp).join('|')})\\b`, 'i');
+    return campo(player).filter(card => modello.test(typeLine(card))).length;
 }
 
 /**

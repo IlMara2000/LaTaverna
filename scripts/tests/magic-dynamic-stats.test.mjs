@@ -96,6 +96,24 @@ test('Dungrove Elder: «*/*» pari alle Foreste che controlli, e si aggiorna', (
     assert.equal(toughnessOf(elder), 3);
 });
 
+test('Jagged-Scar Archers: «*/*» pari agli Elfi che controlli (sottotipo al plurale)', () => {
+    const elfo = uid => carta({ uid, name: 'Elfo', typeLine: 'Creature — Elf Druid' });
+    const guerriero = carta({ uid: 'guerriero', name: 'Guerriero', typeLine: 'Creature — Human Warrior' });
+    const arcieri = carta({
+        name: 'Jagged-Scar Archers', power: '*', toughness: '*', typeLine: 'Creature — Elf Archer',
+        oracleText: "Jagged-Scar Archers's power and toughness are each equal to the number of Elves you control."
+    });
+    // Due Elfi oltre agli arcieri (che sono Elfi anche loro): il guerriero non conta.
+    const state = partita({ campo: [elfo('e1'), elfo('e2'), guerriero, arcieri] });
+    recomputeStatics(state);
+    assert.equal(powerOf(arcieri), 3);
+    assert.equal(toughnessOf(arcieri), 3);
+    // …e si aggiorna quando un Elfo lascia il campo.
+    state.playersData.a.battlefield = state.playersData.a.battlefield.filter(card => card.uid !== 'e2');
+    recomputeStatics(state);
+    assert.equal(powerOf(arcieri), 2);
+});
+
 test('un\'abilità non riconosciuta non rende la creatura 0/0 né immortale', () => {
     const mistero = carta({
         name: 'Mistero', power: '*', toughness: '*',
