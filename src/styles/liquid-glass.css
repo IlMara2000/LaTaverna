@@ -39,7 +39,7 @@
    e i bottoni con classi di gioco, così le carte e i controlli di partita
    mantengono il loro stile nativo. La lista di esclusione è dichiarata UNA
    sola volta qui; gli stati hover/active/disabled/sheen sono nidificati. */
-html[data-theme="amethyst"] button:not(
+html[data-theme="amethyst"] #ui button:not(
     .scopa-game button, .briscola-game button, .solitario-game button,
     .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
     .burraco-game button, .sigilli-game button, .tictactoe-game button,
@@ -84,23 +84,23 @@ html[data-theme="amethyst"] button:not(
 }
 
 /* Base liquid-glass per gli altri selettori UI (senza esclusione) */
-html[data-theme="amethyst"] .btn,
-html[data-theme="amethyst"] [class*="btn-"],
-html[data-theme="amethyst"] .manual-filter-button,
-html[data-theme="amethyst"] .manual-complete-button,
-html[data-theme="amethyst"] .reading-primary,
-html[data-theme="amethyst"] .reading-secondary,
-html[data-theme="amethyst"] .reading-star,
-html[data-theme="amethyst"] .shop-back,
-html[data-theme="amethyst"] .shop-cart-trigger,
-html[data-theme="amethyst"] .shop-primary-action,
-html[data-theme="amethyst"] .shop-secondary-action,
-html[data-theme="amethyst"] .shop-product-view,
-html[data-theme="amethyst"] .shop-product-add,
-html[data-theme="amethyst"] .briscola-exit-button,
-html[data-theme="amethyst"] .briscola-modal-actions button,
-html[data-theme="amethyst"] .proxy-printer button,
-html[data-theme="amethyst"] .route-status button {
+html[data-theme="amethyst"] #ui .btn,
+html[data-theme="amethyst"] #ui [class*="btn-"],
+html[data-theme="amethyst"] #ui .manual-filter-button,
+html[data-theme="amethyst"] #ui .manual-complete-button,
+html[data-theme="amethyst"] #ui .reading-primary,
+html[data-theme="amethyst"] #ui .reading-secondary,
+html[data-theme="amethyst"] #ui .reading-star,
+html[data-theme="amethyst"] #ui .shop-back,
+html[data-theme="amethyst"] #ui .shop-cart-trigger,
+html[data-theme="amethyst"] #ui .shop-primary-action,
+html[data-theme="amethyst"] #ui .shop-secondary-action,
+html[data-theme="amethyst"] #ui .shop-product-view,
+html[data-theme="amethyst"] #ui .shop-product-add,
+html[data-theme="amethyst"] #ui .briscola-exit-button,
+html[data-theme="amethyst"] #ui .briscola-modal-actions button,
+html[data-theme="amethyst"] #ui .proxy-printer button,
+html[data-theme="amethyst"] #ui .route-status button {
     position: relative;
     overflow: hidden;
     isolation: isolate;
@@ -118,22 +118,22 @@ html[data-theme="amethyst"] .route-status button {
 }
 
 
-html[data-theme="amethyst"] .btn:hover,
-html[data-theme="amethyst"] [class*="btn-"]:hover,
-html[data-theme="amethyst"] .reading-primary:hover,
-html[data-theme="amethyst"] .shop-primary-action:hover {
+html[data-theme="amethyst"] #ui .btn:hover,
+html[data-theme="amethyst"] #ui [class*="btn-"]:hover,
+html[data-theme="amethyst"] #ui .reading-primary:hover,
+html[data-theme="amethyst"] #ui .shop-primary-action:hover {
     background: var(--lg-surface-strong) !important;
     border-color: var(--lg-border-strong) !important;
     box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
 }
 
-html[data-theme="amethyst"] .btn:active,
-html[data-theme="amethyst"] [class*="btn-"]:active {
+html[data-theme="amethyst"] #ui .btn:active,
+html[data-theme="amethyst"] #ui [class*="btn-"]:active {
     box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
 }
 
-html[data-theme="amethyst"] .btn:disabled,
-html[data-theme="amethyst"] [class*="btn-"]:disabled {
+html[data-theme="amethyst"] #ui .btn:disabled,
+html[data-theme="amethyst"] #ui [class*="btn-"]:disabled {
     opacity: 0.42;
     filter: grayscale(0.35);
     cursor: default;
@@ -155,31 +155,6 @@ html[data-theme="amethyst"] :is(
     box-shadow: var(--lg-inset),
                 0 8px 28px rgb(75 42 123 / 45%),
                 0 0 24px rgb(255 201 60 / 18%) !important;
-}
-
-/* ── Override home-dock buttons (apple-base uses !important with higher
-   specificity, so boost specificity here to apply liquid glass) ──────── */
-html[data-theme="amethyst"] #ui .taverna-home-dock button:not(.never) {
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
-    background: var(--lg-surface) !important;
-    border: 1px solid var(--lg-border) !important;
-    border-radius: var(--lg-radius-sm) !important;
-    color: var(--text-primary) !important;
-    box-shadow: var(--lg-inset), var(--lg-shadow) !important;
-    transition: background var(--lg-motion), border-color var(--lg-motion),
-                box-shadow var(--lg-motion);
-    cursor: pointer;
-}
-
-html[data-theme="amethyst"] #ui .taverna-home-dock button:not(.never):hover {
-    background: var(--lg-surface-strong) !important;
-    border-color: var(--lg-border-strong) !important;
-    box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
-}
-
-html[data-theme="amethyst"] #ui .taverna-home-dock button:not(.never):active {
-    box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
 }
 
 /* ── Base liquid-glass per TUTTE le card ────────────────────────────────── */
@@ -259,4 +234,36 @@ html[data-theme="amethyst"] :is(
 ) > * {
     position: relative;
     z-index: 1;
+}
+
+/* ── CTA primari resi come link (es. "APRI EMAIL DELL'ORDINE") ──────────
+   Gli stessi controlli primari a volte sono <a href> invece di <button>:
+   senza questa regola restano sul gradiente oro di apple-base, perché il
+   suo selettore `html[data-theme] #ui :is(...)` (1,2,1) pareggia
+   `.shop-primary-action` (1,2,1) e vince solo per ordine di import.
+   Con `:is(a, button)` davanti si sale a (1,2,2): vince comunque. */
+html[data-theme="amethyst"] #ui :is(a, button):is(
+    .btn-primary, .reading-primary, .shop-primary-action,
+    .minigame-multiplayer-main, .app-cta
+) {
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    background: var(--lg-surface) !important;
+    border: 1px solid var(--lg-border) !important;
+    color: var(--text-primary) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow) !important;
+}
+
+html[data-theme="amethyst"] #ui :is(a, button):is(
+    .btn-primary, .reading-primary, .shop-primary-action,
+    .minigame-multiplayer-main, .app-cta
+):hover {
+    background: var(--lg-surface-strong) !important;
+    border-color: var(--lg-border-strong) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
+}
+
+/* Il link resta leggibile anche quando è inerte (href esterno non aperto) */
+html[data-theme="amethyst"] #ui a:is(.btn-primary, .reading-primary, .shop-primary-action) {
+    text-decoration: none;
 }

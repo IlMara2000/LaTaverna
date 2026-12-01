@@ -89,14 +89,7 @@ html[data-theme="amethyst"] #ui :is(
    -------------------------------------------------------------------------- */
 
 html[data-theme="amethyst"] #ui :is(
-    .btn-glass, .btn-back-glass, .app-back-button,
     .s40-dock .s40-button, .scopa-button, .solitario-control, .game-level-button,
-    .mv-button, .taverna-home-dock button,
-    .dnd-tabs button, .reading-tabs button,
-    .session-tool-switcher button, .sidebar-nav-item,
-    .manual-filter-button, .manual-complete-button,
-    .shop-filters button, .reading-secondary, .shop-secondary-action,
-    .minigame-multiplayer-join button
 ) {
     position: relative;
     border-radius: var(--ab-r-sm) !important;
@@ -118,13 +111,7 @@ html[data-theme="amethyst"] #ui :is(
 /* Hover: si accende il colore, non si sposta il layout. */
 @media (hover: hover) and (pointer: fine) {
     html[data-theme="amethyst"] #ui :is(
-        .btn-glass, .btn-back-glass, .app-back-button,
         .s40-dock .s40-button, .scopa-button, .solitario-control, .game-level-button,
-        .mv-button, .taverna-home-dock button,
-        .dnd-tabs button, .reading-tabs button,
-        .session-tool-switcher button, .sidebar-nav-item,
-        .manual-filter-button, .manual-complete-button,
-        .shop-filters button, .reading-secondary, .shop-secondary-action
     ):hover:not(:disabled, .active, [aria-current], [aria-selected="true"], [aria-pressed="true"]) {
         background: var(--ab-material-hover) !important;
         border-color: var(--ab-tint-line) !important;
@@ -136,13 +123,7 @@ html[data-theme="amethyst"] #ui :is(
 
 /* Press: molla breve, feedback immediato al dito. */
 html[data-theme="amethyst"] #ui :is(
-    .btn-glass, .btn-back-glass, .app-back-button,
     .s40-dock .s40-button, .scopa-button, .solitario-control, .game-level-button,
-    .mv-button, .taverna-home-dock button,
-    .dnd-tabs button, .reading-tabs button,
-    .session-tool-switcher button, .sidebar-nav-item,
-    .manual-filter-button, .manual-complete-button,
-    .shop-filters button, .reading-secondary, .shop-secondary-action
 ):active:not(:disabled) {
     background: var(--ab-material-press) !important;
     transform: scale(.965);
@@ -333,33 +314,6 @@ html[data-theme="amethyst"] #ui .taverna-home-dock {
     padding: 5px !important;
 }
 
-html[data-theme="amethyst"] #ui .taverna-home-dock button {
-    border-radius: calc(var(--ab-r-md) - 5px) !important;
-    border: 1px solid transparent !important;
-    background: transparent !important;
-    color: var(--ab-text-dim) !important;
-    box-shadow: none !important;
-    font-weight: 600;
-    letter-spacing: .04em;
-    transition:
-        transform var(--ab-dur) var(--ab-spring),
-        background-color var(--ab-dur) var(--ab-ease),
-        border-color var(--ab-dur) var(--ab-ease),
-        color var(--ab-dur) var(--ab-ease),
-        box-shadow var(--ab-dur) var(--ab-ease) !important;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    html[data-theme="amethyst"] #ui .taverna-home-dock button:hover {
-        background: rgb(255 255 255 / 8%) !important;
-        color: #fff !important;
-    }
-}
-
-html[data-theme="amethyst"] #ui .taverna-home-dock button:active {
-    transform: scale(.97);
-    background: rgb(255 255 255 / 4%) !important;
-}
 
 html[data-theme="amethyst"] #ui .taverna-home-dock .is-resume {
     border-color: var(--ab-tint-line) !important;

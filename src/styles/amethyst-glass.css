@@ -64,13 +64,11 @@ html[data-theme="amethyst"] :is(
     border-radius: var(--crystal-radius) !important;
     box-shadow: var(--crystal-shadow) !important;
 }
-html[data-theme="amethyst"] :is(
-    .glass-box, .glass-card, .login-auth-card, .profile-glass-card,
-    .dnd-hero, .reading-welcome, .minigame-multiplayer-panel, .shop-story
-) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* No backdrop-filter here: liquid-glass.css owns the card material and is
+   loaded after this file, so a `none` declared here only loses the tie. */
 
-/* Avoid stacking expensive blur layers inside panels. */
-html[data-theme="amethyst"] :is(.settings-form, .dnd-panel, .reading-shelf) :is(.glass-box, .action-card) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Nested panels: the blur stays with liquid-glass, since the glass material
+   is the one that owns backdrop-filter on cards. */
 html[data-theme="amethyst"] :is(.game-master-wrapper, .game-setup-overlay, .briscola-game, .briscola-start, .scopa-game, .solitario-game, .artisan-shop, .dnd-session) { background: var(--crystal-page) !important; }
 html[data-theme="amethyst"] :is(.dnd-app, .manual-library) { --tavern-border: var(--glass-border); --library-border: var(--glass-border); --library-muted: var(--text-secondary); }
 html[data-theme="amethyst"] .artisan-shop { --shop-brass: #e4daf3; --shop-border: var(--glass-border); --shop-muted: #c9b8e4; --shop-faint: #c9b8e4; }
