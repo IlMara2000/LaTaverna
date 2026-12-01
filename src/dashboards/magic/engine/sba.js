@@ -89,6 +89,13 @@ function annihilateCounters(card) {
 
 const minusCounters = card => Number(card.counters?.minusOne || 0) || 0;
 const effectiveToughness = card => toughnessOf(card) - minusCounters(card);
+// Una costituzione vuota non è una costituzione zero: la collezione salva solo
+// il nome e il tipo, e il numero arriva da Scryfall. Senza quel dato la
+// creatura entra 0/0 e la 704.5f la ucciderebbe appena tocca il campo (un
+// comandante «torna in zona di comando» senza che il giocatore abbia fatto
+// nulla). Come per la lealtà dei planeswalker, senza numero non si distrugge:
+// la carta resta leggibile e si corregge a mano con i segnalini.
+const hasKnownToughness = card => /^[+-]?\d+/.test(String(card?.toughness ?? '').trim());
 
 /**
  * Applica le azioni basate sullo stato finché ce ne sono, poi verifica il
@@ -149,13 +156,16 @@ export function applyStateBasedActions(currentState) {
                 if (!isCreature(card)) continue;
 
                 // 704.5f — costituzione 0 o meno: la creatura va al cimitero.
-                if (effectiveToughness(card) <= 0) {
+                if (hasKnownToughness(card) && effectiveToughness(card) <= 0) {
                     if (destroy(state, ownerId, card, performed, SBA_RULES.toughness)) changed = true;
                     continue;
                 }
                 const damage = Number(card.damageMarked || 0) || 0;
                 if (damage <= 0) continue;
                 if (hasKeyword(card, 'indestructible')) continue;
+                // Danno letale contro una costituzione che non conosciamo: non si
+                // decide, altrimenti ogni dato mancante diventa una morte certa.
+                if (!hasKnownToughness(card)) continue;
 
                 // 704.5g — danno pari o superiore alla costituzione; 704.5h — tocco letale.
                 if (damage >= effectiveToughness(card)) {

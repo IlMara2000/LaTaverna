@@ -55,6 +55,29 @@ test('CR 704.5f: costituzione zero o meno, senza aspettare il danno', () => {
     assert.deepEqual(rules(after), [SBA_RULES.toughness]);
 });
 
+test('dati incompleti: una costituzione vuota non è zero, la creatura resta in campo', () => {
+    const state = started();
+    // La collezione salva nome e tipo ma non forza e costituzione: senza il
+    // numero la 704.5f non deve uccidere la carta appena entra (un comandante
+    // tornerebbe in zona di comando senza che nessuno l’abbia toccato).
+    state.playersData.a.battlefield = [
+        permanent('comandante', { name: 'Comandante', typeLine: 'Legendary Creature — Angel', isCommander: true, power: '', toughness: '' }),
+        permanent('senza-numeri', { power: '', toughness: '' })
+    ];
+    const after = applyStateBasedActions(state);
+    assert.equal(after.playersData.a.battlefield.length, 2);
+    assert.equal(after.playersData.a.commandZone.length, 0);
+    assert.deepEqual(rules(after), []);
+});
+
+test('CR 704.5f: una costituzione zero scritta resta zero e muore', () => {
+    const state = started();
+    state.playersData.a.battlefield = [permanent('zero', { power: '0', toughness: '0' })];
+    const after = applyStateBasedActions(state);
+    assert.equal(after.playersData.a.battlefield.length, 0);
+    assert.deepEqual(rules(after), [SBA_RULES.toughness]);
+});
+
 test('CR 122.3: i segnalini +1/+1 e −1/−1 si annullano', () => {
     const state = started();
     state.playersData.a.battlefield = [permanent('segnato', {
