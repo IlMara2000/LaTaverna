@@ -2,52 +2,42 @@
 // valori stampati «*», «1+*» e «*+1».
 //
 // Il motore non è un interprete completo delle regole: qui si leggono i modelli
-// di conteggio che compaiono sulle carte comuni — «pari al numero di carte
-// nella tua mano», «… nei cimiteri», «… di tipi di carta fra i cimiteri», «… di
-// <qualcosa> che controlli». Il risultato è la parte **variabile**: quella
-// fissa resta stampata («1+*» aggiunge 1 al conteggio, non due).
+// di testo più comuni — carte in mano, cimiteri (anche per tipo di carta),
+// permanenti che controlli, totale di vita, forza più alta fra le creature che
+// controlli, creature sul campo di battaglia. Il risultato è la parte
+// **variabile**: quella fissa resta stampata («1+*» aggiunge 1 al conteggio).
 //
 // Ciò che non è riconosciuto non viene inventato: la statistica resta senza
 // valore calcolato e `printedStats.statValue` applica il minimo (costituzione
 // almeno 1), così una creatura «*» non è 0/0.
 
-import { printedStatParts } from './printedStats.js';
+import { printedStatParts, statValue } from './printedStats.js';
 
 const TIPI_CARTA = ['creature', 'instant', 'sorcery', 'artifact', 'enchantment', 'land', 'planeswalker', 'battle'];
+
+const CREATURA = /\bcreature\b/i;
+const ISTANTANEO_O_STREGONERIA = /\b(?:instant|sorcery)\b/i;
 
 const campo = player => player?.battlefield || [];
 const cimitero = player => player?.graveyard || [];
 const typeLine = card => String(card?.typeLine || '');
 
-/** Il testo Oracle con il nome della carta sostituito: «Maro's power…» → «this's power…». */
-function testoNormalizzato(card) {
-    const text = String(card?.oracleText || '').toLowerCase();
-    const name = String(card?.name || '').trim().toLowerCase();
-    return name ? text.split(name).join('this') : text;
-}
-
-/** Quanti tipi di carta distinti ci sono fra tutti i cimiteri (Tarmogoyf). */
-function contaTipiDiCarta(state) {
+/** Quanti tipi di carta distinti ci sono in un mucchio di carte (Tarmogoyf). */
+function tipiFraCarte(carte) {
     const tipi = new Set();
-    for (const id of state.players || []) {
-        for (const card of cimitero(state.playersData?.[id])) {
-            const line = typeLine(card).toLowerCase();
-            for (const tipo of TIPI_CARTA) if (line.includes(tipo)) tipi.add(tipo);
-        }
+    for (const card of carte) {
+        const line = typeLine(card).toLowerCase();
+        for (const tipo of TIPI_CARTA) if (line.includes(tipo)) tipi.add(tipo);
     }
     return tipi.size;
 }
 
-/** Le carte nei cimiteri, tutte o solo quelle che rispettano un filtro. */
-function contaCimiteri(state, filtro) {
-    let total = 0;
-    for (const id of state.players || []) {
-        for (const card of cimitero(state.playersData?.[id])) {
-            if (!filtro || filtro.test(typeLine(card))) total += 1;
-        }
-    }
-    return total;
-}
+/** I cimiteri di tutti i giocatori, e i permanenti di tutti i campi. */
+const cimiteriTutti = state => (state.players || []).flatMap(id => cimitero(state.playersData?.[id]));
+const permanentiTutti = state => (state.players || []).flatMap(id => campo(state.playersData?.[id]));
+
+/** Quante carte del mucchio corrispondono al filtro (senza filtro: tutte). */
+const contaCarte = (carte, filtro) => carte.filter(card => !filtro || filtro.test(typeLine(card))).length;
 
 // I soli plurali irregolari che sono sottotipi di carta: «Elves you control»
 // sono Elfi, non «elv». Gli altri li ricava la regola regolare qui sotto.
@@ -79,37 +69,72 @@ function formeDelTipo(nome) {
     return [...forme].filter(Boolean);
 }
 
-/** I permanenti che controlli e che corrispondono al sostantivo. */
-function contaControllati(nome, player) {
+/** I permanenti, fra quelli dati, che corrispondono al sostantivo. */
+function contaControllati(nome, carte) {
     const forme = formeDelTipo(nome);
-    if (!forme.length) return null;
-    if (forme.includes('permanent')) return campo(player).length;
+    if (forme.includes('permanent')) return carte.length;
     const modello = new RegExp(`\\b(?:${forme.map(escapeRegExp).join('|')})\\b`, 'i');
-    return campo(player).filter(card => modello.test(typeLine(card))).length;
+    return carte.filter(card => modello.test(typeLine(card))).length;
+}
+
+/**
+ * La forza più alta fra le altre creature che controlli. La carta stessa è
+ * esclusa: è il valore che stiamo calcolando, quindi non può contarsi.
+ */
+function potenzaMaggiore(player, esclusa) {
+    // La forza effettiva, come la conta il motore: stampata più i bonus.
+    const potenze = campo(player).filter(card => card !== esclusa).map(card => statValue(card, 'power')
+        + (card?.counters?.plusOne || 0) + (card?.turnBoost?.power || 0) + (card?.anthemBoost?.power || 0));
+    return Math.max(0, ...potenze);
 }
 
 /**
  * Il conteggio descritto dalla frase («cards in your hand», «forests you
  * control», …), oppure `null` se la frase non è un modello riconosciuto.
  */
-function conta(frase, player, state) {
+function conta(frase, player, state, card) {
     const text = String(frase || '').trim();
     if (/^cards? in your hand$/.test(text)) return (player?.hand || []).length;
     if (/^cards? in your graveyard$/.test(text)) return cimitero(player).length;
-    if (/^cards? in all graveyards$/.test(text)) return contaCimiteri(state);
-    if (/^card types among cards in all graveyards$/.test(text)) return contaTipiDiCarta(state);
-    if (/^instant and sorcery cards? in all graveyards$/.test(text)) return contaCimiteri(state, /\b(?:instant|sorcery)\b/i);
-    if (/^instant and sorcery cards? in your graveyard$/.test(text)) {
-        return cimitero(player).filter(card => /\b(?:instant|sorcery)\b/i.test(typeLine(card))).length;
+    if (/^cards? in all graveyards$/.test(text)) return cimiteriTutti(state).length;
+    if (/^cards? in all players' hands$/.test(text)) {
+        return (state.players || []).flatMap(id => state.playersData?.[id]?.hand || []).length;
     }
-    const possesso = text.match(/^(.+?) you control$/);
-    if (possesso) return contaControllati(possesso[1], player);
+    if (/^card types among cards in your graveyard$/.test(text)) return tipiFraCarte(cimitero(player));
+    if (/^card types among cards in all graveyards$/.test(text)) return tipiFraCarte(cimiteriTutti(state));
+    if (/^instant and sorcery cards? in your graveyard$/.test(text)) return contaCarte(cimitero(player), ISTANTANEO_O_STREGONERIA);
+    if (/^instant and sorcery cards? in all graveyards$/.test(text)) return contaCarte(cimiteriTutti(state), ISTANTANEO_O_STREGONERIA);
+    if (/^(?:other )?creature cards? in your graveyard$/.test(text)) return contaCarte(cimitero(player), CREATURA);
+    if (/^(?:other )?creature cards? in all graveyards$/.test(text)) return contaCarte(cimiteriTutti(state), CREATURA);
+    if (/^(?:other )?creatures? on the battlefield$/.test(text)) {
+        const esclusa = /^other /.test(text) ? card : null;
+        return permanentiTutti(state).filter(permanente => permanente !== esclusa && CREATURA.test(typeLine(permanente))).length;
+    }
+    if (/^the greatest power among (?:other )?creatures you control$/.test(text)) return potenzaMaggiore(player, card);
+    const possesso = text.match(/^(other )?(.+?) you control$/);
+    if (possesso) {
+        const carte = possesso[1] ? campo(player).filter(permanente => permanente !== card) : campo(player);
+        return contaControllati(possesso[2], carte);
+    }
     return null;
 }
 
-// «… equal to the number of X»: la frase finisce alla punteggiatura o alla
-// proposizione successiva, non a metà del conteggio.
-const NUMERO_DI = 'the number of ([^.]+?)(?=\\s*(?:\\.|,| and its | plus |$))';
+// «… equal to X»: la frase finisce alla punteggiatura o alla proposizione
+// successiva, non a metà del conteggio.
+const VALORE = '([^.]+?)(?=\\s*(?:\\.|,| and its | plus |$))';
+
+/**
+ * Il valore dopo «equal to»: un conteggio, il totale di vita del giocatore o la
+ * forza più alta fra le creature che controlla. `null` se non è riconosciuto.
+ */
+function valoreDi(frase, player, state, card) {
+    const text = String(frase || '').trim().replace(/^the (?:total )?number of /, '');
+    if (text === 'your life total') {
+        const vita = Number(player?.life);
+        return Number.isFinite(vita) ? vita : null;
+    }
+    return conta(text, player, state, card);
+}
 
 /**
  * La parte variabile di forza e costituzione, come `{ power, toughness }`.
@@ -120,18 +145,18 @@ export function dynamicStatsFor(card, player, state) {
     const power = printedStatParts(card?.power);
     const toughness = printedStatParts(card?.toughness);
     if (!power?.dynamic && !toughness?.dynamic) return null;
-    const text = testoNormalizzato(card);
+    const text = String(card?.oracleText || '').toLowerCase();
     const values = {};
 
-    const entrambe = text.match(new RegExp(`power and toughness are each equal to ${NUMERO_DI}`));
+    const entrambe = text.match(new RegExp(`power and toughness are each equal to ${VALORE}`));
     if (entrambe) {
-        const valore = conta(entrambe[1], player, state);
+        const valore = valoreDi(entrambe[1], player, state, card);
         if (valore !== null) { values.power = valore; values.toughness = valore; }
     }
     if (values.power === undefined) {
-        const soloPotenza = text.match(new RegExp(`power is equal to ${NUMERO_DI}`));
+        const soloPotenza = text.match(new RegExp(`power is equal to ${VALORE}`));
         if (soloPotenza) {
-            const valore = conta(soloPotenza[1], player, state);
+            const valore = valoreDi(soloPotenza[1], player, state, card);
             if (valore !== null) values.power = valore;
         }
     }
@@ -142,9 +167,9 @@ export function dynamicStatsFor(card, player, state) {
         else if (/toughness is equal to that number\b/.test(text)) values.toughness = values.power;
     }
     if (values.toughness === undefined) {
-        const soloCostituzione = text.match(new RegExp(`toughness is equal to ${NUMERO_DI}`));
+        const soloCostituzione = text.match(new RegExp(`toughness is equal to ${VALORE}`));
         if (soloCostituzione) {
-            const valore = conta(soloCostituzione[1], player, state);
+            const valore = valoreDi(soloCostituzione[1], player, state, card);
             if (valore !== null) values.toughness = valore;
         }
     }
