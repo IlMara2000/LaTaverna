@@ -263,7 +263,7 @@ function clearUntilPlayer(state) {
 }
 
 /** Inizio turno: stappare, pulire i danni, pescare (il primo giocatore salta la prima pesca). */
-function beginTurn(state, id) {
+export function beginTurn(state, id) {
     state.activePlayer = id;
     state.combat = null;
     state.phase = 'main1';
