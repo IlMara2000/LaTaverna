@@ -9,6 +9,9 @@
 //
 // Nessuna dipendenza esterna: il modulo è puro e vive nel bundle client.
 
+import { statValue } from './magic/printedStats.js';
+import { dynamicStatsFor } from './magic/dynamicStats.js';
+
 // Catturante di proposito: ogni modello che lo usa legge la quantità in
 // `match[...]`, e un gruppo non catturante sfaserebbe gli indici (bug pagato).
 const COUNT = '(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|x|\\d+)';
@@ -72,8 +75,11 @@ export const hasKeyword = (card, word) => {
     if ((card?.anthemKeywords || []).some(keyword => String(keyword).toLowerCase() === wanted)) return true;
     return new RegExp(`\\b${escapeRegExp(wanted)}\\b`, 'i').test(oracleOf(card));
 };
-const basePowerOf = card => Number.parseInt(card?.power, 10) || 0;
-const baseToughnessOf = card => Number.parseInt(card?.toughness, 10) || 0;
+// «*» e «1+*» valgono parte fissa più parte variabile (vedi magic/printedStats.js
+// e magic/dynamicStats.js): un numero assente vale zero solo nei conti, non
+// come statistica conosciuta.
+const basePowerOf = card => statValue(card, 'power');
+const baseToughnessOf = card => statValue(card, 'toughness');
 // anthemBoost è il bonus continuo degli anthem (vedi recomputeStatics): sta
 // separato da turnBoost perché i pompaggi «fino a fine turno» si azzerano al
 // cambio di turno, mentre un anthem resta finché il permanente resta in campo.
@@ -591,6 +597,9 @@ export function recomputeStatics(state) {
         for (const card of data.battlefield || []) {
             card.anthemBoost = { power: 0, toughness: 0 };
             card.anthemKeywords = [];
+            // Le statistiche «*» dipendono da mano, cimiteri e permanenti: si
+            // ricalcolano qui, dopo ogni azione, come gli anthem.
+            card.dynamicStats = dynamicStatsFor(card, data, state);
         }
     }
     for (const data of Object.values(state.playersData)) {

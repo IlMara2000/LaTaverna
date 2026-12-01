@@ -11,6 +11,7 @@
 
 import { MATCH_RULES, eliminatePlayer, powerOf, settleState, toughnessOf } from '../../magicMatchEngine.js';
 import { hasKeyword } from '../../magicEffects.js';
+import { printedStat } from '../printedStats.js';
 
 export const SBA_RULES = Object.freeze({
     life: '704.5a',
@@ -37,7 +38,7 @@ const playerName = (state, id) => state.playerNames?.[id] || `Giocatore ${state.
 
 /** La carta come deve stare in una zona pubblica: senza stato di campo. */
 function zoneCard(card) {
-    const { instanceId, damageMarked, turnBoost, counters, attacking, blocking, summoningSick, tapped, attachedTo, printedLoyalty, ...rest } = card;
+    const { instanceId, damageMarked, turnBoost, counters, attacking, blocking, summoningSick, tapped, attachedTo, printedLoyalty, dynamicStats, ...rest } = card;
     // La lealtà è una risorsa del campo: fuori dal campo torna quella stampata,
     // così un planeswalker rilanciato entra di nuovo pieno.
     return printedLoyalty !== undefined ? { ...rest, loyalty: printedLoyalty } : rest;
@@ -93,9 +94,12 @@ const effectiveToughness = card => toughnessOf(card) - minusCounters(card);
 // il nome e il tipo, e il numero arriva da Scryfall. Senza quel dato la
 // creatura entra 0/0 e la 704.5f la ucciderebbe appena tocca il campo (un
 // comandante «torna in zona di comando» senza che il giocatore abbia fatto
-// nulla). Come per la lealtà dei planeswalker, senza numero non si distrugge:
-// la carta resta leggibile e si corregge a mano con i segnalini.
-const hasKnownToughness = card => /^[+-]?\d+/.test(String(card?.toughness ?? '').trim());
+// nulla). Come per la lealtà dei planeswalker, senza numero non si distrugge.
+//
+// «*» e «1+*» invece sono valori stampati, non dati mancanti: la parte
+// variabile la calcola magic/dynamicStats.js (o vale il minimo di 1), quindi
+// la creatura può morire come le altre invece di restare immortale.
+const hasKnownToughness = card => printedStat(card?.toughness) !== null;
 
 /**
  * Applica le azioni basate sullo stato finché ce ne sono, poi verifica il

@@ -12,6 +12,7 @@ import { legalActions } from './actions.js';
 import { choiceViewFor } from './choices.js';
 import { GAME_VERSION, stepsView, stepOf, STEPS, STEP_INDEX } from './state.js';
 import { manaPoolLabel } from '../../magicRules.js';
+import { statValue } from '../printedStats.js';
 
 const isCreature = card => /\bcreature\b/i.test(String(card?.typeLine || ''));
 const isPlaneswalker = card => /\bplaneswalker\b/i.test(String(card?.typeLine || ''));
@@ -31,9 +32,11 @@ const cardView = (card, zone) => ({
     summoningSick: Boolean(card?.summoningSick),
     counters: counterPlus(card),
     damage: num(card?.damageMarked),
-    power: isCreature(card) ? String(num(card?.power) + counterPlus(card)
+    // «*» e «1+*» valgono parte fissa più parte variabile, come nel motore: la
+    // vista e le regole non devono raccontare due numeri diversi.
+    power: isCreature(card) ? String(statValue(card, 'power') + counterPlus(card)
         + num(card?.turnBoost?.power) + num(card?.anthemBoost?.power)) : '',
-    toughness: isCreature(card) ? String(num(card?.toughness) + counterPlus(card)
+    toughness: isCreature(card) ? String(statValue(card, 'toughness') + counterPlus(card)
         + num(card?.turnBoost?.toughness) + num(card?.anthemBoost?.toughness)) : '',
     attacking: Boolean(card?.attacking),
     blocking: Boolean(card?.blocking),

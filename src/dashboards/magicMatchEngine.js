@@ -6,6 +6,7 @@ import {
 import {
     applyEffects, applyEntryStatics, manualNotice, parseCardAbilities, recomputeStatics, triggerMatches
 } from './magicEffects.js';
+import { statValue } from './magic/printedStats.js';
 
 // Formato del tavolo: partite fra 2 e 4 persone, mazzo costruito con la sezione
 // Mazzi (minimo 60 carte, massimo quattro copie), 20 punti vita, mano iniziale
@@ -36,8 +37,10 @@ const isInstant = card => /\binstant\b/i.test(typeLine(card));
 const hasKeyword = (card, word) => (card?.keywords || []).some(keyword => String(keyword).toLowerCase() === word)
     || (card?.anthemKeywords || []).some(keyword => String(keyword).toLowerCase() === word)
     || new RegExp(`\\b${word}\\b`, 'i').test(oracleText(card));
-const basePower = card => Number.parseInt(card?.power, 10) || 0;
-const baseToughness = card => Number.parseInt(card?.toughness, 10) || 0;
+// Forza e costituzione stampate più la parte variabile calcolata dalla carta
+// («*»): un dato davvero assente vale zero nel calcolo del danno.
+const basePower = card => statValue(card, 'power');
+const baseToughness = card => statValue(card, 'toughness');
 // anthemBoost è il bonus statico (anthem), separato da turnBoost perché i
 // pompaggi «fino a fine turno» scadono al cambio di turno e gli anthem no.
 export const powerOf = card => basePower(card) + (card?.counters?.plusOne || 0)

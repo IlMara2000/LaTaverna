@@ -78,6 +78,33 @@ test('CR 704.5f: una costituzione zero scritta resta zero e muore', () => {
     assert.deepEqual(rules(after), [SBA_RULES.toughness]);
 });
 
+test('«*» e «1+*» non sono 0/0: restano in campo e muoiono per danno', () => {
+    const state = started();
+    state.playersData.a.battlefield = [
+        permanent('variabile', { power: '1+*', toughness: '1+*' }),
+        // Senza l'abilità a disposizione la costituzione vale almeno 1: non è
+        // un dato mancante (704.5f non si applica) e non è immortalità.
+        permanent('tutta-variabile', { power: '*', toughness: '*' })
+    ];
+    const iniziale = applyStateBasedActions(state);
+    assert.equal(iniziale.playersData.a.battlefield.length, 2);
+    assert.deepEqual(rules(iniziale), []);
+
+    const ferito = structuredClone(iniziale);
+    for (const card of ferito.playersData.a.battlefield) card.damageMarked = 1;
+    const dopo = applyStateBasedActions(ferito);
+    assert.equal(dopo.playersData.a.battlefield.length, 0);
+    assert.deepEqual(rules(dopo), [SBA_RULES.lethalDamage, SBA_RULES.lethalDamage]);
+});
+
+test('la variabile davanti («*+1») vale comunque la sua parte fissa', () => {
+    const state = started();
+    state.playersData.a.battlefield = [permanent('inversa', { power: '*+1', toughness: '*+1', damageMarked: 1 })];
+    const after = applyStateBasedActions(state);
+    assert.equal(after.playersData.a.battlefield.length, 0);
+    assert.deepEqual(rules(after), [SBA_RULES.lethalDamage]);
+});
+
 test('CR 122.3: i segnalini +1/+1 e −1/−1 si annullano', () => {
     const state = started();
     state.playersData.a.battlefield = [permanent('segnato', {
