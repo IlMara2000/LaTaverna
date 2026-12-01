@@ -51,18 +51,22 @@
     50%      { transform: translateY(-2px); }
 }
 
-/* ── Base liquid-glass per TUTTI i bottoni ──────────────────────────────── */
-html[data-theme="amethyst"] button,
+/* ── Base liquid-glass per i bottoni UI (NON quelli in partita) ─────────── */
+/* Esclusi i bottoni dentro i contenitori di gioco (tavoli magic/scopa/ecc.)
+   e i bottoni con classi di gioco, così le carte e i controlli di partita
+   mantengono il loro stile nativo. */
+html[data-theme="amethyst"] button:not(
+    .scopa-game button, .briscola-game button, .solitario-game button,
+    .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+    .burraco-game button, .sigilli-game button, .tictactoe-game button,
+    .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .game-btn-action, .sc-button, .sc-icon-button,
+    .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+    .s40-button, .solitario-control, .mp-button,
+    .tictactoe-mode-button, .game-level-button
+),
 html[data-theme="amethyst"] .btn,
 html[data-theme="amethyst"] [class*="btn-"],
-html[data-theme="amethyst"] .mp-button,
-html[data-theme="amethyst"] .s40-button,
-html[data-theme="amethyst"] .solitario-control,
-html[data-theme="amethyst"] .scopa-button,
-html[data-theme="amethyst"] .scopa-capture-choice,
-html[data-theme="amethyst"] .scopa-cancel-choice,
-html[data-theme="amethyst"] .game-level-button,
-html[data-theme="amethyst"] .tictactoe-mode-button,
 html[data-theme="amethyst"] .manual-filter-button,
 html[data-theme="amethyst"] .manual-complete-button,
 html[data-theme="amethyst"] .reading-primary,
@@ -96,11 +100,18 @@ html[data-theme="amethyst"] .route-status button {
 }
 
 /* Sheen animato on hover (rifrazione del vetro) */
-html[data-theme="amethyst"] button::before,
+html[data-theme="amethyst"] button:not(
+    .scopa-game button, .briscola-game button, .solitario-game button,
+    .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+    .burraco-game button, .sigilli-game button, .tictactoe-game button,
+    .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .game-btn-action, .sc-button, .sc-icon-button,
+    .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+    .s40-button, .solitario-control, .mp-button,
+    .tictactoe-mode-button, .game-level-button
+)::before,
 html[data-theme="amethyst"] .btn::before,
 html[data-theme="amethyst"] [class*="btn-"]::before,
-html[data-theme="amethyst"] .mp-button::before,
-html[data-theme="amethyst"] .s40-button::before,
 html[data-theme="amethyst"] .reading-primary::before,
 html[data-theme="amethyst"] .shop-primary-action::before {
     content: "";
@@ -113,21 +124,35 @@ html[data-theme="amethyst"] .shop-primary-action::before {
     z-index: 1;
 }
 
-html[data-theme="amethyst"] button:hover::before,
+html[data-theme="amethyst"] button:not(
+    .scopa-game button, .briscola-game button, .solitario-game button,
+    .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+    .burraco-game button, .sigilli-game button, .tictactoe-game button,
+    .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .game-btn-action, .sc-button, .sc-icon-button,
+    .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+    .s40-button, .solitario-control, .mp-button,
+    .tictactoe-mode-button, .game-level-button
+):hover::before,
 html[data-theme="amethyst"] .btn:hover::before,
 html[data-theme="amethyst"] [class*="btn-"]:hover::before,
-html[data-theme="amethyst"] .mp-button:hover::before,
-html[data-theme="amethyst"] .s40-button:hover::before,
 html[data-theme="amethyst"] .reading-primary:hover::before,
 html[data-theme="amethyst"] .shop-primary-action:hover::before {
     animation: lg-sheen-sweep 900ms var(--lg-motion) both;
 }
 
-html[data-theme="amethyst"] button:hover,
+html[data-theme="amethyst"] button:not(
+    .scopa-game button, .briscola-game button, .solitario-game button,
+    .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+    .burraco-game button, .sigilli-game button, .tictactoe-game button,
+    .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .game-btn-action, .sc-button, .sc-icon-button,
+    .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+    .s40-button, .solitario-control, .mp-button,
+    .tictactoe-mode-button, .game-level-button
+):hover,
 html[data-theme="amethyst"] .btn:hover,
 html[data-theme="amethyst"] [class*="btn-"]:hover,
-html[data-theme="amethyst"] .mp-button:hover,
-html[data-theme="amethyst"] .s40-button:hover,
 html[data-theme="amethyst"] .reading-primary:hover,
 html[data-theme="amethyst"] .shop-primary-action:hover {
     background: var(--lg-surface-strong) !important;
@@ -137,14 +162,32 @@ html[data-theme="amethyst"] .shop-primary-action:hover {
     filter: brightness(1.06) saturate(1.05);
 }
 
-html[data-theme="amethyst"] button:active,
+html[data-theme="amethyst"] button:not(
+    .scopa-game button, .briscola-game button, .solitario-game button,
+    .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+    .burraco-game button, .sigilli-game button, .tictactoe-game button,
+    .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .game-btn-action, .sc-button, .sc-icon-button,
+    .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+    .s40-button, .solitario-control, .mp-button,
+    .tictactoe-mode-button, .game-level-button
+):active,
 html[data-theme="amethyst"] .btn:active,
 html[data-theme="amethyst"] [class*="btn-"]:active {
     transform: translateY(0) scale(0.985);
     box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
 }
 
-html[data-theme="amethyst"] button:disabled,
+html[data-theme="amethyst"] button:not(
+    .scopa-game button, .briscola-game button, .solitario-game button,
+    .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+    .burraco-game button, .sigilli-game button, .tictactoe-game button,
+    .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .game-btn-action, .sc-button, .sc-icon-button,
+    .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+    .s40-button, .solitario-control, .mp-button,
+    .tictactoe-mode-button, .game-level-button
+):disabled,
 html[data-theme="amethyst"] .btn:disabled,
 html[data-theme="amethyst"] [class*="btn-"]:disabled {
     opacity: 0.42;
@@ -156,7 +199,7 @@ html[data-theme="amethyst"] [class*="btn-"]:disabled {
 /* Bottoni primari: accento caldo liquido */
 html[data-theme="amethyst"] :is(
     .btn-primary, .reading-primary, .shop-primary-action,
-    .minigame-multiplayer-main, .scopa-button, .solitario-control
+    .minigame-multiplayer-main
 ) {
     background: linear-gradient(135deg,
         rgb(255 255 255 / 24%) 0%,
@@ -186,8 +229,7 @@ html[data-theme="amethyst"] :is(
     .reading-welcome, .reading-shelf, .reading-collection,
     .shop-product-card, .shop-story, .shop-responsible,
     .scopa-welcome,
-    .blocks-hud, .blocks-help,
-    .tictactoe-board-frame, .game-chess-board-frame, .game-dama-board
+    .blocks-hud, .blocks-help
 ) {
     position: relative;
     overflow: hidden;
@@ -232,12 +274,30 @@ html[data-theme="amethyst"] :is(
 
 /* Rispetto per le preferenze di movimento ridotto */
 @media (prefers-reduced-motion: reduce) {
-    html[data-theme="amethyst"] button:hover,
+    html[data-theme="amethyst"] button:not(
+        .scopa-game button, .briscola-game button, .solitario-game button,
+        .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+        .burraco-game button, .sigilli-game button, .tictactoe-game button,
+        .magic-match-screen button, .magic-table-root button, .scippo-game button,
+        .game-btn-action, .sc-button, .sc-icon-button,
+        .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+        .s40-button, .solitario-control, .mp-button,
+        .tictactoe-mode-button, .game-level-button
+    ):hover,
     html[data-theme="amethyst"] .btn:hover,
     html[data-theme="amethyst"] [class*="btn-"]:hover {
         transform: none;
     }
-    html[data-theme="amethyst"] button::before,
+    html[data-theme="amethyst"] button:not(
+        .scopa-game button, .briscola-game button, .solitario-game button,
+        .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
+        .burraco-game button, .sigilli-game button, .tictactoe-game button,
+        .magic-match-screen button, .magic-table-root button, .scippo-game button,
+        .game-btn-action, .sc-button, .sc-icon-button,
+        .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
+        .s40-button, .solitario-control, .mp-button,
+        .tictactoe-mode-button, .game-level-button
+    )::before,
     html[data-theme="amethyst"] .btn::before,
     html[data-theme="amethyst"] [class*="btn-"]::before {
         animation: none !important;
