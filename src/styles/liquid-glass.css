@@ -157,6 +157,31 @@ html[data-theme="amethyst"] :is(
                 0 0 24px rgb(255 201 60 / 18%) !important;
 }
 
+/* ── Override home-dock buttons (apple-base uses !important with higher
+   specificity, so boost specificity here to apply liquid glass) ──────── */
+html[data-theme="amethyst"] #ui .taverna-home-dock button:not(.never) {
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    background: var(--lg-surface) !important;
+    border: 1px solid var(--lg-border) !important;
+    border-radius: var(--lg-radius-sm) !important;
+    color: var(--text-primary) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow) !important;
+    transition: background var(--lg-motion), border-color var(--lg-motion),
+                box-shadow var(--lg-motion);
+    cursor: pointer;
+}
+
+html[data-theme="amethyst"] #ui .taverna-home-dock button:not(.never):hover {
+    background: var(--lg-surface-strong) !important;
+    border-color: var(--lg-border-strong) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
+}
+
+html[data-theme="amethyst"] #ui .taverna-home-dock button:not(.never):active {
+    box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
+}
+
 /* ── Base liquid-glass per TUTTE le card ────────────────────────────────── */
 html[data-theme="amethyst"] :is(
     .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
