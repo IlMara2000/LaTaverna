@@ -27,23 +27,11 @@
     --lg-shadow-hover: 0 18px 52px rgb(0 0 0 / 50%),
                        0 4px 14px rgb(75 42 123 / 35%),
                        0 0 36px rgb(201 184 228 / 18%);
-    --lg-sheen: linear-gradient(118deg,
-        transparent 0%,
-        rgb(255 255 255 / 0%) 30%,
-        rgb(255 255 255 / 32%) 46%,
-        rgb(255 255 255 / 0%) 62%,
-        transparent 100%);
     --lg-radius: 18px;
     --lg-radius-sm: 12px;
     --lg-motion: 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes lg-sheen-sweep {
-    0%   { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-    12%  { opacity: 1; }
-    48%  { opacity: 1; }
-    100% { transform: translateX(240%) skewX(-18deg); opacity: 0; }
-}
 
 
 /* ── Base liquid-glass per i bottoni UI (NON quelli in partita) ─────────── */
@@ -77,21 +65,6 @@ html[data-theme="amethyst"] button:not(
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
-    &::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: var(--lg-sheen);
-        transform: translateX(-140%) skewX(-18deg);
-        opacity: 0;
-        pointer-events: none;
-        z-index: 1;
-    }
-
-    &:hover::before {
-        animation: lg-sheen-sweep 900ms var(--lg-motion) both;
-    }
-
     &:hover {
         background: var(--lg-surface-strong) !important;
         border-color: var(--lg-border-strong) !important;
@@ -114,7 +87,6 @@ html[data-theme="amethyst"] button:not(
 
     @media (prefers-reduced-motion: reduce) {
         &:hover { transform: none; }
-        &::before { animation: none !important; }
     }
 }
 
@@ -153,27 +125,6 @@ html[data-theme="amethyst"] .route-status button {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Sheen animato on hover (rifrazione del vetro) */
-html[data-theme="amethyst"] .btn::before,
-html[data-theme="amethyst"] [class*="btn-"]::before,
-html[data-theme="amethyst"] .reading-primary::before,
-html[data-theme="amethyst"] .shop-primary-action::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--lg-sheen);
-    transform: translateX(-140%) skewX(-18deg);
-    opacity: 0;
-    pointer-events: none;
-    z-index: 1;
-}
-
-html[data-theme="amethyst"] .btn:hover::before,
-html[data-theme="amethyst"] [class*="btn-"]:hover::before,
-html[data-theme="amethyst"] .reading-primary:hover::before,
-html[data-theme="amethyst"] .shop-primary-action:hover::before {
-    animation: lg-sheen-sweep 900ms var(--lg-motion) both;
-}
 
 html[data-theme="amethyst"] .btn:hover,
 html[data-theme="amethyst"] [class*="btn-"]:hover,
@@ -262,6 +213,9 @@ html[data-theme="amethyst"] :is(
     transition: background var(--lg-motion), border-color var(--lg-motion),
                 box-shadow var(--lg-motion), transform var(--lg-motion);
 }
+
+/* Contenuto delle scene-card sopra il canvas liquid-glass (WebGL2) */
+html[data-theme="amethyst"] .taverna-scene > * { position: relative; z-index: 2; }
 
 /* Rifrazione: alone luminoso angolare (solo pannelli UI, non carte da gioco) */
 html[data-theme="amethyst"] :is(
