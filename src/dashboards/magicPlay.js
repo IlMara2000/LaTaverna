@@ -17,6 +17,7 @@ import { applyAction, legalActions } from './magic/engine/actions.js';
 import { createEngineMatch, isEngineState, passPriority, withEngine } from './magic/engine/turn.js';
 import { stepOf } from './magic/engine/state.js';
 import { CARD_DETAILS_KEY, hydrateCardDetails } from './magic/cardDetails.js';
+import { statValue } from './magic/printedStats.js';
 import { stateSignature } from './magic/engine/stateSignature.js';
 import { enterImmersive } from '../match/immersive.js';
 import './magicPlay.css';
@@ -1381,8 +1382,14 @@ export function showMagicPlay(container, options = {}) {
             command: data.commandZone || [],
             library: (data.library || []).length
         });
+        // Il tavolo disegna le carte del motore, che portano il valore stampato
+        // («*»). Qui si passa il valore effettivo calcolato dall'abilità, così
+        // una creatura con «*» mostra il numero che il motore usa davvero.
+        const conStatistiche = card => (card?.dynamicStats
+            ? { ...card, power: String(statValue(card, 'power')), toughness: String(statValue(card, 'toughness')) }
+            : card);
         return {
-            own: mine.battlefield || [],
+            own: (mine.battlefield || []).map(conStatistiche),
             hand: mine.hand || [],
             opponents: current.players
                 .filter(id => id !== clientId)
@@ -1390,7 +1397,7 @@ export function showMagicPlay(container, options = {}) {
                     const data = current.playersData[id] || {};
                     return {
                         id, name: nameOf(id), life: data.life ?? 0,
-                        eliminated: Boolean(data.eliminated), cards: data.battlefield || [],
+                        eliminated: Boolean(data.eliminated), cards: (data.battlefield || []).map(conStatistiche),
                         handCount: (data.hand || []).length,
                         graveyardCount: (data.graveyard || []).length,
                         commanderDamage: data.commanderDamage || {}
