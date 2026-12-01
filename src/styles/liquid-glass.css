@@ -185,10 +185,9 @@ html[data-theme="amethyst"] :is(
     .dnd-loot-result, .dnd-initiative-board, .dnd-dm-widget,
     .reading-welcome, .reading-shelf, .reading-collection,
     .shop-product-card, .shop-story, .shop-responsible,
-    .briscola-table, .scopa-board, .scopa-welcome, .solitario-table,
-    .blocks-hud, .blocks-help, .blocks-board-shell,
-    .tictactoe-board-frame, .game-chess-board-frame, .game-dama-board,
-    .card, .card-surface, .panel, .surface, .tile
+    .scopa-welcome,
+    .blocks-hud, .blocks-help,
+    .tictactoe-board-frame, .game-chess-board-frame, .game-dama-board
 ) {
     position: relative;
     overflow: hidden;
@@ -202,13 +201,11 @@ html[data-theme="amethyst"] :is(
                 box-shadow var(--lg-motion), transform var(--lg-motion);
 }
 
-/* Rifrazione: alone luminoso angolare */
+/* Rifrazione: alone luminoso angolare (solo pannelli UI, non carte da gioco) */
 html[data-theme="amethyst"] :is(
-    .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
-    .profile-glass-card, .settings-group, .dnd-panel, .dnd-card,
-    .reading-welcome, .reading-shelf, .shop-product-card,
-    .briscola-table, .scopa-board, .solitario-table,
-    .card, .panel, .surface, .tile
+    .glass-box, .glass-card, .action-card, .login-auth-card,
+    .profile-glass-card, .settings-group, .dnd-panel,
+    .reading-welcome, .reading-shelf, .shop-product-card
 )::after {
     content: "";
     position: absolute;
@@ -222,10 +219,10 @@ html[data-theme="amethyst"] :is(
     opacity: 0.9;
 }
 
-/* Hover sulle card interattive */
+/* Hover sulle card interattive (solo UI) */
 html[data-theme="amethyst"] :is(
-    .action-card, .game-card, .shop-product-card, .dnd-card,
-    .manual-search-result, .dnd-tool-card, .card, .tile
+    .action-card, .shop-product-card, .dnd-card,
+    .manual-search-result, .dnd-tool-card
 ):hover {
     background: var(--lg-surface-strong) !important;
     border-color: var(--lg-border-strong) !important;
@@ -249,7 +246,7 @@ html[data-theme="amethyst"] :is(
 
 /* Mantieni leggibile il contenuto dentro le card */
 html[data-theme="amethyst"] :is(
-    .glass-box, .glass-card, .action-card, .game-card, .card, .panel, .tile
+    .glass-box, .glass-card, .action-card
 ) > * {
     position: relative;
     z-index: 1;
