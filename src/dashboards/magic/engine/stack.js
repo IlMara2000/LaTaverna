@@ -116,7 +116,9 @@ export function castToStack(currentState, playerId, { uid, target = '', mode = n
     // stesso, e gli altri ricevono la priorità solo dopo che passa.
     resetPriority(state, playerId);
     log(state, `${playerName(state, playerId)} mette ${card.name} sullo stack.`);
-    return state;
+    // La carta ha lasciato la mano: i modelli «*» che la contano cambiano ora,
+    // non alla risoluzione della magia.
+    return settleState(state);
 }
 
 /**
@@ -168,7 +170,8 @@ export function activateToStack(currentState, playerId, { uid, index = 0, target
     }];
     resetPriority(state, playerId);
     log(state, `${playerName(state, playerId)} attiva ${card.name} (sullo stack).`);
-    return state;
+    // Un'abilità che sacrifica la fonte cambia subito il cimitero.
+    return settleState(state);
 }
 
 /** Risolve la cima dello stack (CR 608.1): l'ultima magia entrata è la prima a uscire. */

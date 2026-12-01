@@ -242,7 +242,8 @@ function drawCard(state, id, count = 1) {
         if (!player.library.length) { eliminate(state, id, 'grimorio esaurito'); return state; }
         player.hand.push(player.library.shift());
     }
-    return state;
+    // La mano è cambiata: anche la pescata ricalcola subito i modelli «*».
+    return settle(state);
 }
 
 function clearUntilPlayer(state) {
@@ -362,7 +363,8 @@ export function playLand(currentState, playerId, uid) {
         turnBoost: { power: 0, toughness: 0 }
     });
     log(state, `${playerName(state, playerId)} gioca ${card.name}.`);
-    return state;
+    // La mano è cambiata: i modelli «*» che la contano si ricalcolano subito.
+    return settle(state);
 }
 
 const manaUsable = (player, card) => isManaSource(card, player.colorIdentity)
@@ -607,7 +609,7 @@ export function declareAttackers(currentState, playerId, uids = [], defenderId =
         state.combat = null;
         state.phase = 'main2';
         log(state, `${playerName(state, playerId)} non attacca.`);
-        return state;
+        return settle(state);
     }
     for (const card of attackers) {
         if (!hasKeyword(card, 'vigilance')) card.tapped = true;
@@ -628,7 +630,9 @@ export function declareAttackers(currentState, playerId, uids = [], defenderId =
     };
     log(state, `${playerName(state, playerId)} attacca ${playerName(state, defender)} con ${attackers.length} ${attackers.length === 1 ? 'creatura' : 'creature'}.`);
     if (targetWalker) log(state, `L'attacco punta a ${targetWalker.name} (lealtà ${Number(targetWalker.loyalty) || 0}).`);
-    return state;
+    // Gli inneschi di attacco possono aver cambiato mano, cimiteri o campo:
+    // i modelli «*» si ricalcolano adesso, prima della prossima mossa.
+    return settle(state);
 }
 
 /** Blocchi: il difensore assegna una creatura stappata a ciascun attaccante. */
@@ -803,6 +807,9 @@ export function resolveCombat(currentState, playerId) {
     if (state.combat.step !== 'damage') throw new Error('Prima vanno dichiarati i blocchi.');
     if (state.winner) return state;
     damagePass(state, true);
+    // Il primo colpo può aver cambiato cimiteri e campo: la passata normale
+    // legge la forza delle creature, quindi i modelli «*» vanno aggiornati qui.
+    settle(state);
     if (!state.winner) damagePass(state, false);
     state.combat.damageDone = true;
     state.combat.step = 'done';
@@ -861,7 +868,9 @@ export function discardCards(currentState, playerId, uids = []) {
         player.graveyard.push(card);
         log(state, `${playerName(state, playerId)} scarta ${card.name}.`);
     }
-    return state;
+    // Il cimitero è cambiato: i modelli «*» che lo contano si ricalcolano adesso,
+    // non alla prossima azione che passa da settle.
+    return settle(state);
 }
 
 /** Aggiunge o toglie punti vita: serve per gli effetti che il risolutore non automatizza. */
