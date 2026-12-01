@@ -60,8 +60,7 @@ html[data-theme="amethyst"] button:not(
     color: var(--text-primary) !important;
     box-shadow: var(--lg-inset), var(--lg-shadow) !important;
     transition: background var(--lg-motion), border-color var(--lg-motion),
-                box-shadow var(--lg-motion), transform var(--lg-motion),
-                filter var(--lg-motion);
+                box-shadow var(--lg-motion);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
@@ -82,9 +81,6 @@ html[data-theme="amethyst"] button:not(
         transform: none !important;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-        &:hover { transform: none; }
-    }
 }
 
 /* Base liquid-glass per gli altri selettori UI (senza esclusione) */
@@ -116,8 +112,7 @@ html[data-theme="amethyst"] .route-status button {
     color: var(--text-primary) !important;
     box-shadow: var(--lg-inset), var(--lg-shadow) !important;
     transition: background var(--lg-motion), border-color var(--lg-motion),
-                box-shadow var(--lg-motion), transform var(--lg-motion),
-                filter var(--lg-motion);
+                box-shadow var(--lg-motion);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
