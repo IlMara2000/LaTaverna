@@ -3,6 +3,7 @@ import { destinationFromPath } from './services/publicRoutes.js';
 import './components/ui/AudioManager.js';
 import './styles/global.css'; 
 import './styles/amethyst-glass.css';
+import './styles/liquid-glass.css';
 import './styles/navigation.css';
 import './styles/motion-polish.css';
 import './styles/auth.css';

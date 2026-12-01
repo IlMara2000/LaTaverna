@@ -1,0 +1,256 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Liquid glass — materiale vetroso con rifrazione, sheen animato e profondità.
+   Applicato a TUTTI i bottoni e le card della piattaforma, sopra il tema
+   ametista. Un solo strato globale: non serve toccare i 46 fogli CSS.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root[data-theme="amethyst"] {
+    --lg-blur: 18px;
+    --lg-saturate: 1.6;
+    --lg-surface: linear-gradient(135deg,
+        rgb(255 255 255 / 16%) 0%,
+        rgb(255 255 255 / 6%) 38%,
+        rgb(75 42 123 / 18%) 72%,
+        rgb(14 15 18 / 55%) 100%);
+    --lg-surface-strong: linear-gradient(135deg,
+        rgb(255 255 255 / 22%) 0%,
+        rgb(255 255 255 / 8%) 40%,
+        rgb(75 42 123 / 26%) 78%,
+        rgb(14 15 18 / 68%) 100%);
+    --lg-border: rgb(255 255 255 / 26%);
+    --lg-border-strong: rgb(255 255 255 / 42%);
+    --lg-inset: inset 0 1px 0 rgb(255 255 255 / 34%),
+                inset 0 -1px 0 rgb(0 0 0 / 35%),
+                inset 0 0 0 1px rgb(255 255 255 / 6%);
+    --lg-shadow: 0 12px 40px rgb(0 0 0 / 42%),
+                 0 2px 8px rgb(0 0 0 / 28%),
+                 0 0 0 1px rgb(255 255 255 / 4%);
+    --lg-shadow-hover: 0 18px 52px rgb(0 0 0 / 50%),
+                       0 4px 14px rgb(75 42 123 / 35%),
+                       0 0 36px rgb(201 184 228 / 18%);
+    --lg-sheen: linear-gradient(118deg,
+        transparent 0%,
+        rgb(255 255 255 / 0%) 30%,
+        rgb(255 255 255 / 32%) 46%,
+        rgb(255 255 255 / 0%) 62%,
+        transparent 100%);
+    --lg-radius: 18px;
+    --lg-radius-sm: 12px;
+    --lg-radius-lg: 26px;
+    --lg-motion: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes lg-sheen-sweep {
+    0%   { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+    12%  { opacity: 1; }
+    48%  { opacity: 1; }
+    100% { transform: translateX(240%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes lg-float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-2px); }
+}
+
+/* ── Base liquid-glass per TUTTI i bottoni ──────────────────────────────── */
+html[data-theme="amethyst"] button,
+html[data-theme="amethyst"] .btn,
+html[data-theme="amethyst"] [class*="btn-"],
+html[data-theme="amethyst"] .mp-button,
+html[data-theme="amethyst"] .s40-button,
+html[data-theme="amethyst"] .solitario-control,
+html[data-theme="amethyst"] .scopa-button,
+html[data-theme="amethyst"] .scopa-capture-choice,
+html[data-theme="amethyst"] .scopa-cancel-choice,
+html[data-theme="amethyst"] .game-level-button,
+html[data-theme="amethyst"] .tictactoe-mode-button,
+html[data-theme="amethyst"] .manual-filter-button,
+html[data-theme="amethyst"] .manual-complete-button,
+html[data-theme="amethyst"] .reading-primary,
+html[data-theme="amethyst"] .reading-secondary,
+html[data-theme="amethyst"] .reading-star,
+html[data-theme="amethyst"] .shop-back,
+html[data-theme="amethyst"] .shop-cart-trigger,
+html[data-theme="amethyst"] .shop-primary-action,
+html[data-theme="amethyst"] .shop-secondary-action,
+html[data-theme="amethyst"] .shop-product-view,
+html[data-theme="amethyst"] .shop-product-add,
+html[data-theme="amethyst"] .briscola-exit-button,
+html[data-theme="amethyst"] .briscola-modal-actions button,
+html[data-theme="amethyst"] .proxy-printer button,
+html[data-theme="amethyst"] .route-status button {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    background: var(--lg-surface) !important;
+    border: 1px solid var(--lg-border) !important;
+    border-radius: var(--lg-radius-sm) !important;
+    color: var(--text-primary) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow) !important;
+    transition: background var(--lg-motion), border-color var(--lg-motion),
+                box-shadow var(--lg-motion), transform var(--lg-motion),
+                filter var(--lg-motion);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Sheen animato on hover (rifrazione del vetro) */
+html[data-theme="amethyst"] button::before,
+html[data-theme="amethyst"] .btn::before,
+html[data-theme="amethyst"] [class*="btn-"]::before,
+html[data-theme="amethyst"] .mp-button::before,
+html[data-theme="amethyst"] .s40-button::before,
+html[data-theme="amethyst"] .reading-primary::before,
+html[data-theme="amethyst"] .shop-primary-action::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--lg-sheen);
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+html[data-theme="amethyst"] button:hover::before,
+html[data-theme="amethyst"] .btn:hover::before,
+html[data-theme="amethyst"] [class*="btn-"]:hover::before,
+html[data-theme="amethyst"] .mp-button:hover::before,
+html[data-theme="amethyst"] .s40-button:hover::before,
+html[data-theme="amethyst"] .reading-primary:hover::before,
+html[data-theme="amethyst"] .shop-primary-action:hover::before {
+    animation: lg-sheen-sweep 900ms var(--lg-motion) both;
+}
+
+html[data-theme="amethyst"] button:hover,
+html[data-theme="amethyst"] .btn:hover,
+html[data-theme="amethyst"] [class*="btn-"]:hover,
+html[data-theme="amethyst"] .mp-button:hover,
+html[data-theme="amethyst"] .s40-button:hover,
+html[data-theme="amethyst"] .reading-primary:hover,
+html[data-theme="amethyst"] .shop-primary-action:hover {
+    background: var(--lg-surface-strong) !important;
+    border-color: var(--lg-border-strong) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
+    transform: translateY(-1px);
+    filter: brightness(1.06) saturate(1.05);
+}
+
+html[data-theme="amethyst"] button:active,
+html[data-theme="amethyst"] .btn:active,
+html[data-theme="amethyst"] [class*="btn-"]:active {
+    transform: translateY(0) scale(0.985);
+    box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
+}
+
+html[data-theme="amethyst"] button:disabled,
+html[data-theme="amethyst"] .btn:disabled,
+html[data-theme="amethyst"] [class*="btn-"]:disabled {
+    opacity: 0.42;
+    filter: grayscale(0.35);
+    cursor: default;
+    transform: none !important;
+}
+
+/* Bottoni primari: accento caldo liquido */
+html[data-theme="amethyst"] :is(
+    .btn-primary, .reading-primary, .shop-primary-action,
+    .minigame-multiplayer-main, .scopa-button, .solitario-control
+) {
+    background: linear-gradient(135deg,
+        rgb(255 255 255 / 24%) 0%,
+        rgb(255 201 60 / 18%) 35%,
+        rgb(107 63 160 / 60%) 70%,
+        rgb(75 42 123 / 78%) 100%) !important;
+    border-color: rgb(255 201 60 / 55%) !important;
+    color: #fff !important;
+    box-shadow: var(--lg-inset),
+                0 8px 28px rgb(75 42 123 / 45%),
+                0 0 24px rgb(255 201 60 / 18%) !important;
+}
+
+/* ── Base liquid-glass per TUTTE le card ────────────────────────────────── */
+html[data-theme="amethyst"] :is(
+    .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
+    .profile-glass-card, .settings-profile-preview, .settings-group,
+    .settings-device-info, .settings-form, .music-playlist, .music-note,
+    .music-player, .minigame-multiplayer-panel, .config-card, .game-setup-card,
+    .dnd-hero, .dnd-panel, .dnd-list-card, .dnd-empty, .dnd-card,
+    .manual-library, .manual-section-browser, .manual-search-result,
+    .manual-complete-section, .manual-book-reader, .dnd-tools-heading,
+    .dnd-tool-card, .dnd-tool-view, .dnd-reference-controls,
+    .dnd-reference-browser, .dnd-ability-workbench, .dnd-encounter-builder,
+    .dnd-encounter-result, .dnd-cr-form, .dnd-cr-result, .dnd-loot-controls,
+    .dnd-loot-result, .dnd-initiative-board, .dnd-dm-widget,
+    .reading-welcome, .reading-shelf, .reading-collection,
+    .shop-product-card, .shop-story, .shop-responsible,
+    .briscola-table, .scopa-board, .scopa-welcome, .solitario-table,
+    .blocks-hud, .blocks-help, .blocks-board-shell,
+    .tictactoe-board-frame, .game-chess-board-frame, .game-dama-board,
+    .card, .card-surface, .panel, .surface, .tile
+) {
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    background: var(--lg-surface) !important;
+    border: 1px solid var(--lg-border) !important;
+    border-radius: var(--lg-radius) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow) !important;
+    transition: background var(--lg-motion), border-color var(--lg-motion),
+                box-shadow var(--lg-motion), transform var(--lg-motion);
+}
+
+/* Rifrazione: alone luminoso angolare */
+html[data-theme="amethyst"] :is(
+    .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
+    .profile-glass-card, .settings-group, .dnd-panel, .dnd-card,
+    .reading-welcome, .reading-shelf, .shop-product-card,
+    .briscola-table, .scopa-board, .solitario-table,
+    .card, .panel, .surface, .tile
+)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 120% 80% at 18% 0%,
+        rgb(255 255 255 / 16%) 0%,
+        transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+    mix-blend-mode: screen;
+    opacity: 0.9;
+}
+
+/* Hover sulle card interattive */
+html[data-theme="amethyst"] :is(
+    .action-card, .game-card, .shop-product-card, .dnd-card,
+    .manual-search-result, .dnd-tool-card, .card, .tile
+):hover {
+    background: var(--lg-surface-strong) !important;
+    border-color: var(--lg-border-strong) !important;
+    box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
+    transform: translateY(-2px);
+}
+
+/* Rispetto per le preferenze di movimento ridotto */
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme="amethyst"] button:hover,
+    html[data-theme="amethyst"] .btn:hover,
+    html[data-theme="amethyst"] [class*="btn-"]:hover {
+        transform: none;
+    }
+    html[data-theme="amethyst"] button::before,
+    html[data-theme="amethyst"] .btn::before,
+    html[data-theme="amethyst"] [class*="btn-"]::before {
+        animation: none !important;
+    }
+}
+
+/* Mantieni leggibile il contenuto dentro le card */
+html[data-theme="amethyst"] :is(
+    .glass-box, .glass-card, .action-card, .game-card, .card, .panel, .tile
+) > * {
+    position: relative;
+    z-index: 1;
+}
