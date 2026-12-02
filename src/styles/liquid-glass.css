@@ -6,6 +6,7 @@
 :root[data-theme="amethyst"] {
     --lg-blur: 18px;
     --lg-saturate: 1.6;
+    --lg-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
     --lg-surface: linear-gradient(135deg,
         rgb(255 255 255 / 16%) 0%,
         rgb(255 255 255 / 6%) 38%,
@@ -26,6 +27,7 @@
         rgb(255 255 255 / 22%) 42%,
         rgb(201 184 228 / 30%) 72%,
         rgb(14 15 18 / 26%) 100%);
+    --lg-filter-dock: blur(20px) saturate(1.8);
     --lg-border: rgb(255 255 255 / 26%);
     --lg-border-strong: rgb(255 255 255 / 42%);
     --lg-inset: inset 0 1px 0 rgb(255 255 255 / 34%),
@@ -42,13 +44,45 @@
     --lg-motion: 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Senza il blur che lo rifrange, il gradiente trasparente di --lg-surface non
+   è vetro: resta un velo chiaro sopra il contenuto, che sui fondi chiari e
+   sulle foto abbassa il contrasto del testo. Con "riduci trasparenza" o su un
+   browser senza backdrop-filter le superfici diventano piene, stessa gerarchia
+   e stessi bordi. I due blocchi devono restare allineati. */
+@media (prefers-reduced-transparency: reduce) {
+    :root[data-theme="amethyst"] {
+        --lg-filter: none;
+        --lg-surface: #1b1c21;
+        --lg-surface-strong: #23242b;
+        --lg-dock-surface: #202128;
+        --lg-dock-surface-hover: #2a2b33;
+        --lg-filter-dock: none;
+    }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-theme="amethyst"] {
+        --lg-filter: none;
+        --lg-surface: #1b1c21;
+        --lg-surface-strong: #23242b;
+        --lg-dock-surface: #202128;
+        --lg-dock-surface-hover: #2a2b33;
+        --lg-filter-dock: none;
+    }
+}
+
 
 
 /* ── Base liquid-glass per i bottoni UI (NON quelli in partita) ─────────── */
 /* Esclusi i bottoni dentro i contenitori di gioco (tavoli magic/scopa/ecc.)
    e i bottoni con classi di gioco, così le carte e i controlli di partita
-   mantengono il loro stile nativo. La lista di esclusione è dichiarata UNA
-   sola volta qui; gli stati hover/active/disabled/sheen sono nidificati. */
+   mantengono il loro stile nativo. Sono fuori anche le card della home
+   (`.taverna-scene`, che sono <button>): lì l'artwork copre la superficie e
+   il vetro resta sul bordo. Fuori anche `.floating-trigger` (il menu in basso
+   a destra): è `position: fixed` in global.css e questo strato gli imponeva
+   `position: relative`, trascinandolo nel flusso a sinistra. La lista di
+   esclusione è dichiarata UNA sola volta qui; gli stati
+   hover/active/disabled/sheen sono nidificati. */
 html[data-theme="amethyst"] #ui button:not(
     .scopa-game button, .briscola-game button, .solitario-game button,
     .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
@@ -57,13 +91,14 @@ html[data-theme="amethyst"] #ui button:not(
     .game-btn-action, .sc-button, .sc-icon-button,
     .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
     .s40-button, .solitario-control, .mp-button,
-    .tictactoe-mode-button, .game-level-button
+    .tictactoe-mode-button, .game-level-button,
+    .taverna-scene, .floating-trigger
 ) {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    backdrop-filter: var(--lg-filter) !important;
+    -webkit-backdrop-filter: var(--lg-filter) !important;
     background: var(--lg-surface) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius-sm) !important;
@@ -114,8 +149,8 @@ html[data-theme="amethyst"] #ui .route-status button {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    backdrop-filter: var(--lg-filter) !important;
+    -webkit-backdrop-filter: var(--lg-filter) !important;
     background: var(--lg-surface) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius-sm) !important;
@@ -142,8 +177,8 @@ html[data-theme="amethyst"] #ui .shop-primary-action:hover {
    nera: qui la superficie sale di opacità e il bordo prende più luce, così
    il vetro si distingue dal fondo invece di confondercisi. */
 html[data-theme="amethyst"] #ui .taverna-home-dock button:not(:disabled) {
-    backdrop-filter: blur(20px) saturate(1.8) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(1.8) !important;
+    backdrop-filter: var(--lg-filter-dock) !important;
+    -webkit-backdrop-filter: var(--lg-filter-dock) !important;
     background: var(--lg-dock-surface) !important;
     border: 1px solid rgb(255 255 255 / 40%) !important;
     box-shadow:
@@ -212,8 +247,8 @@ html[data-theme="amethyst"] :is(
 ) {
     position: relative;
     overflow: hidden;
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    backdrop-filter: var(--lg-filter);
+    -webkit-backdrop-filter: var(--lg-filter);
     background: var(--lg-surface) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius) !important;
@@ -281,8 +316,8 @@ html[data-theme="amethyst"] #ui :is(a, button):is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main, .app-cta
 ) {
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) !important;
+    backdrop-filter: var(--lg-filter) !important;
+    -webkit-backdrop-filter: var(--lg-filter) !important;
     background: var(--lg-surface) !important;
     border: 1px solid var(--lg-border) !important;
     color: var(--text-primary) !important;
