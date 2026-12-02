@@ -339,6 +339,9 @@ html[data-theme="amethyst"].app-high-contrast { --crystal-glass: #16171b; --crys
 html[data-theme="amethyst"].app-high-contrast :is(.taverna-scene-caption, .sidebar-glass, .reading-dialog, .dnd-session-panel, .shop-modal-panel) { background: #191b20 !important; }
 html[data-theme="amethyst"].app-high-contrast :is(.taverna-welcome p, .scene-description, .taverna-home-footer, .reading-heading p, .reading-shelf p, .settings-option-copy small) { color: #e4daf3 !important; }
 html[data-theme="amethyst"].app-high-contrast .amethyst-atmosphere { display: none; }
+/* Il menu flottante non passa da liquid-glass, quindi in alto contrasto il
+   bordo glielo dà questa regola: la preferenza vale anche per lui. */
+html[data-theme="amethyst"].app-high-contrast .floating-trigger { border-color: #ffc93c; }
 @media (prefers-reduced-motion: reduce) {
     html[data-theme="amethyst"] *, html[data-theme="amethyst"] *::before, html[data-theme="amethyst"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
     .amethyst-spark, #ui .taverna-scene::after { display: none; }
