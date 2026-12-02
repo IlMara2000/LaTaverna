@@ -190,6 +190,9 @@ html[data-theme="amethyst"] :is(
 }
 
 /* ── Base liquid-glass per TUTTE le card ────────────────────────────────── */
+/* Le card della home (.taverna-scene) restano fuori di proposito: l'artwork le
+   copre quasi del tutto, quindi una superficie chiara sopra la foto leggerebbe
+   solo come una velatura. Lì il vetro è il bordo, non il riempimento. */
 html[data-theme="amethyst"] :is(
     .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
     .profile-glass-card, .settings-profile-preview, .settings-group,
