@@ -91,7 +91,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .taverna-scene-title { font-family: var(--fantasy-display) !important; font-size: clamp(30px, 2.7vw, 41px); font-weight: 400; letter-spacing: .02em; color: var(--fantasy-ivory); }
 #ui .scene-symbol { display: none; }
 #ui .scene-description { color: #c9b8e4; font-size: 14px; }
-#ui .scene-link { color: #c9b8e4; border-top: 1px solid #c9b8e450; padding-top: 14px; margin-top: 18px; font-size: 13px; }
+#ui .scene-link { color: #c9b8e4; border-top: 0; padding-top: 0; margin-top: 14px; font-size: 13px; }
 #ui .taverna-scene:hover { border-color: #c9b8e4; box-shadow: 0 8px 24px #0005; }
 #ui .taverna-scene:hover img { opacity: 1; }
 #ui .taverna-home-dock { border: 0; border-block: 1px solid var(--fantasy-line); border-radius: 0; box-shadow: none; background: #0e0f12; padding: 8px 0; margin-top: 22px; }

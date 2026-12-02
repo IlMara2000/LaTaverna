@@ -182,7 +182,7 @@ html[data-theme="amethyst"] .taverna-home-ambient { display: none; }
 #ui .taverna-scene-title { position: static; display: block; text-align: left; font-size: clamp(1.08rem, 1.6vw, 1.5rem); font-weight: 600; letter-spacing: -.04em !important; line-height: 1.2; text-transform: none; text-shadow: none; transform: none; }
 #ui .taverna-scene-title::after { display: none; }
 #ui .scene-description { color: #e4daf3; text-align: left; font-size: 10px; line-height: 1.7; margin-top: 8px; }
-#ui .scene-link { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 18px; padding-top: 13px; border-top: 1px solid rgb(228 218 243 / 15%); font-size: 9px; color: #e4daf3; }
+#ui .scene-link { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 14px; padding-top: 0; border-top: 0; font-size: 9px; color: #e4daf3; }
 #ui .scene-link b { font-size: 17px; font-weight: 400; }
 #ui .taverna-home-dock, #ui .taverna-home-dock:has(.is-resume) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; padding: 9px; margin-top: 20px; border: 1px solid var(--glass-border); border-radius: 25px; background: var(--crystal-glass); box-shadow: var(--crystal-inset); animation: none; }
 #ui .taverna-home-dock button { min-height: 48px; padding: 10px 8px; border: 1px solid transparent; border-radius: 16px; background: rgb(228 218 243 / 4%); color: #e4daf3; font-size: 9px; font-weight: 600; letter-spacing: .04em; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
