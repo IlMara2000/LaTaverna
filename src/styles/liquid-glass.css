@@ -47,8 +47,11 @@
     --lg-shadow-primary: var(--lg-inset),
                         0 8px 28px rgb(75 42 123 / 45%),
                         0 0 24px rgb(255 201 60 / 18%);
-    --lg-surface-quiet: rgb(255 255 255 / 4%);
-    --lg-surface-quiet-hover: rgb(255 255 255 / 9%);
+    /* Il ritorno non ha blur: senza una base scura il testo attenuato si perde
+       sopra le foto chiare (misurato 1,7:1 sul chiaro contro 8,5:1 sul scuro).
+       All'80% di nero la lastra resta piatta ma regge ovunque (5,9:1). */
+    --lg-surface-quiet: rgb(14 15 18 / 80%);
+    --lg-surface-quiet-hover: rgb(28 30 36 / 88%);
     --lg-border-quiet: rgb(255 255 255 / 16%);
     --lg-border-quiet-hover: rgb(255 255 255 / 30%);
     --lg-text-quiet: #c9b8e4;
@@ -194,8 +197,6 @@ html[data-theme="amethyst"] #ui .shop-primary-action,
 html[data-theme="amethyst"] #ui .shop-secondary-action,
 html[data-theme="amethyst"] #ui .shop-product-view,
 html[data-theme="amethyst"] #ui .shop-product-add,
-html[data-theme="amethyst"] #ui .briscola-exit-button,
-html[data-theme="amethyst"] #ui .briscola-modal-actions button,
 html[data-theme="amethyst"] #ui .proxy-printer button,
 html[data-theme="amethyst"] #ui .route-status button {
     overflow: hidden;
