@@ -142,8 +142,8 @@ html[data-theme="amethyst"].app-high-contrast {
 html[data-theme="amethyst"] #ui button:not(
     .scopa-game button, .briscola-game button, .solitario-game button,
     .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
-    .burraco-game button, .sigilli-game button, .tictactoe-game button,
-    .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .burraco-game button, .sigilli-game button, .tictactoe-wrapper button,
+    .magic-match-screen button, .magic-table-root button,
     .scippo-app button, .party-game button,
     .game-btn-action, .sc-button, .sc-icon-button,
     .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
