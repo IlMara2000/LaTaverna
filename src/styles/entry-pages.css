@@ -40,13 +40,16 @@
     display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr));
     gap: 20px; margin: 24px 0;
 }
-#ui #app .entry-page :is(.community-panel, .reading-shelf, .minigame-multiplayer-panel),
+#ui #app .entry-page :is(.community-panel, .minigame-multiplayer-panel),
 #ui #app .entry-page.proxy-printer > form {
     min-width: 0; padding: clamp(20px,3vw,28px); border: 1px solid #e4daf340;
     border-radius: 24px !important; background: #191b20;
     box-shadow: inset 0 1px 0 #ffffff12, 0 8px 24px #0e0f1233 !important;
     backdrop-filter: none; -webkit-backdrop-filter: none;
 }
+/* .reading-shelf resta fuori: la sua superficie è quella liquid-glass, che
+   possiede anche il backdrop-filter. Qui la sopprimeva con (2,2,0) e la card
+   di lettura finiva piatta. */
 #ui #app .entry-page .community-grid > .community-panel {
     display: flex; flex-direction: column; align-items: stretch;
 }

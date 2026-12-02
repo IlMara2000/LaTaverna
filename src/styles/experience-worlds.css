@@ -53,9 +53,11 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs, .shop-filters) {
     border-radius: 3px; background: #0e0f12; border-color: var(--fantasy-line);
 }
-#ui :is(.glass-box, .glass-card, .action-card, .game-card, .dnd-hero, .reading-welcome, .shop-story) {
+#ui :is(.glass-box, .glass-card, .action-card, .game-card, .dnd-hero, .shop-story) {
     backdrop-filter: none; -webkit-backdrop-filter: none;
 }
+/* .reading-welcome non è più in questa lista: le card di lettura tengono il
+   backdrop-filter di liquid-glass, che è il materiale che le disegna. */
 /* The ten percent: heraldic rules and restrained engraved corner marks. */
 #ui :is(.dnd-panel, .catalog-game-card, .settings-group, .reading-shelf, .profile-glass-card, .music-playlist) {
     border-top: 1px solid #4b2a7b77; box-shadow: inset 0 3px 0 #0e0f12, inset 0 4px 0 #4b2a7b33 !important;
