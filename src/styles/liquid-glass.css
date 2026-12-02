@@ -144,6 +144,7 @@ html[data-theme="amethyst"] #ui button:not(
     .scala40-game button, .game-master-wrapper button, .solo-game-wrapper button,
     .burraco-game button, .sigilli-game button, .tictactoe-game button,
     .magic-match-screen button, .magic-table-root button, .scippo-game button,
+    .scippo-app button, .party-game button,
     .game-btn-action, .sc-button, .sc-icon-button,
     .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
     .s40-button, .solitario-control, .mp-button,
@@ -184,8 +185,11 @@ html[data-theme="amethyst"] #ui button:not(
 }
 
 /* Base liquid-glass per gli altri selettori UI (senza esclusione) */
-html[data-theme="amethyst"] #ui .btn,
-html[data-theme="amethyst"] #ui [class*="btn-"],
+/* `.game-btn-action` contiene "btn-": senza questo `:not` rientrava qui,
+   scavalcando le esclusioni dei tavoli, e i controlli di partita (burraco,
+   solo, dama, scacchi, tic tac toe, sigilli) tornavano col vetro addosso. */
+html[data-theme="amethyst"] #ui .btn:not(.game-btn-action),
+html[data-theme="amethyst"] #ui [class*="btn-"]:not(.game-btn-action),
 html[data-theme="amethyst"] #ui .manual-filter-button,
 html[data-theme="amethyst"] #ui .manual-complete-button,
 html[data-theme="amethyst"] #ui .reading-primary,
@@ -215,8 +219,8 @@ html[data-theme="amethyst"] #ui .route-status button {
 }
 
 
-html[data-theme="amethyst"] #ui .btn:hover,
-html[data-theme="amethyst"] #ui [class*="btn-"]:hover,
+html[data-theme="amethyst"] #ui .btn:hover:not(.game-btn-action),
+html[data-theme="amethyst"] #ui [class*="btn-"]:hover:not(.game-btn-action),
 html[data-theme="amethyst"] #ui .reading-primary:hover,
 html[data-theme="amethyst"] #ui .shop-primary-action:hover {
     background: var(--lg-surface-strong) !important;
@@ -246,13 +250,13 @@ html[data-theme="amethyst"] #ui .taverna-home-dock button:not(:disabled):hover {
     border-color: var(--lg-border-dock-hover) !important;
 }
 
-html[data-theme="amethyst"] #ui .btn:active,
-html[data-theme="amethyst"] #ui [class*="btn-"]:active {
+html[data-theme="amethyst"] #ui .btn:active:not(.game-btn-action),
+html[data-theme="amethyst"] #ui [class*="btn-"]:active:not(.game-btn-action) {
     box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
 }
 
-html[data-theme="amethyst"] #ui .btn:disabled,
-html[data-theme="amethyst"] #ui [class*="btn-"]:disabled {
+html[data-theme="amethyst"] #ui .btn:disabled:not(.game-btn-action),
+html[data-theme="amethyst"] #ui [class*="btn-"]:disabled:not(.game-btn-action) {
     opacity: 0.42;
     filter: grayscale(0.35);
     cursor: default;
