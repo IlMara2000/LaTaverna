@@ -130,7 +130,9 @@ html[data-theme="amethyst"].app-high-contrast {
 /* ── Base liquid-glass per i bottoni UI (NON quelli in partita) ─────────── */
 /* Esclusi i bottoni dentro i contenitori di gioco (tavoli magic/scopa/ecc.)
    e i bottoni con classi di gioco, così le carte e i controlli di partita
-   mantengono il loro stile nativo. Sono fuori anche le card della home
+   mantengono il loro stile nativo. Fuori anche `.magic-page button` (tutta la
+   sezione Magic): i bottoni dell'archivio tornano bianchi col contorno
+   ametista invece del vetro scuro. Sono fuori anche le card della home
    (`.taverna-scene`, che sono <button>): lì l'artwork copre la superficie e
    il vetro resta sul bordo. Fuori anche `.floating-trigger` (il menu in basso
    a destra): è `position: fixed` in global.css e questo strato gli imponeva
@@ -145,6 +147,7 @@ html[data-theme="amethyst"] #ui button:not(
     .burraco-game button, .sigilli-game button, .tictactoe-wrapper button,
     .magic-match-screen button, .magic-table-root button,
     .scippo-app button, .party-game button,
+    .magic-page button,
     .game-btn-action, .sc-button, .sc-icon-button,
     .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
     .s40-button, .solitario-control, .mp-button,

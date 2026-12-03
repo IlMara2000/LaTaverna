@@ -54,6 +54,18 @@ html:has(#ui .card-counter) body {
     border-bottom-color: #e4daf3;
 }
 #ui #app .magic-page > .magic-notice { color: #f7f5ef; }
+/* I comandi in cima alla sezione Magic seguono la stessa lastra chiara:
+   bianco con contorno ametista, così non restano gli unici scuri. */
+#ui #app .magic-page .mv-platform-tools button {
+    border: 1px solid #c9b8e4;
+    color: #4b2a7b;
+    background: #ffffff;
+    box-shadow: 0 3px 0 #dfd1e9;
+}
+#ui #app .magic-page .mv-platform-tools button:hover {
+    border-color: #b18ac0;
+    background: #f7f0fd;
+}
 #ui #app .magic-page .magic-match-screen {
     background: transparent !important;
     color: #191b20;
