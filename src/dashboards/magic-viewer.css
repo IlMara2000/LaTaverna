@@ -34,6 +34,12 @@
 #ui .mv-search>span { font-size:22px; }
 #ui .mv-search input { width:100%; min-width:0; border:0!important; outline:0; color:#362641!important; background:transparent!important; box-shadow:none!important; }
 #ui .mv-search input::placeholder { color:#978ba0; }
+/* Ricerca per nome e filtro di colore/tipologia sulla stessa riga. */
+#ui .mv-filter-row { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; margin:12px 0 20px; }
+#ui .mv-filter-row .mv-search { flex:1 1 240px; margin:0; }
+#ui .mv-card-filter { display:flex; align-items:center; gap:8px; min-height:46px; padding:0 12px; border:1px solid #e2d8e9; border-radius:14px; color:#795a91; background:#fff; box-shadow:inset 2px 2px 5px #38204b0b,inset -2px -2px 5px #fff; }
+#ui .mv-card-filter>span { font-size:12px; font-weight:600; }
+#ui .mv-card-filter select { min-height:38px; max-width:220px; border:0; border-radius:8px; color:#362641; background:#f7f1fb; font-size:13px; }
 #ui .mv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); align-items:start; gap:15px; }
 #ui .mv-card { position:relative; min-width:0; overflow:hidden; border:1px solid #e5dbe9; border-radius:15px; background:#fff; box-shadow:0 5px 13px #30184112; }
 #ui .mv-card-open { display:block; width:100%; padding:0; border:0; color:#38264a; text-align:left; background:transparent; cursor:pointer; }
@@ -101,17 +107,22 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-export { display:flex; align-items:end; gap:10px; flex-wrap:wrap; margin:-4px 0 20px; }
 #ui .mv-export label { display:grid; gap:5px; color:#62536c; font-size:12px; }
 #ui .mv-export select { min-width:140px; }
-#ui .mv-price { margin:0 0 16px; padding:11px 15px; border:1px solid #ddd2e7; border-radius:13px; color:#4d3b59; font-size:13px; line-height:1.5; background:#f8f4fc; }
-#ui .mv-price.is-warning { border-color:#e2b458; color:#6a4708; background:linear-gradient(140deg,#fff9e9,#fcefcd); box-shadow:inset 0 1px #fff; }
-#ui .mv-price.is-warning::before { content:"⚠"; margin-right:8px; font-weight:800; }
-#ui .mv-price-card { padding:0; border:0; color:inherit; font:inherit; text-decoration:underline; background:none; cursor:pointer; }
-#ui .mv-price-card:hover { text-decoration:none; }
-#ui .mv-price-tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 16px; }
-#ui .mv-price-tools .mv-button { min-height:34px; font-size:12px; }
-#ui .mv-price-age { display:inline-flex; align-items:center; gap:8px; color:#62536c; font-size:12px; }
-#ui .mv-price-age select { min-height:34px; padding:0 8px; border:1px solid #e0d4e8; border-radius:9px; color:#44314f; background:#fff; }
-#ui .mv-price-age input { width:78px; min-height:34px; padding:0 8px; border:1px solid #e0d4e8; border-radius:9px; color:#44314f; text-align:right; background:#fff; }
-#ui .mv-price-age small { color:#7a6b85; font-size:11px; }
+#ui .mv-build { margin:20px 0 0; padding:16px; border:1px solid #e6d9ee; border-radius:17px; background:#faf6fd; }
+#ui .mv-build .mv-panel-heading { margin-bottom:10px; }
+#ui .mv-build-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+#ui .mv-build-tools small { flex:1 1 220px; color:#7a6b85; font-size:12px; }
+#ui .mv-build-note { margin:0 0 10px; color:#6a4708; font-size:13px; }
+#ui .mv-build-summary { display:flex; gap:12px; flex-wrap:wrap; margin:0 0 12px; color:#4d3b59; font-size:13px; }
+#ui .mv-build-group { margin-top:12px; }
+#ui .mv-build-group h4 { margin:0 0 6px; color:#3b2850; font-size:14px; }
+#ui .mv-build-group h4 span { margin-left:6px; color:#8a7a91; font-weight:600; font-size:12px; }
+#ui .mv-build-row { display:flex; align-items:center; gap:8px; padding:5px 0; border-top:1px solid #ece2f2; font-size:13px; }
+#ui .mv-build-row img { width:26px; height:36px; object-fit:cover; border-radius:4px; }
+#ui .mv-build-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#ui .mv-build-row small { white-space:nowrap; }
+#ui .mv-build-row .is-owned { color:#4a7a52; }
+#ui .mv-build-row .is-missing { color:#8a5a2b; }
+#ui .mv-build-row button { min-height:28px; padding:0 9px; border:1px solid #dfd3e8; border-radius:9px; color:#5a3d70; background:#fff; font-size:12px; cursor:pointer; }
 #ui .mv-modal-backdrop { position:fixed; z-index:10000; inset:0; display:grid; place-items:center; padding:18px; background:#100719cc; backdrop-filter:blur(5px); }
 #ui .mv-modal { position:relative; display:grid; grid-template-columns:minmax(180px, min(34vw,310px)) minmax(0,1fr); gap:24px; width:min(760px,100%); max-height:min(90vh,800px); overflow:auto; padding:24px; border:1px solid #ffffff8a; border-radius:22px; background:linear-gradient(145deg,#fff,#f5effa); box-shadow:0 24px 70px #08040dbb; }
 #ui .mv-modal-art { display:block; width:100%; max-height:70vh; object-fit:contain; border-radius:13px; box-shadow:0 8px 20px #28173535; }
@@ -149,6 +160,7 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-export button:disabled { opacity:.5; cursor:not-allowed; }
 /* Keep the export choices readable when global dark form styles are active. */
 #ui #app .magic-viewer .mv-export select,
+#ui #app .magic-viewer .mv-card-filter select,
 #ui #app .magic-viewer .mv-search input {
     background:#fff !important;
     color:#44314f !important;
@@ -179,6 +191,7 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-selection-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; position:sticky; top:0; z-index:3; padding:12px; margin:0 0 18px; border:1px solid #d9c5e8; border-radius:18px; background:#f6effc; box-shadow:0 5px 16px #25103520,inset 0 1px #fff; }
 #ui .mv-selection-tools small { flex-basis:100%; color:#684d7b; }
 #ui .mv-selection-tools button { min-height:44px; }
+#ui .mv-selection-tools button[hidden] { display:none; }
 #ui .mv-card.is-selected { outline:3px solid #a569d0; outline-offset:2px; }
 #ui .mv-selection-dot { position:absolute; right:10px; top:10px; display:grid; place-items:center; width:30px; height:30px; border:2px solid #fff; border-radius:50%; color:#fff; background:#372044a6; box-shadow:0 2px 8px #0008; pointer-events:none; }
 #ui .is-selected .mv-selection-dot { background:#79419d; }
@@ -231,12 +244,14 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-camera__box { display:grid; gap:10px; width:min(100%,560px); max-height:100%; overflow:auto; padding:14px; border:1px solid #ffffff2e; border-radius:20px; background:#1b1226; color:#f4ecff; box-shadow:0 18px 44px #000000a6; }
 #ui .mv-camera__stage { position:relative; overflow:hidden; aspect-ratio:4/3; border-radius:14px; background:#000; }
 #ui .mv-camera__video { display:block; width:100%; height:100%; object-fit:cover; }
-/* Il riquadro giallo ha la forma della carta (63:88): è la guida, non un
-   ritaglio trovato dall'app. La fascia verde interna copre la riga del nome ed
-   è l'unica parte che finisce all'OCR. */
-#ui .mv-camera__guide { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:min(86%,360px); aspect-ratio:63/88; border:2px dashed #ffd682cc; border-radius:12px; box-shadow:0 0 0 100vmax #00000066; }
-#ui .mv-camera__title { position:absolute; top:3%; left:4%; right:4%; height:13%; border:2px solid #b8ffd0; border-radius:6px; background:#b8ffd014; box-shadow:0 0 10px #b8ffd040; }
-#ui .mv-camera__guide-label { position:absolute; inset-inline:0; bottom:6px; text-align:center; white-space:nowrap; overflow:hidden; color:#ffd682; font-size:11px; text-shadow:0 1px 3px #000; }
+/* La forma della carta (63:88) resta solo come geometria della fascia: il
+   fotogramma fuori dalla riga del nome è oscurato dall'ombra della fascia,
+   così l'unica zona chiara è quella che finisce all'OCR. */
+#ui .mv-camera__guide { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:min(86%,360px); aspect-ratio:63/88; border:0; }
+#ui .mv-camera__title { position:absolute; top:3%; left:4%; right:4%; height:13%; border:2px solid #b8ffd0; border-radius:6px; background:#b8ffd00f; box-shadow:0 0 0 100vmax #05030a99,0 0 12px #b8ffd040; }
+/* Frecciolina sull'angolo in basso a sinistra della fascia: dice da dove parte
+   la riga letta, e resta sopra l'ombra perché figlia della fascia. */
+#ui .mv-camera__start { position:absolute; left:-7px; bottom:-36px; display:grid; place-items:center; width:28px; height:28px; border:1px solid #b8ffd0; border-radius:50%; color:#062b17; background:#b8ffd0; font-size:15px; font-weight:700; line-height:1; box-shadow:0 2px 10px #000000b3; }
 #ui .mv-camera__matches { display:grid; gap:6px; }
 #ui .mv-camera__match { display:grid; gap:2px; padding:9px 11px; border:1px solid #ffffff2e; border-radius:10px; background:#ffffff10; color:#f4ecff; font:inherit; text-align:left; cursor:pointer; }
 #ui .mv-camera__match strong { font-size:14px; }

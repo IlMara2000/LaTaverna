@@ -33,6 +33,8 @@ Le function AI non restituiscono più i messaggi grezzi del provider: i dettagli
 
 Tutti gli endpoint che parlano con il gateway (`/api/oracle/chat`, `/api/rpg/ai-chat`, `/api/rpg/session-event`, `/api/magic/scan`, `/api/magic/translate`) rifiutano con `403 cross_origin_forbidden` le richieste che arrivano con un header `Origin` diverso dall'host della function: un altro sito non può usare il browser dei visitatori come proxy verso il tuo Mac. Le chiamate senza `Origin` (test, job, `curl`, server-to-server) restano ammesse, perché l'autorizzazione vera è il token Supabase con la quota giornaliera.
 
+`/api/magic/combos` è una lettura pubblica e senza token: il browser non può chiamare Commander Spellbook (la risposta non ha header CORS), quindi la function fa da ponte verso il database delle combo e restituisce solo nomi, identificativo Oracle e risultati delle combo giocate dal comandante. Accetta una sola interrogazione di al massimo 140 caratteri in un alfabeto ristretto e risponde dalla cache per dieci minuti, così non diventa un proxy aperto né un modo per scaricare il database a rate.
+
 `/api/rpg/ai-health` è pubblico e di sola lettura, ma non stampa più né l'URL del gateway né la chiave: riporta solo `provider` e `model`. L'URL del tunnel resta noto a Vercel tramite `FREELLMAPI_BASE_URL`, che è una variabile server (Secret).
 
 Run `scripts/tests/sql/security-access.sql` through an administrative SQL connection after migration. It creates temporary fixture users and rooms inside a transaction and rolls everything back; it verifies owner isolation, successful invitation access, denial of wrong invitations and anonymous callers, and immutable ownership. The Node test suite also covers malformed API bodies and fail-closed multiplayer access.

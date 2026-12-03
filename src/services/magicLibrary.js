@@ -119,45 +119,6 @@ export async function saveMagicLibrary({ userId, cards, decks, wantlist = [] }) 
     return { collectionId: collection.id };
 }
 
-export async function loadMagicShoppingSummary(userId) {
-    if (!isSupabaseConfigured) return null;
-    // I totali bastano per l'avviso, le righe servono per dire *quali* carte mancano di prezzo.
-    const [totals, lines] = await Promise.all([
-        checked(supabase.from('magic_shopping_list_totals').select('*').eq('user_id', userId).maybeSingle()),
-        checked(supabase.from('magic_shopping_list').select('card_id,card_name,unit_price_eur,unit_price_usd').eq('user_id', userId))
-    ]);
-    return totals ? { ...totals, lines: lines || [] } : null;
-}
-
-// Chiede al server i prezzi aggiornati delle stampe indicate: il browser non può
-// scriverli, perché la tabella è scrivibile solo con la service role key.
-export async function refreshMagicPrices(cardIds = []) {
-    const ids = [...new Set((cardIds || []).filter(Boolean).map(String))];
-    if (!ids.length) return { updated: 0, requested: 0, notFound: 0 };
-    const { data: { session } } = await supabase.auth.getSession();
-    const response = await fetch('/api/magic/prices', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
-        },
-        body: JSON.stringify({ card_ids: ids })
-    });
-    const payload = await response.json().catch(() => null);
-    if (!response.ok) {
-        const message = payload?.error || `Aggiornamento prezzi non disponibile (${response.status}).`;
-        const error = new Error(message);
-        error.status = response.status;
-        error.code = payload?.code || '';
-        // Il server indica i secondi solo quando blocca per la pausa tra due
-        // aggiornamenti: in quel caso l'interfaccia può mostrare il conto alla
-        // rovescia. Per il tetto orario il messaggio resta senza secondi.
-        error.retryAfterSeconds = Number(message.match(/attendi (\d+) second/i)?.[1]) || 0;
-        throw error;
-    }
-    return payload;
-}
-
 export async function setMagicCollectionPublic(userId, collectionId, isPublic) {
     const data = await checked(supabase.from('magic_collections').update({ is_public: isPublic === true, updated_at: new Date().toISOString() })
         .eq('id', collectionId).eq('user_id', userId).select('id,is_public').single());

@@ -5,10 +5,8 @@ import {oracleHeaders} from '../services/oracleClient.js';
 import { rememberDestination, navigateTo } from '../services/appNavigation.js';
 import { updateSidebarContext } from '../components/layout/Sidebar.js';
 import { creaWorkerOcr, scanMagicCardPhotos, scanMagicDocument } from '../services/magicDocumentScan.js';
-import { getMagicAccount, loadMagicLibrary, loadMagicShoppingSummary, loadPublicMagicShare, refreshMagicPrices, saveMagicLibrary } from '../services/magicLibrary.js';
-import { getPreference, setPreference } from '../services/userPreferences.js';
-import { unpricedCards } from '../services/magicShoppingList.js';
-import { PRICE_AGE_MAX, PRICE_AGE_MIN, normalizePriceAge, resolvePriceAge } from '../services/priceAge.js';
+import { getMagicAccount, loadMagicLibrary, loadPublicMagicShare, saveMagicLibrary } from '../services/magicLibrary.js';
+import { cardKey, fetchCommanderSuggestions, fetchDeckBuild, fetchNamedCard } from './magicBuild.js';
 import { MAGIC_DEMO_DECKS } from '../data/magicDemoDecks.js';
 import './magic-viewer.css';
 
@@ -34,25 +32,6 @@ const parseDemoDecklist = source => String(source || '')
         return match ? { quantity: Math.min(99, Math.max(1, Number(match[1]) || 1)), name: match[2].trim() } : null;
     })
     .filter(Boolean);
-// Soglia dell'avviso "prezzi vecchi": la scelta dell'utente (campo in lista acquisti,
-// preferenza magic_price_max_age_days) vince sempre; senza scelta vale
-// VITE_PRICE_MAX_AGE_DAYS impostata al build. Il modulo è src/services/priceAge.js.
-const PRICE_AGE_KEY = 'magic_price_max_age_days';
-const PRICE_AGE_LOCAL_KEY = 'taverna_magic_price_age_v1';
-const readPriceAge = () => resolvePriceAge({
-    envValue: import.meta.env.VITE_PRICE_MAX_AGE_DAYS,
-    storedValue: localStorage.getItem(PRICE_AGE_LOCAL_KEY)
-});
-// Valuta dei totali: prima l'euro vinceva sempre, anche per chi compra in dollari.
-// Ora è una preferenza dell'utente, salvata come la soglia dei prezzi vecchi.
-const PRICE_CURRENCY_KEY = 'magic_price_currency';
-const PRICE_CURRENCY_LOCAL_KEY = 'taverna_magic_price_currency_v1';
-const PRICE_CURRENCY_OPTIONS = ['eur', 'usd'];
-const PRICE_CURRENCY_LABEL = { eur: 'Euro (€)', usd: 'Dollaro ($)' };
-const readPriceCurrency = () => {
-    const stored = String(localStorage.getItem(PRICE_CURRENCY_LOCAL_KEY) || '').toLowerCase();
-    return PRICE_CURRENCY_OPTIONS.includes(stored) ? stored : 'eur';
-};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
 const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
@@ -123,45 +102,66 @@ export function showMagicDashboard(container, options = {}) {
     let cards = read(COLLECTION_KEY), decks = read(DECKS_KEY).map(deck => ({ ...deck, commanders: deck.commanders || [] })), wantlist = read(WANTLIST_KEY);
     let tab = options.tab === 'wantlist' ? 'wantlist' : ['collezione','mazzi'].includes(options.tab) ? options.tab : 'collezione';
     let activeDeckId = decks[0]?.id || '';
-    let exportLanguage = 'it', exportFormat = 'txt';
-    let filter = '', notice = '', pending = [], busy = false, cloudUserId = null, disposed = false, modalCard = null;
+    let exportFormat = 'txt';
+    let filter = '', cardFilter = '', notice = '', pending = [], busy = false, cloudUserId = null, disposed = false, modalCard = null;
     let hideDeckCards = localStorage.getItem(HIDE_DECK_KEY) === '1';
-    let priceSummary = null;
-    let priceMaxAgeDays = readPriceAge();
-    let priceCurrency = readPriceCurrency();
-    let priceBusy = false;
-    let priceCooldownUntil = 0, priceTicker = null, priceAgeSaveTimer = null;
+    // Consigli di build del mazzo selezionato: il piano è legato al mazzo e ai
+    // suoi comandanti, quindi si azzera quando cambiano (buildPlanKey).
+    let buildBusy = false, buildPlan = null, buildPlanKey = '';
+    let buildSuggestions = [], buildError = '';
     // Chiusura della fotocamera (ferma lo stream e il worker OCR): serve al
     // rientro dalla schermata, che non deve lasciare la fotocamera accesa.
     let cameraStop = null;
     let cloudQueue = Promise.resolve(), searchResults = [], commanderSearchResults = [], deckFilter = '';
-    const priceCooldownLeft = () => Math.max(0, Math.ceil((priceCooldownUntil - Date.now()) / 1000));
-    const priceButtonLabel = () => {
-        if (priceBusy) return 'Aggiorno…';
-        const left = priceCooldownLeft();
-        return left > 0 ? `Attendi ${left}s` : 'Aggiorna prezzi';
-    };
-    const stopPriceTicker = () => { if (priceTicker) { clearInterval(priceTicker); priceTicker = null; } };
-    const paintPriceButton = () => {
-        const button = container.querySelector('#mv-price-refresh');
-        if (!button) return;
-        button.textContent = priceButtonLabel();
-        button.disabled = priceBusy || priceCooldownLeft() > 0;
-    };
-    // Il conto alla rovescia tocca solo l'etichetta del pulsante: un render
-    // completo ogni secondo ricostruirebbe la pagina senza motivo.
-    const startPriceTicker = () => {
-        stopPriceTicker();
-        if (priceCooldownLeft() <= 0) return;
-        priceTicker = setInterval(() => {
-            if (disposed) { stopPriceTicker(); return; }
-            if (priceCooldownLeft() <= 0) { stopPriceTicker(); paintPriceButton(); return; }
-            paintPriceButton();
-        }, 1000);
-    };
     let selecting = false, selected = new Set(), pressTimer = null, suppressClickUntil = 0, undoRemoval = null, sheetExpanded = false, focusClose = false;
     const clearPress = () => { clearTimeout(pressTimer); pressTimer = null; };
-    const toggleSelection = cardId => { selected.has(cardId) ? selected.delete(cardId) : selected.add(cardId); render(); };
+    // Il simbolo ◇ si aggiorna dentro la griglia già disegnata: un render
+    // rimontava tutte le immagini e la collezione lampeggiava a ogni tocco.
+    const paintWantButton = (cardId, wanted) => {
+        container.querySelectorAll(`[data-want="${CSS.escape(String(cardId))}"]`).forEach(button => {
+            button.classList.toggle('is-wanted', wanted);
+            button.textContent = wanted ? '◆' : '◇';
+            button.setAttribute('aria-label', `${wanted ? 'Rimuovi dalla' : 'Aggiungi alla'} wantlist`);
+        });
+    };
+    // Stessa cosa per la selezione: si tocca solo la tessera scelta e i contatori.
+    const paintSelection = () => {
+        container.querySelectorAll('.mv-grid .mv-card').forEach(node => {
+            const on = selected.has(String(node.dataset.cardId));
+            node.classList.toggle('is-selected', on);
+            const dot = node.querySelector('.mv-selection-dot');
+            if (dot) dot.textContent = on ? '✓' : '';
+        });
+        const tools = container.querySelector('.mv-selection-tools');
+        if (!tools) return;
+        const remove = tools.querySelector('#mv-delete-cards');
+        if (remove) { remove.textContent = `Cancella${selected.size ? ` (${selected.size})` : ''}`; remove.disabled = !selected.size; }
+        const bulk = tools.querySelector('#mv-add-want');
+        if (bulk) { bulk.textContent = `Aggiungi alla wantlist (${selected.size})`; bulk.hidden = !selected.size; }
+        const note = tools.querySelector('small');
+        if (note) note.textContent = `${selected.size} selezionate · Elimina tutte le copie anche dai mazzi`;
+    };
+    const toggleSelection = cardId => { selected.has(cardId) ? selected.delete(cardId) : selected.add(cardId); paintSelection(); };
+    // Filtro per colore, numero di colori e tipologia accanto alla ricerca per
+    // nome: qui i colori sono l'identità di colore, così un comandante resta del
+    // suo colore anche se la carta è incolore.
+    const cardFilterColors = card => new Set(card.colorIdentity?.length ? card.colorIdentity : (card.colors || []));
+    const matchesCardFilter = card => {
+        if (!cardFilter) return true;
+        const [kind, value] = cardFilter.split(':');
+        if (kind === 'color') return cardFilterColors(card).has(value);
+        if (kind === 'count') return cardFilterColors(card).size === Number(value);
+        if (kind === 'type') return normalize(card.typeLine).includes(normalize(value));
+        return true;
+    };
+    const cardFilterOptions = () => {
+        const groups = [
+            ['Colore', [['color:W','Solo bianche'],['color:U','Solo blu'],['color:B','Solo nere'],['color:R','Solo rosse'],['color:G','Solo verdi']]],
+            ['Numero di colori', [['count:0','Incolori'],['count:1','Monocolore'],['count:2','Bicolore'],['count:3','Tricolore'],['count:4','Quadricolore'],['count:5','Pentacolore']]],
+            ['Tipologia', [['type:Creature','Creature'],['type:Instant','Istantanei'],['type:Sorcery','Stregonerie'],['type:Artifact','Artefatti'],['type:Enchantment','Incantesimi'],['type:Planeswalker','Planeswalker'],['type:Battle','Battaglie'],['type:Land','Terre'],['type:Legendary','Leggendarie']]]
+        ];
+        return `<option value="">Tutti i colori e le tipologie</option>${groups.map(([label, items]) => `<optgroup label="${esc(label)}">${items.map(([value, title]) => `<option value="${value}"${cardFilter === value ? ' selected' : ''}>${esc(title)}</option>`).join('')}</optgroup>`).join('')}`;
+    };
     const browseList = () => {
         const matches = card => normalize(`${card.name} ${card.printedName}`).includes(normalize(filter));
         if (tab === 'wantlist') return wantlist.filter(matches);
@@ -170,7 +170,9 @@ export function showMagicDashboard(container, options = {}) {
             const cardMap = byId();
             return (deck?.cards || []).map(entry => ({ ...cardMap.get(String(entry.cardId)), quantity: entry.quantity })).filter(card => card.id && matches(card));
         }
-        return cards.filter(matches);
+        // Le frecce sfogliano cị che si vede: anche il filtro di colore e
+        // tipologia vale, non solo il nome.
+        return cards.filter(matches).filter(matchesCardFilter);
     };
     const browseCard = direction => {
         const list = browseList();
@@ -327,116 +329,104 @@ export function showMagicDashboard(container, options = {}) {
             return null;
         }
     };
-    const priceNotice = () => {
-        if (!priceSummary) return '';
-        // Vale la valuta scelta dall'utente. Se lì non c'è nessun prezzo ma nell'altra sì,
-        // si mostra l'altra dicendolo: un totale a zero farebbe credere che i prezzi
-        // manchino, quando invece esistono in un'altra valuta.
-        const priced = { eur: Number(priceSummary.priced_lines_eur || 0), usd: Number(priceSummary.priced_lines_usd || 0) };
-        const otherCurrency = priceCurrency === 'eur' ? 'usd' : 'eur';
-        const switchedCurrency = priced[priceCurrency] === 0 && priced[otherCurrency] > 0;
-        const currency = switchedCurrency ? otherCurrency : priceCurrency;
-        const status = priceSummary[`status_${currency}`];
-        if (!status || status === 'vuota') return '';
-        const total = Number(priceSummary[`total_${currency}`] || 0);
-        const unpriced = Number(priceSummary[`unpriced_copies_${currency}`] || 0);
-        const updated = priceSummary.prices_updated_at ? new Date(priceSummary.prices_updated_at) : null;
-        const days = updated ? Math.floor((Date.now() - updated.getTime()) / 86400000) : null;
-        const stale = priceMaxAgeDays > 0 && days !== null && days > priceMaxAgeDays;
-        const money = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency === 'eur' ? 'EUR' : 'USD' });
-        const when = updated ? updated.toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
-        // L'elenco è completo, così si vede sempre quali carte mancano di prezzo.
-        // I nomi aprono la carta, quindi il testo è già scappato qui e il banner non
-        // passa da un secondo esc che stamperebbe i pulsanti come testo.
-        const unpricedList = unpricedCards(priceSummary.lines, currency);
-        const unpricedLabel = unpricedList
-            .map(card => `<button type="button" class="mv-price-card" data-open-unpriced="${esc(card.cardId)}">${esc(card.name)}</button>`)
-            .join(', ');
-        const parts = [];
-        if (switchedCurrency) parts.push(`Nessun prezzo in ${priceCurrency === 'eur' ? 'euro' : 'dollari'}: mostro il totale in ${currency === 'eur' ? 'euro' : 'dollari'}.`);
-        if (status === 'senza_prezzi') parts.push(`Nessun prezzo disponibile per queste carte: il totale non è calcolabile.${unpricedLabel ? ` Senza prezzo: ${unpricedLabel}.` : ''}`);
-        else if (status === 'parziale') parts.push(`Totale parziale: ${esc(money.format(total))}, ${unpriced} ${unpriced === 1 ? 'copia' : 'copie'} senza prezzo non conteggiate.${unpricedLabel ? ` Mancano: ${unpricedLabel}.` : ''}`);
-        else parts.push(`Totale ${esc(money.format(total))}.`);
-        if (stale) parts.push(`Prezzi aggiornati al ${esc(when)}, ${days} giorni fa: ricontrollali prima di comprare.`);
-        else if (updated) parts.push(`Prezzi aggiornati al ${esc(when)}.`);
-        const warning = status !== 'completa' || stale;
-        return `<p class="mv-price ${warning ? 'is-warning' : ''}" role="status">${parts.join(' ')}</p>`;
+    // ── consigli di build ────────────────────────────────────────────────
+    // Il piano vale per il mazzo e i suoi comandanti: cambiando uno dei due il
+    // piano vecchio sparisce (buildPlanKey) invece di restare appeso.
+    const buildKey = () => `${activeDeckId}|${(decks.find(deck => deck.id === activeDeckId)?.commanders || []).join(',')}`;
+    const buildCommanderCards = () => {
+        const deck = decks.find(item => item.id === activeDeckId), map = byId();
+        return (deck?.commanders || []).map(cardId => map.get(String(cardId))).filter(Boolean);
     };
-    const loadPriceAgePreference = async () => {
-        try {
-            const stored = normalizePriceAge(await getPreference(PRICE_AGE_KEY, priceMaxAgeDays));
-            if (stored !== null) {
-                localStorage.setItem(PRICE_AGE_LOCAL_KEY, String(stored));
-                return stored;
-            }
-        } catch {
-            // Offline: vale la scelta salvata sul dispositivo.
+    // Un comandante entra dalla ricerca e dai consigli: stessa validazione,
+    // stesso avviso sulle carte fuori dall'identità di colore.
+    const addCommander = found => {
+        let own = cards.find(card => String(card.id) === String(found.id));
+        if (!own) { own = summary(found); cards.push(own); }
+        const deck = decks.find(item => item.id === activeDeckId);
+        if (!deck) return;
+        if (deck.commanders.some(cardId => String(cardId) === String(own.id))) { setNotice('Comandante già selezionato.'); return; }
+        if (deck.commanders.length >= 2) { setNotice('Massimo due comandanti.'); return; }
+        if (deck.commanders.length === 1) {
+            const firstCard = cards.find(card => String(card.id) === String(deck.commanders[0]));
+            if (firstCard && !canPairCommanders(firstCard, own)) { setNotice('I due comandanti non possono essere usati insieme.'); return; }
         }
-        return priceMaxAgeDays;
+        deck.commanders.push(own.id);
+        buildPlan = null; buildPlanKey = ''; buildSuggestions = []; buildError = '';
+        const commanderColors = new Set(deck.commanders.flatMap(cardId => cards.find(card => String(card.id) === String(cardId))?.colorIdentity || []));
+        const violations = deck.cards.map(entry => cards.find(card => String(card.id) === String(entry.cardId))).filter(Boolean)
+            .filter(card => (card.colorIdentity || []).some(color => !commanderColors.has(color))).map(card => card.name);
+        persist(); render();
+        setNotice(violations.length ? `${own.name} aggiunto. Attenzione: ${violations.join(', ')} fuori dall'identità di colore.` : `${own.name} aggiunto come comandante.`);
     };
-    // Un campo numerico cambia a ogni cifra: si salva sul profilo quando la
-    // digitazione si ferma, mentre sul dispositivo il valore è già aggiornato.
-    const savePriceAgePreference = value => {
-        clearTimeout(priceAgeSaveTimer);
-        priceAgeSaveTimer = setTimeout(() => {
-            void (async () => {
-                try {
-                    const result = await setPreference(PRICE_AGE_KEY, value);
-                    if (!disposed && result?.error) setNotice(`Soglia salvata sul dispositivo. Sincronizzazione: ${result.error.message}`);
-                } catch {
-                    // Offline: resta la scelta locale.
-                }
-            })();
-        }, 600);
-    };
-    const loadPriceCurrencyPreference = async () => {
+    const runBuild = async () => {
+        if (buildBusy) return;
+        const deck = decks.find(item => item.id === activeDeckId);
+        if (!deck) { setNotice('Crea un mazzo prima di chiedere i consigli di build.'); return; }
+        buildBusy = true; buildError = ''; render();
         try {
-            const stored = String(await getPreference(PRICE_CURRENCY_KEY, priceCurrency) || '').toLowerCase();
-            if (PRICE_CURRENCY_OPTIONS.includes(stored)) {
-                localStorage.setItem(PRICE_CURRENCY_LOCAL_KEY, stored);
-                return stored;
-            }
-        } catch {
-            // Offline: vale la scelta salvata sul dispositivo.
-        }
-        return priceCurrency;
-    };
-    const refreshPrices = async () => {
-        if (priceBusy || priceCooldownLeft() > 0) return;
-        if (!cloudUserId) { setNotice('Accedi per aggiornare i prezzi delle carte.'); return; }
-        if (!wantlist.length) { setNotice('Aggiungi almeno una carta alla wantlist per aggiornare i prezzi.'); return; }
-        priceBusy = true; render(); setNotice('Scarico i prezzi delle carte in lista…');
-        try {
-            const result = await refreshMagicPrices(wantlist.map(card => card.id));
-            await refreshPriceSummary();
-            const parts = [`Prezzi aggiornati per ${result.updated} ${result.updated === 1 ? 'stampa' : 'stampe'}`];
-            if (result.notFound) parts.push(`${result.notFound} non trovate nel catalogo`);
-            setNotice(`${parts.join(' · ')}.`);
-        } catch (error) {
-            await refreshPriceSummary();
-            if (error.status === 429 && error.retryAfterSeconds > 0) {
-                priceCooldownUntil = Date.now() + error.retryAfterSeconds * 1000;
-                setNotice(error.message);
+            const commanders = buildCommanderCards();
+            if (!commanders.length) {
+                buildSuggestions = await fetchCommanderSuggestions(cards);
+                if (!buildSuggestions.length) buildError = 'Nessun comandante consigliato: aggiungi carte alla collezione o imposta un comandante.';
             } else {
-                setNotice(`Prezzi non aggiornati: ${error.message}`);
+                const plan = await fetchDeckBuild(commanders, cards);
+                buildPlan = plan; buildPlanKey = buildKey();
+                if (plan.partial) buildError = 'Una parte del catalogo non ha risposto: il piano è incompleto.';
             }
+        } catch (error) {
+            buildError = `Consigli non disponibili: ${error.message}`;
         } finally {
-            priceBusy = false;
+            buildBusy = false;
             if (!disposed) render();
-            startPriceTicker();
         }
     };
-    const refreshPriceSummary = async () => {
-        if (!cloudUserId || disposed) return;
-        try {
-            const summary = await loadMagicShoppingSummary(cloudUserId);
-            if (disposed) return;
-            priceSummary = summary;
-            render();
-        } catch {
-            // L'avviso è un extra: senza risposta del server la lista resta utilizzabile.
+    const findBuildCard = key => {
+        for (const section of buildPlan?.sections || []) {
+            const card = section.cards.find(item => cardKey(item) === String(key));
+            if (card) return card;
         }
+        return null;
     };
+    // La carta del consiglio entra nel mazzo e, se mancava, anche in collezione:
+    // così il mazzo resta completo anche senza comprarla davvero.
+    const addBuildCard = async key => {
+        const deck = decks.find(item => item.id === activeDeckId), entry = findBuildCard(key);
+        if (!deck || !entry) return;
+        let own = entry.id ? cards.find(card => String(card.id) === String(entry.id)) : cards.find(card => normalize(card.name) === normalize(entry.name));
+        if (!own) {
+            const found = entry.id ? entry : await fetchNamedCard(entry.name);
+            if (!found) { setNotice('Carta non trovata nel catalogo: riprova.'); return; }
+            own = summary(found); cards.push(own);
+        }
+        const quantity = Math.max(1, Number(entry.quantity) || 1);
+        const existing = deck.cards.find(item => String(item.cardId) === String(own.id));
+        if (existing) existing.quantity = Math.min(99, (Number(existing.quantity) || 1) + quantity);
+        else deck.cards.push({ cardId: own.id, quantity });
+        entry.owned = true; entry.ownCount = quantity;
+        persist(); render();
+        setNotice(`${quantity > 1 ? `${quantity} × ` : ''}${own.name} nel mazzo.`);
+    };
+    const buildPanel = () => {
+        const deck = decks.find(item => item.id === activeDeckId);
+        if (!deck) return '';
+        const commanders = buildCommanderCards();
+        const suggestions = buildSuggestions.map(card => `<button type="button" class="mv-build-row" data-build-commander="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>${esc(card.typeLine || '')}</small></button>`).join('');
+        const planHtml = buildPlan ? `<div class="mv-build-summary"><strong>${buildPlan.ownedCount} in collezione</strong><span>${buildPlan.missingCount} da comprare</span>${buildPlan.comboCount ? `<span>${buildPlan.comboCount} ${buildPlan.comboCount === 1 ? 'combo reale' : 'combo reali'}</span>` : ''}${buildPlan.partial ? '<span>catalogo incompleto</span>' : ''}</div>${buildPlan.sections.map(section => {
+            const have = section.cards.reduce((sum, card) => sum + Math.min(card.quantity, card.ownCount), 0);
+            const all = section.cards.reduce((sum, card) => sum + card.quantity, 0);
+            const rows = section.cards.map(card => `<div class="mv-build-row"><span>${esc(card.quantity > 1 ? `${card.quantity} ${card.name}` : card.name)}</span><small class="${card.owned ? 'is-owned' : 'is-missing'}">${card.owned ? '✓ in collezione' : card.ownCount ? `in collezione ${card.ownCount}, mancano ${card.quantity - card.ownCount}` : 'da comprare'}</small><button type="button" data-build-add="${esc(cardKey(card))}">+ nel mazzo</button></div>`).join('');
+            return `<section class="mv-build-group"><h4>${esc(section.label)} <span>${have}/${all} in collezione${section.target ? ` · ${section.target} consigliate` : ''}</span></h4>${rows || '<p class="mv-empty">Nessuna carta consigliata per questa categoria.</p>'}</section>`;
+        }).join('')}` : '';
+        const label = buildBusy ? 'Cerco i consigli…' : commanders.length ? 'Suggerisci la build' : 'Comandanti consigliati';
+        return `<section class="mv-build">
+            <div class="mv-panel-heading"><div><h3>Costruisci il mazzo</h3><p>Consigli per la struttura: quali carte hai già in collezione e quali comprare.</p></div></div>
+            <div class="mv-build-tools"><button type="button" class="mv-button" id="mv-build-run" ${buildBusy ? 'disabled' : ''}>${esc(label)}</button><small>${commanders.length ? 'Il comandante dà colori, rampa, pesca, rimozione e le combo reali da Commander Spellbook.' : 'Scegli un comandante consigliato, poi costruisci il mazzo.'}</small></div>
+            ${buildError ? `<p class="mv-build-note" role="status">${esc(buildError)}</p>` : ''}
+            ${suggestions ? `<div class="mv-build-suggest">${suggestions}</div>` : ''}
+            ${planHtml}
+          </section>`;
+    };
+
     const cardTile = (card, area) => `<article class="mv-card ${area === 'collection' && selected.has(String(card.id)) ? 'is-selected' : ''}" data-card-id="${esc(card.id)}">
         <button class="mv-card-open" type="button" ${area === 'collection' && selecting ? `aria-pressed="${selected.has(String(card.id))}"` : ''} data-open-card="${esc(card.id)}" aria-label="${area === 'collection' && selecting ? 'Seleziona' : 'Apri'} ${esc(card.name)}">
           <span class="mv-art">${card.image ? `<img src="${esc(card.image)}" alt="${esc(card.name)}" loading="lazy">` : '<span class="mv-no-art">Carta</span>'}</span>
@@ -447,14 +437,21 @@ export function showMagicDashboard(container, options = {}) {
         ${area === 'wantlist' ? `<button type="button" class="mv-remove" data-remove-want="${esc(card.id)}">Rimuovi</button>` : ''}
       </article>`;
 
+    // Il pannello carta si costruisce a parte e si inserisce nella pagina già
+    // disegnata: aprirlo o chiuderlo non rimonta più la griglia.
+    const cardModalHtml = () => `<div class="mv-modal-backdrop" role="presentation"><section class="mv-modal" role="dialog" aria-modal="true" aria-labelledby="mv-modal-title"><button type="button" class="mv-modal-close" aria-label="Chiudi">×</button>${modalCard.image?`<img class="mv-modal-art" src="${esc(modalCard.image)}" alt="${esc(modalCard.name)}">`:''}<div class="mv-modal-copy"><div class="mv-sheet-grab" role="separator" aria-orientation="horizontal" aria-label="Trascina per mostrare tutti i dettagli della carta" tabindex="0"><span></span></div><div class="mv-sheet-body"><div class="mv-browse"><button type="button" data-browse="-1" aria-label="Carta precedente">←</button><span>Scorri per sfogliare</span><button type="button" data-browse="1" aria-label="Carta successiva">→</button></div><span class="mv-eyebrow">${renderCardSymbols(modalCard.manaCost)} · ${esc(modalCard.typeLine)}</span><h2 id="mv-modal-title">${esc(modalCard.printedName||modalCard.name)}</h2><p class="mv-modal-effect" id="mv-modal-effect">${renderCardSymbols(modalCard.localizedText || modalCard.printedText || modalCard.oracleText || 'Nessun testo disponibile.')}</p><small id="mv-modal-language">${modalCard.localizedText ? (modalCard.translated ? 'Traduzione italiana automatica' : 'Stampa italiana ufficiale') : 'Testo Oracle originale'}</small></div></div></section></div>`;
+
     const render = () => {
         if (disposed) return;
+        // Piano vecchio di un altro mazzo o di altri comandanti: sparisce qui,
+        // così nessun consiglio resta appeso al mazzo sbagliato.
+        if (buildPlan && buildPlanKey !== buildKey()) { buildPlan = null; buildPlanKey = ''; }
         const used = deckUsage();
         const nameMatch = card => normalize(`${card.name} ${card.printedName}`).includes(normalize(filter));
         // Con il filtro attivo restano solo le copie che nessun mazzo usa;
         // la tessera mostra quelle libere, non il totale posseduto.
         const visible = cards
-            .filter(card => nameMatch(card) && (!hideDeckCards || residualCopies(card, used) > 0))
+            .filter(card => nameMatch(card) && matchesCardFilter(card) && (!hideDeckCards || residualCopies(card, used) > 0))
             .map(card => (hideDeckCards ? { ...card, quantity: residualCopies(card, used) } : card));
         const hiddenByDecks = cards.filter(card => residualCopies(card, used) <= 0).length;
         const wanted = wantlist.filter(card => normalize(`${card.name} ${card.printedName}`).includes(normalize(filter)));
@@ -491,22 +488,26 @@ export function showMagicDashboard(container, options = {}) {
           ${tab === 'collezione' ? `<section class="mv-panel">
             <div class="mv-panel-heading"><div><h2>Collezione</h2><p>Apri una carta per leggere l’effetto. Il simbolo ◇ la aggiunge alla wantlist.</p></div><strong>${cards.reduce((sum,card)=>sum+(Number(card.quantity)||1),0)} carte</strong></div>
             <div class="mv-import"><div><h3>Aggiungi carte</h3><p>Carica una lista PDF, TXT o DOCX, fotografa una carta o prendi fino a ${MAX_FOTO} foto dalla galleria: si legge solo il nome.</p></div><div class="mv-import-actions"><label class="mv-file">Scegli file<input id="mv-file" type="file" accept=".pdf,.txt,.docx,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><span class="mv-import-photos"><button type="button" class="mv-file" id="mv-camera" aria-label="Fotografa una carta e leggine il nome"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h2.6l1.5-2.3h7.8L17.4 8H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.4" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Fotocamera</button><label class="mv-file" id="mv-gallery"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v13h-17z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m5.5 16 4.2-4.6 3 3.2 2.4-2.5 4.4 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9.3" r="1.4" fill="currentColor"/></svg>Galleria<input id="mv-photos" type="file" accept="image/*" multiple></label></span></div></div>
-            <label class="mv-search"><span>⌕</span><input id="mv-filter" type="search" placeholder="Filtra le carte per nome…" value="${esc(filter)}"></label>
+            <div class="mv-filter-row">
+              <label class="mv-search"><span>⌕</span><input id="mv-filter" type="search" placeholder="Filtra le carte per nome…" value="${esc(filter)}"></label>
+              <label class="mv-card-filter"><span>Filtro</span><select id="mv-card-filter">${cardFilterOptions()}</select></label>
+            </div>
             <label class="mv-hide-deck"><input id="mv-hide-deck-cards" type="checkbox" ${hideDeckCards ? 'checked' : ''}> <span>Nascondi le carte già in un mazzo</span><small>${hiddenByDecks ? `${hiddenByDecks} ${hiddenByDecks === 1 ? 'carta' : 'carte'} senza copie libere` : 'tutte le copie sono libere'}</small></label>
             ${pending.length ? `<div class="mv-review"><h3>Controlla le carte trovate</h3><p>Verifica i nomi prima di salvarli; gli elementi in rosso non sono stati associati a una carta.</p>${pending.map((item,index)=>`<div class="mv-review-row"><label>${esc(item.name)} <small>×${item.quantity}</small><select data-resolve="${index}"><option value="">${item.card ? `Trovata: ${esc(item.card.name)}` : 'Scegli il risultato esatto'}</option>${(item.matches||[]).map(card=>`<option value="${esc(card.id)}">${esc(card.name)} · ${esc(card.set_name||card.set||'')}</option>`).join('')}</select></label><button type="button" class="mv-review-ignore" data-ignore="${index}">Ignora</button></div>`).join('')}<div class="mv-actions"><button type="button" class="mv-button" id="mv-confirm-import" ${pending.some(item=>!item.card)?'disabled':''}>Aggiungi carte selezionate</button><button type="button" class="mv-button mv-soft" id="mv-cancel-import">Annulla</button></div></div>` : ''}
             <div class="mv-selection-tools" aria-label="Gestisci collezione">
               <button type="button" class="mv-button" id="mv-delete-cards" ${selected.size ? '' : 'disabled'}>Cancella${selected.size ? ` (${selected.size})` : ''}</button>
               <button type="button" class="mv-button mv-soft" id="mv-select-mode">${selecting ? 'Fine selezione' : 'Seleziona carte'}</button>
               ${selecting ? '<button type="button" class="mv-button" id="mv-select-all">Seleziona tutti</button>' : ''}
+              ${selecting ? `<button type="button" class="mv-button mv-soft" id="mv-add-want" ${selected.size ? '' : 'hidden'}>Aggiungi alla wantlist (${selected.size})</button>` : ''}
               ${undoRemoval ? '<button type="button" class="mv-button" id="mv-undo-delete">Annulla eliminazione</button>' : ''}
               <small aria-live="polite">${selecting ? `${selected.size} selezionate · Elimina tutte le copie anche dai mazzi` : 'Tieni premuta una carta per selezionarla.'}</small>
             </div>
             <div class="mv-grid">${visible.map(card=>cardTile(card,'collection')).join('') || `<p class="mv-empty">${cards.length ? (hideDeckCards ? (filter ? 'Nessuna copia libera corrisponde alla ricerca: le copie di queste carte sono tutte nei mazzi.' : 'Tutte le copie sono impegnate nei mazzi. Libera una carta da un mazzo o disattiva il filtro per rivedere la collezione.') : 'Nessuna carta corrisponde alla ricerca.') : 'La collezione è vuota. Importa un PDF, TXT o DOCX per iniziare.'}</p>`}</div>
           </section>` : tab === 'mazzi' ? `<section class="mv-panel">
             <div class="mv-panel-heading"><div><h2>I tuoi mazzi</h2><p>Crea un mazzo dalle carte della collezione e gestiscine le copie.</p></div><div class="mv-panel-actions mv-deck-actions"><button type="button" class="mv-button" id="mv-new-deck">Nuovo mazzo</button><label class="mv-deck-filter"><span aria-hidden="true">⌕</span><input id="mv-deck-filter" type="search" value="${esc(deckFilter)}" placeholder="Cerca nel mazzo…" aria-label="Cerca una carta nel mazzo selezionato" autocomplete="off"></label></div></div>
-            ${decks.length ? `<div class="mv-deck-layout"><aside class="mv-deck-list">${decks.map(deck=>`<button type="button" data-select-deck="${esc(deck.id)}" aria-current="${deck.id===activeDeck?.id}"><strong>${esc(deck.name)}</strong><small>${deck.cards.reduce((sum,item)=>sum+(Number(item.quantity)||1),0)} carte</small></button>`).join('')}</aside><div class="mv-deck-content"><div class="mv-deck-tools"><h3>${esc(activeDeck?.name||'')}</h3>${playControl}<button class="mv-text-button" id="mv-print-deck" type="button">Stampa proxy</button><button class="mv-text-button" id="mv-rename-deck" type="button">Rinomina</button><button class="mv-text-button" id="mv-delete-deck" type="button">Elimina</button></div>${commanderAlert}${commanderSection}<label class="mv-search"><span>⌕</span><input id="mv-deck-search" type="search" placeholder="Aggiungi una carta…"></label><div id="mv-search-results" class="mv-search-results">${searchResults.map(card=>`<button type="button" data-add-deck-card="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>+ Aggiungi</small></button>`).join('')}</div><p class="mv-empty" id="mv-deck-filter-empty" ${deckFilterQuery && deckCards.length && !deckCards.some(deckMatchesFilter) ? '' : 'hidden'}>Nessuna carta di questo mazzo corrisponde alla ricerca.</p><div class="mv-deck-groups" id="mv-deck-groups">${[['Creature','Creature'],['Instant','Istantanei'],['Sorcery','Stregonerie'],['Artifact','Artefatti'],['Enchantment','Incantesimi'],['Planeswalker','Planeswalker'],['Battle','Battaglie'],['Land','Terre'],['Other','Altre carte']].map(([type,title])=>{const group=deckCards.filter(deckMatchesFilter).filter(c=>{const primary=['Land','Creature','Planeswalker','Battle','Artifact','Enchantment','Instant','Sorcery'].find(t=>c.typeLine?.includes(t))||'Other';return primary===type;});return group.length?`<section class="mv-deck-group"><h4>${title} <span>${group.reduce((sum,c)=>sum+c.quantity,0)}</span></h4><div class="mv-grid">${group.map(card=>`<div class="mv-deck-card" data-card-name="${esc(card.name)}">${cardTile(card,'deck')}<div class="mv-quantity-tools"><button data-deck-quantity="${esc(card.id)}" data-delta="-1" aria-label="Riduci copie di ${esc(card.name)}">−</button><span>${card.quantity}</span><button data-deck-quantity="${esc(card.id)}" data-delta="1" aria-label="Aumenta copie di ${esc(card.name)}">+</button></div></div>`).join('')}</div></section>`:'';}).join('')||(deckCards.length ? '' : '<p class="mv-empty">Questo mazzo è vuoto. Cerca una carta qui sopra.</p>')}</div></div></div>` : '<p class="mv-empty">Non hai ancora creato mazzi.</p>'}
-          </section>` : `<section class="mv-panel"><div class="mv-panel-heading"><div><h2>Wantlist</h2><p>Le carte che vuoi trovare, pronte da esportare in italiano o inglese.</p></div><strong>${wantlist.length} carte</strong></div>${priceNotice()}<div class="mv-price-tools"><label class="mv-price-age">Avviso prezzi vecchi<input id="mv-price-age" type="number" inputmode="numeric" min="${PRICE_AGE_MIN}" max="${PRICE_AGE_MAX}" step="1" value="${priceMaxAgeDays}" aria-describedby="mv-price-age-hint">giorni <small id="mv-price-age-hint">0 = mai</small></label><label class="mv-price-age">Valuta dei totali<select id="mv-price-currency">${PRICE_CURRENCY_OPTIONS.map(code=>`<option value="${code}" ${code===priceCurrency?'selected':''}>${PRICE_CURRENCY_LABEL[code]}</option>`).join('')}</select></label><button type="button" class="mv-button mv-soft" id="mv-price-refresh" ${priceBusy || priceCooldownLeft() > 0 ? 'disabled' : ''}>${priceButtonLabel()}</button></div><label class="mv-search"><span>⌕</span><input id="mv-filter" type="search" placeholder="Filtra la wantlist…" value="${esc(filter)}"></label><div class="mv-export"><label>Lingua<select id="mv-export-language"><option value="it" ${exportLanguage === 'it' ? 'selected' : ''}>Italiano</option><option value="en" ${exportLanguage === 'en' ? 'selected' : ''}>English</option></select></label><label>Formato<select id="mv-export-format"><option value="txt" ${exportFormat === 'txt' ? 'selected' : ''}>TXT · lista</option><option value="csv" ${exportFormat === 'csv' ? 'selected' : ''}>CSV</option><option value="json" ${exportFormat === 'json' ? 'selected' : ''}>JSON</option><option value="pdf" ${exportFormat === 'pdf' ? 'selected' : ''}>PDF · lista</option></select></label><button type="button" class="mv-button" id="mv-export" ${wanted.length ? '' : 'disabled'}>Esporta ${wanted.length} carte</button><small>Esporta le carte mostrate. In italiano usa i nomi italiani disponibili, altrimenti conserva il nome originale. Funziona anche offline.</small></div><div class="mv-grid">${wanted.map(card=>cardTile(card,'wantlist')).join('') || '<p class="mv-empty">La wantlist è vuota. Nella collezione tocca il simbolo ◇ su una carta per aggiungerla.</p>'}</div></section>`}
-          ${modalCard ? `<div class="mv-modal-backdrop" role="presentation"><section class="mv-modal" role="dialog" aria-modal="true" aria-labelledby="mv-modal-title"><button type="button" class="mv-modal-close" aria-label="Chiudi">×</button>${modalCard.image?`<img class="mv-modal-art" src="${esc(modalCard.image)}" alt="${esc(modalCard.name)}">`:''}<div class="mv-modal-copy"><div class="mv-sheet-grab" role="separator" aria-orientation="horizontal" aria-label="Trascina per mostrare tutti i dettagli della carta" tabindex="0"><span></span></div><div class="mv-sheet-body"><div class="mv-browse"><button type="button" data-browse="-1" aria-label="Carta precedente">←</button><span>Scorri per sfogliare</span><button type="button" data-browse="1" aria-label="Carta successiva">→</button></div><span class="mv-eyebrow">${renderCardSymbols(modalCard.manaCost)} · ${esc(modalCard.typeLine)}</span><h2 id="mv-modal-title">${esc(modalCard.printedName||modalCard.name)}</h2><p class="mv-modal-effect" id="mv-modal-effect">${renderCardSymbols(modalCard.localizedText || modalCard.printedText || modalCard.oracleText || 'Nessun testo disponibile.')}</p><small id="mv-modal-language">${modalCard.localizedText ? (modalCard.translated ? 'Traduzione italiana automatica' : 'Stampa italiana ufficiale') : 'Testo Oracle originale'}</small></div></div></section></div>` : ''}
+            ${decks.length ? `<div class="mv-deck-layout"><aside class="mv-deck-list">${decks.map(deck=>`<button type="button" data-select-deck="${esc(deck.id)}" aria-current="${deck.id===activeDeck?.id}"><strong>${esc(deck.name)}</strong><small>${deck.cards.reduce((sum,item)=>sum+(Number(item.quantity)||1),0)} carte</small></button>`).join('')}</aside><div class="mv-deck-content"><div class="mv-deck-tools"><h3>${esc(activeDeck?.name||'')}</h3>${playControl}<button class="mv-text-button" id="mv-print-deck" type="button">Stampa proxy</button><button class="mv-text-button" id="mv-rename-deck" type="button">Rinomina</button><button class="mv-text-button" id="mv-delete-deck" type="button">Elimina</button></div>${commanderAlert}${commanderSection}${buildPanel()}<label class="mv-search"><span>⌕</span><input id="mv-deck-search" type="search" placeholder="Aggiungi una carta…"></label><div id="mv-search-results" class="mv-search-results">${searchResults.map(card=>`<button type="button" data-add-deck-card="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>+ Aggiungi</small></button>`).join('')}</div><p class="mv-empty" id="mv-deck-filter-empty" ${deckFilterQuery && deckCards.length && !deckCards.some(deckMatchesFilter) ? '' : 'hidden'}>Nessuna carta di questo mazzo corrisponde alla ricerca.</p><div class="mv-deck-groups" id="mv-deck-groups">${[['Creature','Creature'],['Instant','Istantanei'],['Sorcery','Stregonerie'],['Artifact','Artefatti'],['Enchantment','Incantesimi'],['Planeswalker','Planeswalker'],['Battle','Battaglie'],['Land','Terre'],['Other','Altre carte']].map(([type,title])=>{const group=deckCards.filter(deckMatchesFilter).filter(c=>{const primary=['Land','Creature','Planeswalker','Battle','Artifact','Enchantment','Instant','Sorcery'].find(t=>c.typeLine?.includes(t))||'Other';return primary===type;});return group.length?`<section class="mv-deck-group"><h4>${title} <span>${group.reduce((sum,c)=>sum+c.quantity,0)}</span></h4><div class="mv-grid">${group.map(card=>`<div class="mv-deck-card" data-card-name="${esc(card.name)}">${cardTile(card,'deck')}<div class="mv-quantity-tools"><button data-deck-quantity="${esc(card.id)}" data-delta="-1" aria-label="Riduci copie di ${esc(card.name)}">−</button><span>${card.quantity}</span><button data-deck-quantity="${esc(card.id)}" data-delta="1" aria-label="Aumenta copie di ${esc(card.name)}">+</button></div></div>`).join('')}</div></section>`:'';}).join('')||(deckCards.length ? '' : '<p class="mv-empty">Questo mazzo è vuoto. Cerca una carta qui sopra.</p>')}</div></div></div>` : '<p class="mv-empty">Non hai ancora creato mazzi.</p>'}
+          </section>` : `<section class="mv-panel"><div class="mv-panel-heading"><div><h2>Wantlist</h2><p>Le carte che vuoi trovare, pronte da esportare con i nomi inglesi originali.</p></div><strong>${wantlist.length} carte</strong></div><label class="mv-search"><span>⌕</span><input id="mv-filter" type="search" placeholder="Filtra la wantlist…" value="${esc(filter)}"></label><div class="mv-export"><label>Formato<select id="mv-export-format"><option value="txt" ${exportFormat === 'txt' ? 'selected' : ''}>TXT · lista</option><option value="csv" ${exportFormat === 'csv' ? 'selected' : ''}>CSV</option><option value="json" ${exportFormat === 'json' ? 'selected' : ''}>JSON</option><option value="pdf" ${exportFormat === 'pdf' ? 'selected' : ''}>PDF · lista</option></select></label><button type="button" class="mv-button" id="mv-export" ${wanted.length ? '' : 'disabled'}>Esporta ${wanted.length} carte</button><small>Esporta le carte mostrate con il nome inglese originale: le stampe italiane vengono tradotte. Funziona anche offline.</small></div><div class="mv-grid">${wanted.map(card=>cardTile(card,'wantlist')).join('') || '<p class="mv-empty">La wantlist è vuota. Nella collezione tocca il simbolo ◇ su una carta per aggiungerla.</p>'}</div></section>`}
+          ${modalCard ? cardModalHtml() : ''}
         </main>`;
         bind();
     };
@@ -589,13 +590,65 @@ export function showMagicDashboard(container, options = {}) {
     };
     window.addEventListener('resize', onSheetResize);
 
+    // Tutto ciò che riguarda il pannello carta vive qui: si aggancia quando il
+    // pannello entra nella pagina, senza passare da un render completo.
+    const bindCardModal = () => {
+        const modal = container.querySelector('.mv-modal');
+        if (!modal || modal.dataset.bound === '1') return;
+        modal.dataset.bound = '1';
+        bindSheet(modal);
+        modal.addEventListener('keydown', event => {
+            if (event.key === 'Escape') { event.preventDefault(); closeCard(); }
+            if (event.key === 'ArrowLeft') { event.preventDefault(); browseCard(-1); }
+            if (event.key === 'ArrowRight') { event.preventDefault(); browseCard(1); }
+            if (event.key === 'Tab') {
+                const controls = [...modal.querySelectorAll('button:not(:disabled)')];
+                const first = controls[0], last = controls.at(-1);
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+            }
+        });
+        const art = modal.querySelector('.mv-modal-art');
+        let swipe;
+        art?.addEventListener('pointerdown', event => {
+            if (event.button !== 0) return;
+            swipe = [event.clientX, event.clientY];
+            try { art.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+        });
+        art?.addEventListener('pointerup', event => {
+            if (!swipe) return;
+            const dx = event.clientX-swipe[0], dy = event.clientY-swipe[1]; swipe = null;
+            // Sideways moves between cards; up and down opens or closes the card's effect below.
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)*1.5) { browseCard(dx < 0 ? 1 : -1); return; }
+            if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx)*1.5) { if (sheetEnabled()) setCardSheet(dy > 0); else browseCard(dy < 0 ? 1 : -1); }
+        });
+        art?.addEventListener('pointercancel', () => { swipe = null; });
+        art?.addEventListener('dragstart', event => event.preventDefault());
+        modal.querySelectorAll('[data-browse]').forEach(button => button.addEventListener('click', () => browseCard(Number(button.dataset.browse))));
+        modal.querySelector('.mv-modal-close')?.addEventListener('click', closeCard);
+        if (focusClose) { focusClose = false; modal.querySelector('.mv-modal-close')?.focus(); }
+        modal.closest('.mv-modal-backdrop')?.addEventListener('click', event => { if (event.target.classList.contains('mv-modal-backdrop')) closeCard(); });
+    };
+
+    const unmountCard = () => container.querySelector('.mv-modal-backdrop')?.remove();
+    const mountCard = () => {
+        const page = container.querySelector('.magic-page');
+        // Pagina non ancora disegnata (primo avvio): lì il render completo serve.
+        if (!page) { render(); return; }
+        // Si sostituisce solo il pannello: la griglia dietro resta la stessa.
+        unmountCard();
+        page.insertAdjacentHTML('beforeend', cardModalHtml());
+        bindCardModal();
+    };
     const closeCard = () => {
         const closingId = modalCard?.id;
-        modalCard = null; render();
+        modalCard = null;
+        unmountCard();
         if (closingId != null) container.querySelector(`[data-open-card="${CSS.escape(String(closingId))}"]`)?.focus();
     };
     const openCard = async card => {
-        focusClose = true; modalCard = { ...card }; render();
+        focusClose = true; modalCard = { ...card };
+        mountCard();
         // A new card starts at the top of the drawer instead of keeping the previous scroll position.
         container.querySelector('.mv-sheet-body')?.scrollTo({ top: 0 });
         const textNode = container.querySelector('#mv-modal-effect'), languageNode = container.querySelector('#mv-modal-language');
@@ -614,8 +667,11 @@ export function showMagicDashboard(container, options = {}) {
     const toggleWant = card => {
         const exists = wantlist.some(item => String(item.id) === String(card.id));
         wantlist = exists ? wantlist.filter(item => String(item.id) !== String(card.id)) : [...wantlist, { ...card }];
-        persist(); render(); setNotice(exists ? 'Carta rimossa dalla wantlist.' : 'Carta aggiunta alla wantlist.');
-        void refreshPriceSummary();
+        persist();
+        // In collezione si cambia solo il simbolo toccato. Nella wantlist la
+        // tessera stessa deve sparire, quindi lì il render serve davvero.
+        if (tab === 'wantlist') render(); else paintWantButton(card.id, !exists);
+        setNotice(exists ? 'Carta rimossa dalla wantlist.' : 'Carta aggiunta alla wantlist.');
     };
 
     // Nomi letti (da file o fotocamera) → carte del catalogo. Chi non ha una
@@ -741,15 +797,16 @@ export function showMagicDashboard(container, options = {}) {
           <div class="mv-camera__box" role="dialog" aria-modal="true" aria-label="Leggi il nome di una carta con la fotocamera">
             <div class="mv-camera__stage">
               <video class="mv-camera__video" playsinline muted autoplay></video>
+              <!-- Solo la fascia del nome resta chiara: il resto del fotogramma
+                   è oscurato, quindi la forma della carta non serve più. -->
               <div class="mv-camera__guide" aria-hidden="true">
-                <span class="mv-camera__title"></span>
-                <span class="mv-camera__guide-label">Riempilo con la carta</span>
+                <span class="mv-camera__title"><span class="mv-camera__start">↗</span></span>
               </div>
             </div>
             <!-- La riga letta sta fuori dal video: sovrapposta al fotogramma
                  finiva sopra il bordo basso della carta e l'etichetta. -->
             <p class="mv-camera__letters" aria-live="polite"></p>
-            <p class="mv-camera__hint" role="status">Fai entrare tutta la carta nel riquadro: la fascia verde deve coprire il titolo.</p>
+            <p class="mv-camera__hint" role="status">Allinea la riga del nome nella fascia chiara: il resto dell’inquadratura resta oscurato.</p>
             <div class="mv-camera__matches" hidden></div>
             <div class="mv-camera__actions">
               <button type="button" class="mv-button" data-camera-read>Leggi adesso</button>
@@ -946,10 +1003,11 @@ export function showMagicDashboard(container, options = {}) {
         if(playDeck)playDeck.onclick=()=>{const deck=decks.find(d=>d.id===activeDeckId)||decks[0];if(!deck){setNotice('Crea un mazzo dalla raccolta prima di avviare un match.');return;}if(!deck.commanders?.length){setNotice('Aggiungi un comandante al mazzo prima di avviare un match: in Commander serve sempre.');return;}localStorage.setItem('taverna_magic_match_deck',deck.id);void navigateTo('magicPlay',container);};
         const printDeck=container.querySelector('#mv-print-deck');
         if(printDeck)printDeck.onclick=()=>{const deck=decks.find(d=>d.id===activeDeckId)||decks[0],map=byId();const decklist=(deck?.cards||[]).map(e=>{const card=map.get(String(e.cardId));return card?`${e.quantity} ${card.name}`:'';}).filter(Boolean).join('\n');void navigateTo('proxyPrinter',container,{decklist});};
-        container.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { tab = button.dataset.tab; filter = ''; deckFilter = ''; searchResults = []; commanderSearchResults = []; selecting = false; selected.clear(); clearPress(); render(); if (tab === 'wantlist') void refreshPriceSummary(); }));
+        container.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { tab = button.dataset.tab; filter = ''; cardFilter = ''; deckFilter = ''; searchResults = []; commanderSearchResults = []; selecting = false; selected.clear(); clearPress(); render(); }));
         container.querySelector('#mv-file')?.addEventListener('change', event => { const file = event.target.files?.[0]; if (file) void importFile(file); event.target.value = ''; });
         container.querySelector('#mv-photos')?.addEventListener('change', event => { const files = [...(event.target.files || [])]; event.target.value = ''; if (files.length) void importPhotos(files); });
         container.querySelector('#mv-filter')?.addEventListener('input', event => { filter = event.target.value; const start=event.target.selectionStart; render(); const input=container.querySelector('#mv-filter'); input?.focus(); try { input?.setSelectionRange(start,start); } catch { /* search inputs may not support selection */ } });
+        container.querySelector('#mv-card-filter')?.addEventListener('change', event => { cardFilter = event.target.value; render(); });
         container.querySelector('#mv-hide-deck-cards')?.addEventListener('change', event => {
             hideDeckCards = event.target.checked;
             localStorage.setItem(HIDE_DECK_KEY, hideDeckCards ? '1' : '0');
@@ -980,8 +1038,20 @@ export function showMagicDashboard(container, options = {}) {
         container.querySelector('#mv-select-mode')?.addEventListener('click', () => { selecting = !selecting; selected.clear(); render(); });
         container.querySelector('#mv-select-all')?.addEventListener('click', () => {
             const used = deckUsage();
-            cards.filter(card => normalize(`${card.name} ${card.printedName}`).includes(normalize(filter)) && (!hideDeckCards || residualCopies(card, used) > 0)).forEach(card => selected.add(String(card.id)));
+            cards.filter(card => normalize(`${card.name} ${card.printedName}`).includes(normalize(filter)) && matchesCardFilter(card) && (!hideDeckCards || residualCopies(card, used) > 0)).forEach(card => selected.add(String(card.id)));
             render();
+        });
+        // Selezione multipla: le carte scelte entrano nella wantlist in un colpo,
+        // saltando quelle che ci sono già così i doppioni non si creano.
+        container.querySelector('#mv-add-want')?.addEventListener('click', () => {
+            const chosen = cards.filter(card => selected.has(String(card.id)));
+            const missing = chosen.filter(card => !wantlist.some(item => String(item.id) === String(card.id)));
+            if (!missing.length) { setNotice('Le carte selezionate sono già nella wantlist.'); return; }
+            wantlist = [...wantlist, ...missing.map(card => ({ ...card }))];
+            persist();
+            // Nessun render: la griglia resta al suo posto e cambiano solo i ◇.
+            missing.forEach(card => paintWantButton(card.id, true));
+            setNotice(`${missing.length} ${missing.length === 1 ? 'carta aggiunta' : 'carte aggiunte'} alla wantlist${missing.length < chosen.length ? ` · ${chosen.length - missing.length} già presenti` : ''}.`);
         });
         container.querySelector('#mv-delete-cards')?.addEventListener('click', () => {
             if (!selected.size) return;
@@ -996,41 +1066,9 @@ export function showMagicDashboard(container, options = {}) {
             if (!undoRemoval) return;
             cards = undoRemoval.cards; decks = undoRemoval.decks; undoRemoval = null; persist(); render(); setNotice('Eliminazione annullata.');
         });
-        container.querySelectorAll('[data-browse]').forEach(button => button.addEventListener('click', () => browseCard(Number(button.dataset.browse))));
-        bindSheet(container.querySelector('.mv-modal'));
-        const dialog = container.querySelector('.mv-modal');
-        dialog?.addEventListener('keydown', event => {
-            if (event.key === 'Escape') { event.preventDefault(); closeCard(); }
-            if (event.key === 'ArrowLeft') { event.preventDefault(); browseCard(-1); }
-            if (event.key === 'ArrowRight') { event.preventDefault(); browseCard(1); }
-            if (event.key === 'Tab') {
-                const controls = [...dialog.querySelectorAll('button:not(:disabled)')];
-                const first = controls[0], last = controls.at(-1);
-                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-            }
-        });
-        const art = container.querySelector('.mv-modal-art');
-        let swipe;
-        art?.addEventListener('pointerdown', event => {
-            if (event.button !== 0) return;
-            swipe = [event.clientX, event.clientY];
-            try { art.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
-        });
-        art?.addEventListener('pointerup', event => {
-            if (!swipe) return;
-            const dx = event.clientX-swipe[0], dy = event.clientY-swipe[1]; swipe = null;
-            // Sideways moves between cards; up and down opens or closes the card's effect below.
-            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)*1.5) { browseCard(dx < 0 ? 1 : -1); return; }
-            if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx)*1.5) { if (sheetEnabled()) setCardSheet(dy > 0); else browseCard(dy < 0 ? 1 : -1); }
-        });
-        art?.addEventListener('pointercancel', () => { swipe = null; });
-        art?.addEventListener('dragstart', event => event.preventDefault());
         container.querySelectorAll('[data-want]').forEach(button => button.addEventListener('click', event => { event.stopPropagation(); const card=byId().get(button.dataset.want)||wantlist.find(item=>String(item.id)===button.dataset.want); if(card) toggleWant(card); }));
-        container.querySelectorAll('[data-remove-want]').forEach(button => button.addEventListener('click', () => { wantlist=wantlist.filter(item=>String(item.id)!==button.dataset.removeWant); persist(); render(); void refreshPriceSummary(); }));
-        container.querySelector('.mv-modal-close')?.addEventListener('click', closeCard);
-        if (modalCard && focusClose) { focusClose = false; container.querySelector('.mv-modal-close')?.focus(); }
-        container.querySelector('.mv-modal-backdrop')?.addEventListener('click', event => { if(event.target.classList.contains('mv-modal-backdrop')) closeCard(); });
+        container.querySelectorAll('[data-remove-want]').forEach(button => button.addEventListener('click', () => { wantlist=wantlist.filter(item=>String(item.id)!==button.dataset.removeWant); persist(); render(); }));
+        bindCardModal();
         container.querySelector('#mv-cancel-import')?.addEventListener('click', () => { pending=[]; render(); setNotice('Importazione annullata.'); });
         container.querySelectorAll('[data-ignore]').forEach(button => button.addEventListener('click', () => { pending.splice(Number(button.dataset.ignore),1); render(); setNotice('Riga ignorata.'); }));
         container.querySelectorAll('[data-resolve]').forEach(select => select.addEventListener('change', () => { const item=pending[Number(select.dataset.resolve)]; const selected=item.matches?.find(card=>card.id===select.value); if(selected) item.card=selected; else if(select.value==='') item.card=null; const button=container.querySelector('#mv-confirm-import'); if(button) button.disabled=pending.some(entry=>!entry.card); }));
@@ -1080,75 +1118,28 @@ export function showMagicDashboard(container, options = {}) {
             if (root) root.innerHTML = commanderSearchResults.map(card => `<button type="button" data-add-commander="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>+ Aggiungi</small></button>`).join('');
             root?.querySelectorAll('[data-add-commander]').forEach(button => button.addEventListener('click', () => {
                 const found = commanderSearchResults.find(card => card.id === button.dataset.addCommander);
-                if (!found) return;
-                let own = cards.find(card => card.id === found.id);
-                if (!own) { own = summary(found); cards.push(own); }
-                const deck = decks.find(item => item.id === activeDeckId);
-                if (!deck) return;
-                if (deck.commanders.includes(own.id)) { setNotice('Comandante già selezionato.'); return; }
-                if (deck.commanders.length >= 2) { setNotice('Massimo due comandanti.'); return; }
-                if (deck.commanders.length === 1) {
-                    const firstCard = cards.find(c => c.id === deck.commanders[0]);
-                    if (firstCard && !canPairCommanders(firstCard, own)) { setNotice('I due comandanti non possono essere usati insieme.'); return; }
-                }
-                deck.commanders.push(own.id);
-                const commanderColors = new Set(deck.commanders.flatMap(cid => cards.find(c => c.id === cid)?.colorIdentity || []));
-                const violations = deck.cards.map(e => cards.find(c => c.id === e.cardId)).filter(Boolean)
-                    .filter(c => (c.colorIdentity || []).some(col => !commanderColors.has(col))).map(c => c.name);
-                persist(); render();
-                setNotice(violations.length ? `${own.name} aggiunto. Attenzione: ${violations.join(', ')} fuori dall'identità di colore.` : `${own.name} aggiunto come comandante.`);
+                if (found) addCommander(found);
             }));
         });
         container.querySelectorAll('[data-remove-commander]').forEach(button=>button.addEventListener('click',()=>{const deck=decks.find(item=>item.id===activeDeckId);if(!deck)return;deck.commanders=deck.commanders.filter(id=>String(id)!==String(button.dataset.removeCommander));persist();render();setNotice('Comandante rimosso.');}));
-        container.querySelector('#mv-price-refresh')?.addEventListener('click', () => { void refreshPrices(); });
-        // I nomi senza prezzo nell'avviso aprono la carta, come dal resto della lista.
-        container.querySelectorAll('[data-open-unpriced]').forEach(button => button.addEventListener('click', () => {
-            const cardId = button.dataset.openUnpriced;
-            const card = byId().get(cardId) || wantlist.find(item => String(item.id) === cardId);
-            void openCard(card || { id: cardId, name: button.textContent || '' });
+        container.querySelector('#mv-build-run')?.addEventListener('click', () => { void runBuild(); });
+        container.querySelectorAll('[data-build-commander]').forEach(button => button.addEventListener('click', () => {
+            const found = buildSuggestions.find(card => String(card.id) === String(button.dataset.buildCommander));
+            if (found) addCommander(found);
         }));
-        container.querySelector('#mv-price-age')?.addEventListener('input', event => {
-            const value = normalizePriceAge(event.target.value);
-            if (value === null) return;
-            priceMaxAgeDays = value;
-            localStorage.setItem(PRICE_AGE_LOCAL_KEY, String(value));
-            render();
-            // Il campo è stato ricostruito: si riporta il cursore dov'era, come per la ricerca.
-            const input = container.querySelector('#mv-price-age');
-            if (input) {
-                input.focus();
-                try { input.setSelectionRange(input.value.length, input.value.length); } catch { /* i campi numerici non sempre supportano la selezione */ }
-            }
-            savePriceAgePreference(value);
-        });
-        container.querySelector('#mv-price-currency')?.addEventListener('change', event => {
-            const value = String(event.target.value || '').toLowerCase();
-            if (!PRICE_CURRENCY_OPTIONS.includes(value)) return;
-            priceCurrency = value;
-            localStorage.setItem(PRICE_CURRENCY_LOCAL_KEY, value);
-            render();
-            void (async () => {
-                try {
-                    const result = await setPreference(PRICE_CURRENCY_KEY, value);
-                    if (!disposed && result?.error) setNotice(`Valuta salvata sul dispositivo. Sincronizzazione: ${result.error.message}`);
-                } catch {
-                    // Offline: resta la scelta locale.
-                }
-            })();
-        });
-        container.querySelector('#mv-export-language')?.addEventListener('change', event => { exportLanguage = event.target.value; });
+        container.querySelectorAll('[data-build-add]').forEach(button => button.addEventListener('click', () => { void addBuildCard(button.dataset.buildAdd); }));
         container.querySelector('#mv-export-format')?.addEventListener('change', event => { exportFormat = event.target.value; });
         container.querySelector('#mv-export')?.addEventListener('click', () => {
             try {
                 const selected = wantlist.filter(card => normalize(`${card.name} ${card.printedName}`).includes(normalize(filter)));
-                const file = buildWantlistExport(selected, { language: exportLanguage, format: exportFormat });
+                const file = buildWantlistExport(selected, { format: exportFormat });
                 downloadWantlist(file);
-                setNotice(`Download avviato: ${file.count} carte.${file.originalNames ? ` Per ${file.originalNames} carte è stato conservato il nome originale.` : ''}`);
+                setNotice(`Download avviato: ${file.count} carte.${file.translated ? ` ${file.translated} nomi tradotti dall’italiano.` : ''}`);
             } catch (error) { setNotice(`Esportazione non riuscita: ${error.message}`); }
         });
     }
 
-    window.__magicCleanup = () => { disposed = true; clearPress(); stopPriceTicker(); clearTimeout(priceAgeSaveTimer); cameraStop?.(); window.removeEventListener('resize', onSheetResize); };
+    window.__magicCleanup = () => { disposed = true; clearPress(); cameraStop?.(); window.removeEventListener('resize', onSheetResize); };
     render();
     // Anche offline: le copie in collezione devono coprire i mazzi di esempio.
     if (topUpDemoDecks()) render();
@@ -1158,8 +1149,6 @@ export function showMagicDashboard(container, options = {}) {
             const user=await getMagicAccount(); cloudUserId=user?.id||null;
             // Senza account resta la libreria locale: i mazzi di esempio servono lo stesso.
             if(!cloudUserId){await seedDemoDecks();return;}
-            priceMaxAgeDays = await loadPriceAgePreference();
-            priceCurrency = await loadPriceCurrencyPreference();
             const remote=await loadMagicLibrary(cloudUserId);
             if(disposed)return;
             if(remote.hasCloudData){cards=remote.cards||[];decks=(remote.decks||[]).map(deck=>({...deck,commanders:deck.commanders||[]}));wantlist=remote.wantlist||[];activeDeckId=decks[0]?.id||'';save(COLLECTION_KEY,cards);save(DECKS_KEY,decks);save(WANTLIST_KEY,wantlist);render();}
@@ -1171,7 +1160,6 @@ export function showMagicDashboard(container, options = {}) {
             // esempio, e sovrascriverebbe quelli creati prima del login.
             await seedDemoDecks();
             if (topUpDemoDecks()) render();
-            await refreshPriceSummary();
         }catch(error){ if(!disposed)setNotice(`Archivio sul dispositivo pronto. Sincronizzazione cloud non disponibile: ${error.message}`); }
     })();
 }

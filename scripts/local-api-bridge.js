@@ -10,7 +10,7 @@ export const API_ROUTES = {
     '/api/rpg/ai-health': () => import('../api/rpg/ai-health.js'),
     '/api/magic/scan': () => import('../api/magic/scan.js'),
     '/api/magic/translate': () => import('../api/magic/translate.js'),
-    '/api/magic/prices': () => import('../api/magic/prices.js')
+    '/api/magic/combos': () => import('../api/magic/combos.js')
 };
 
 // Copia solo le variabili server ammesse: nessun'altra finisce in process.env.

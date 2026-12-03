@@ -48,25 +48,29 @@ function buildPdf(titolo, righe) {
     return Uint8Array.from(pdf, carattere => carattere.charCodeAt(0));
 }
 
-export function buildWantlistExport(cards, { language = 'it', format = 'txt' } = {}) {
-    if (!['it', 'en'].includes(language) || !['txt', 'csv', 'json', 'pdf'].includes(format)) throw new Error('Formato di esportazione non valido.');
+export function buildWantlistExport(cards, { format = 'txt' } = {}) {
+    if (!['txt', 'csv', 'json', 'pdf'].includes(format)) throw new Error('Formato di esportazione non valido.');
     if (!Array.isArray(cards) || !cards.length) throw new Error('Nessuna carta da esportare. Modifica il filtro o aggiungi carte alla wantlist.');
-    let originalNames = 0;
+    let translated = 0;
     const rows = cards.map(card => {
-        const italian = card.printedName && (!card.language || card.language === 'it') ? card.printedName : '';
-        if (language === 'it' && !italian) originalNames++;
-        return { name: language === 'it' && italian ? italian : card.name || card.printedName || 'Carta senza nome', quantity: quantity(card.quantity), id: card.id || '', manaCost: card.manaCost || '', typeLine: card.typeLine || '' };
+        // Sempre il nome originale inglese: `name` è il nome Oracle del catalogo
+        // e `printedName` è la stampa italiana. Un nome italiano non esce mai dal
+        // file, così la lista si incolla uguale in un negozio o in un mazzo.
+        const name = card.name || card.printedName || 'Carta senza nome';
+        // Conta solo le stampe italiane: una stampa tedesca non è una traduzione.
+        if (card.printedName && card.name && card.printedName !== card.name && (!card.language || card.language === 'it')) translated++;
+        return { name, quantity: quantity(card.quantity), id: card.id || '', manaCost: card.manaCost || '', typeLine: card.typeLine || '' };
     });
     const mime = { txt: 'text/plain', csv: 'text/csv', json: 'application/json', pdf: 'application/pdf' }[format];
     const content = format === 'pdf'
         ? buildPdf(`Wantlist Magic - ${rows.length} carte`, rows.map(row => `${row.quantity} ${row.name}`))
         : format === 'json' ? JSON.stringify(rows, null, 2) : format === 'csv'
-            ? '\uFEFF' + [(language === 'it' ? ['nome', 'quantità', 'id', 'costo mana', 'tipo'] : ['name', 'quantity', 'id', 'mana cost', 'type']).map(csvCell).join(','), ...rows.map(row => Object.values(row).map(csvCell).join(','))].join('\r\n')
+            ? '\uFEFF' + [['name', 'quantity', 'id', 'mana cost', 'type'].map(csvCell).join(','), ...rows.map(row => Object.values(row).map(csvCell).join(','))].join('\r\n')
             : rows.map(row => `${row.quantity} ${row.name}`).join('\r\n') + '\r\n';
     return {
-        filename: `wantlist-magic-${language}.${format}`,
+        filename: `wantlist-magic-en.${format}`,
         mime: format === 'pdf' ? mime : `${mime};charset=utf-8`,
-        content, count: rows.length, originalNames
+        content, count: rows.length, translated
     };
 }
 

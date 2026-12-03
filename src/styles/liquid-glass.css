@@ -159,7 +159,10 @@ html[data-theme="amethyst"] #ui button:not(
     .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
     .s40-button, .solitario-control, .mp-button,
     .tictactoe-mode-button, .game-level-button,
-    .taverna-scene, .floating-trigger, .tavern-door-handle
+    .taverna-scene, .floating-trigger, .tavern-door-handle,
+    /* Segnapunti: la riga d'angolo (danno da comandante, reset, veleno)
+       resta nativa com'era prima del vetro; il resto tiene il vetro. */
+    .counter-corner, .counter-reset
 ) {
     overflow: hidden;
     isolation: isolate;

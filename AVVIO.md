@@ -141,8 +141,8 @@ Due valori non si possono ricavare dal repository e vanno impostati a mano:
 - `FREELLMAPI_BASE_URL`: deve essere l'URL pubblico del tunnel, **non** `127.0.0.1`
   (su Workers il loopback non raggiunge il Mac). Finché manca, `/api/oracle/*` e
   `/api/rpg/*` rispondono 503.
-- `SUPABASE_SERVICE_ROLE_KEY`: serve al limite AI per rete e a
-  `POST /api/magic/prices`. Senza, entrambi rispondono 503.
+- `SUPABASE_SERVICE_ROLE_KEY`: serve al limite AI per rete. Senza,
+  il limite per rete non è disponibile.
 
 Il deploy attuale risponde su `https://lataverna.lataverna.workers.dev`
 (sottodominio `workers.dev` dell'account, registrato una volta sola).

@@ -651,7 +651,6 @@ export function showMatchTable(host, options = {}) {
       }
     });
     state.lastFoeLives = lives;
-    if (rebuilt) state.keywordOpenId = ''; // PROVA: pannello perso al ridisegno
     // Il campo è stato ridisegnato: il pannello delle parole chiave si riaggancia
     // alla carta nuova (o si chiude se quella carta non c'è più).
     renderKeywords();

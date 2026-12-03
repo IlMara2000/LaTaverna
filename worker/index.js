@@ -83,7 +83,7 @@ const toHandlerRequest = async (request, url) => {
     for (const [name, value] of request.headers) headers[name.toLowerCase()] = value;
     // Vercel espone l'IP dell'edge in x-real-ip: Cloudflare lo mette in
     // cf-connecting-ip. Senza questa mappatura i limiti per rete perderebbero
-    // l'indirizzo e `magic/prices` non potrebbe più contare le richieste.
+    // l'indirizzo e i limiti per rete non potrebbero più contare le richieste.
     if (!headers['x-real-ip'] && headers['cf-connecting-ip']) headers['x-real-ip'] = headers['cf-connecting-ip'];
 
     let body;

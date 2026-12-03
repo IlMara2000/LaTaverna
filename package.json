@@ -26,7 +26,6 @@
     "test:safe-area": "node scripts/test-card-counter-safe-area.mjs",
     "tunnel": "ngrok http 127.0.0.1:31415 --traffic-policy-file scripts/ngrok-policy.json --inspect=false --log stdout",
     "watch:gateway": "node --env-file-if-exists=.env.local scripts/gateway-watch.mjs",
-    "prices:import": "node scripts/import-scryfall-prices.mjs",
     "lint": "node scripts/lint-syntax.mjs",
     "magic:coverage": "node scripts/magic-coverage.mjs"
   },

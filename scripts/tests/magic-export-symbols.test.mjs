@@ -7,13 +7,13 @@ import { renderCardSymbols, registerCardSymbols } from '../../src/services/cardS
 const cards = [{ id: 'one', name: 'Lightning Bolt', printedName: 'Fulmine', language: 'it', quantity: 4, manaCost: '{R}', typeLine: 'Instant' }, { id: 'two', name: 'Plains', manaCost: '', quantity: undefined }];
 test('wantlist supports all formats, names and valid quantities without network access', () => {
     const it = buildWantlistExport(cards);
-    assert.equal(it.content, '4 Fulmine\r\n1 Plains\r\n');
-    assert.equal(it.originalNames, 1);
-    assert.equal(buildWantlistExport(cards, { language: 'en' }).content, '4 Lightning Bolt\r\n1 Plains\r\n');
+    assert.equal(it.content, '4 Lightning Bolt\r\n1 Plains\r\n');
+    assert.equal(it.translated, 1);
+    assert.equal(it.filename, 'wantlist-magic-en.txt');
     const rows = JSON.parse(buildWantlistExport(cards, { format: 'json' }).content);
-    assert.equal(rows.length, 2); assert.equal(rows[0].manaCost, '{R}'); assert.equal(rows[1].quantity, 1);
+    assert.equal(rows.length, 2); assert.equal(rows[0].name, 'Lightning Bolt'); assert.equal(rows[0].manaCost, '{R}'); assert.equal(rows[1].quantity, 1);
     const csv = buildWantlistExport(cards, { format: 'csv' });
-    assert.ok(csv.content.startsWith('\uFEFF')); assert.ok(csv.content.includes('"Fulmine","4"'));
+    assert.ok(csv.content.startsWith('\uFEFF')); assert.ok(csv.content.includes('"Lightning Bolt","4"')); assert.ok(!csv.content.includes('Fulmine'));
 });
 test('wantlist exports only supplied rows; empty or unsupported export is rejected', () => {
     assert.equal(buildWantlistExport(cards.slice(1)).count, 1);
@@ -21,7 +21,7 @@ test('wantlist exports only supplied rows; empty or unsupported export is reject
     assert.throws(() => buildWantlistExport(cards, { format: 'doc' }), /non valido/);
 });
 test('pdf wantlist is a valid one-card-per-line English list', () => {
-    const file = buildWantlistExport(cards, { language: 'en', format: 'pdf' });
+    const file = buildWantlistExport(cards, { format: 'pdf' });
     assert.equal(file.mime, 'application/pdf');
     assert.equal(file.filename, 'wantlist-magic-en.pdf');
     const text = Buffer.from(file.content).toString('latin1');
@@ -40,9 +40,18 @@ test('CSV preserves punctuation and accents without executing formulas', () => {
     assert.ok(file.content.includes('"\'=HYPERLINK(""x"")"'));
     assert.ok(file.content.includes('"Æther, ""Fuoco""\nSecondo","1"'));
 });
-test('Italian export does not mislabel another language as Italian', () => {
-    const file = buildWantlistExport([{ name: 'Island', printedName: 'Insel', language: 'de' }]);
-    assert.equal(file.content, '1 Island\r\n'); assert.equal(file.originalNames, 1);
+test('every format exports the English name instead of the Italian printing', () => {
+    const italian = [{ name: 'Lightning Bolt', printedName: 'Fulmine', language: 'it', quantity: 1 }, { name: 'Island', printedName: 'Insel', language: 'de' }];
+    const txt = buildWantlistExport(italian);
+    assert.equal(txt.content, '1 Lightning Bolt\r\n1 Island\r\n'); assert.equal(txt.translated, 1);
+    assert.ok(!buildWantlistExport(italian, { format: 'csv' }).content.includes('Fulmine'));
+    assert.ok(!buildWantlistExport(italian, { format: 'json' }).content.includes('Fulmine'));
+    // PDF: una carta per riga, solo nomi inglesi.
+    const pdf = Buffer.from(buildWantlistExport(italian, { format: 'pdf' }).content).toString('latin1');
+    assert.ok(pdf.includes('(1 Lightning Bolt) Tj')); assert.ok(!pdf.includes('Fulmine'));
+    // Una riga senza nome inglese resta col nome che ha, senza inventarlo.
+    const fallback = buildWantlistExport([{ printedName: 'Fulmine', quantity: 2 }]);
+    assert.equal(fallback.content, '2 Fulmine\r\n'); assert.equal(fallback.translated, 0);
 });
 test('all catalog symbols resolve to bundled SVG files', () => {
     assert.equal(Object.keys(MAGIC_SYMBOLS).length, 84);
