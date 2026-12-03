@@ -477,10 +477,11 @@ html[data-theme="amethyst"] #ui :is(button, [role="button"])[aria-disabled="true
     }
 }
 
-/* Alto contrasto: hairline più leggibile, niente vetro. */
+/* Alto contrasto: hairline più leggibile, niente vetro. Il fondo pieno resta,
+   altrimenti togliendo l'immagine i bottoni diventavano trasparenti. */
 @media (prefers-contrast: more) {
     html[data-theme="amethyst"] #ui :is(button, a, [role="button"]) {
         border-color: rgb(255 255 255 / 34%) !important;
-        background-image: none !important;
+        background: #16171b !important;
     }
 }

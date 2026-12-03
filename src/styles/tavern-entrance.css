@@ -47,21 +47,23 @@
    corrono direttamente su pietra e legno, quindi il velo protegge il
    contrasto mentre il dipinto resta leggibile ai bordi e dietro i pannelli.
    ------------------------------------------------------------ */
+/* z-index 0, non -1: il body è `position: fixed`, quindi in alcuni motori
+   crea già uno stacking context e il livello negativo finiva dietro lo sfondo
+   del body (la sala spariva). Così il dipinto sta sopra il fondo del body e
+   sotto #ui, che è `position: relative`, in tutti i browser. */
 body::before {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: 0;
     pointer-events: none;
     background:
         radial-gradient(ellipse at 50% 42%, transparent 30%, rgb(4 2 7 / 52%) 100%),
         linear-gradient(180deg, rgb(18 10 27 / 74%), rgb(12 7 19 / 84%) 55%, rgb(8 4 14 / 94%)),
         radial-gradient(ellipse at 50% 112%, rgb(103 55 143 / 32%), transparent 60%),
         url('/assets/entrance/interior.webp') center / cover no-repeat,
-        #0b0612;
+        #0e0f12;
 }
 
-/* Le viste immersive e i tavoli da gioco mantengono il proprio fondo pieno. */
-@media (prefers-reduced-data: reduce) {
-    body::before { background-image: none; }
-}
+/* Lo sfondo non cambia con il risparmio dati: era solo Chromium a togliere
+   l'immagine, e il sito si presentava diverso dagli altri browser. */

@@ -77,11 +77,15 @@
    sulle foto abbassa il contrasto del testo. Con "riduci trasparenza" o su un
    browser senza backdrop-filter le superfici diventano piene, stessa gerarchia
    e stessi bordi. I due blocchi devono restare allineati. */
+/* I ripieghi restano gradienti: la superficie è composta da due strati
+   (`var(--lg-surface), tinta`) e un colore pieno renderebbe invalida
+   l'intera dichiarazione, lasciando i bottoni senza sfondo. I valori sono
+   la media del vetro sopra il fondo scuro, così il cambio non si vede. */
 @media (prefers-reduced-transparency: reduce) {
     :root[data-theme="amethyst"] {
         --lg-filter: none;
-        --lg-surface: #1b1c21;
-        --lg-surface-strong: #23242b;
+        --lg-surface: linear-gradient(135deg, #302a3a, #221d2b);
+        --lg-surface-strong: linear-gradient(135deg, #3a3346, #2a2434);
         --lg-dock-surface: #202128;
         --lg-dock-surface-hover: #2a2b33;
         --lg-filter-dock: none;
@@ -95,8 +99,8 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root[data-theme="amethyst"] {
         --lg-filter: none;
-        --lg-surface: #1b1c21;
-        --lg-surface-strong: #23242b;
+        --lg-surface: linear-gradient(135deg, #302a3a, #221d2b);
+        --lg-surface-strong: linear-gradient(135deg, #3a3346, #2a2434);
         --lg-dock-surface: #202128;
         --lg-dock-surface-hover: #2a2b33;
         --lg-filter-dock: none;
@@ -363,7 +367,7 @@ html[data-theme="amethyst"] :is(
     overflow: hidden;
     backdrop-filter: var(--lg-filter);
     -webkit-backdrop-filter: var(--lg-filter);
-    background: var(--lg-surface) !important;
+    background: var(--lg-surface), rgb(20 15 27 / 76%) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius) !important;
     box-shadow: var(--lg-inset), var(--lg-shadow) !important;
