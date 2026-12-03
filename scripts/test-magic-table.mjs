@@ -37,16 +37,21 @@
  * terre base ripetute) e viene scritto in localStorage: il test non dipende da
  * account, Supabase o Scryfall, così può girare offline.
  */
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { collegaCdp, creaBrowser, emulaTelefono, emulaTocco } from './lib/browser-cdp.mjs';
 import { serveSorgenti, serverTemporaneo } from './lib/dev-server.mjs';
+import { carta, scriviMazzo } from './lib/mazzo-prova.mjs';
 
 const radice = join(dirname(fileURLToPath(import.meta.url)), '..');
-const browser = process.env.AGENT_BROWSER || 'agent-browser';
-const sessione = `magic-table-${process.pid}`;
 let base = (process.env.BASE || '').replace(/\/+$/, '');
+
+// Sessione del browser: client CDP ed emulazione del telefono stanno nella
+// libreria condivisa, come il mazzo finto, così i due test non divergono.
+const sessioneBrowser = creaBrowser({ radice, nome: 'magic-table' });
+const chiudiBrowser = sessioneBrowser.chiudi;
+const apriBrowser = sessioneBrowser.apri;
 
 // Soglie: sotto questi pixel le carte non si leggono più (numeri in px CSS).
 const SOGLIE = {
@@ -79,108 +84,11 @@ const SCENARI = ['attacco', 'blocco', 'scarto'];
 // Il Vite temporaneo (libreria condivisa) parte solo se BASE non serve i sorgenti.
 const server = serverTemporaneo({ radice, portaIniziale: 4320 });
 
-/* ── browser e CDP ────────────────────────────────────────────────────────── */
-
-const esegui = (...argomenti) => {
-    try {
-        return execFileSync(browser, ['--session', sessione, ...argomenti], {
-            cwd: radice, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']
-        });
-    } catch (errore) {
-        const dettaglio = String(errore.stderr || errore.message || '').trim().split('\n').slice(-2).join(' ');
-        throw new Error(`${browser} ${argomenti[0]} non riuscito: ${dettaglio}`);
-    }
-};
-
-const chiudiBrowser = () => {
-    try { esegui('close'); } catch { /* nessuna sessione aperta */ }
-};
-
-const apriBrowser = url => {
-    esegui('open', url);
-    const cdp = esegui('get', 'cdp-url').trim();
-    if (!cdp.startsWith('ws')) throw new Error(`indirizzo CDP inatteso: ${cdp}`);
-    return cdp;
-};
-
-// Client CDP minimo: serve solo a emulare il telefono e a leggere il DOM.
-const collegaCdp = async url => {
-    if (typeof WebSocket !== 'function') {
-        throw new Error('Node senza WebSocket globale: aggiorna a Node 22 o superiore');
-    }
-    const ws = new WebSocket(url);
-    const attesa = new Map();
-    let sequenza = 0;
-    ws.addEventListener('message', evento => {
-        const messaggio = JSON.parse(evento.data);
-        const pendente = messaggio.id && attesa.get(messaggio.id);
-        if (!pendente) return;
-        attesa.delete(messaggio.id);
-        if (messaggio.error) pendente.no(new Error(JSON.stringify(messaggio.error)));
-        else pendente.si(messaggio.result);
-    });
-    await new Promise((risolvi, rifiuta) => {
-        ws.addEventListener('open', risolvi, { once: true });
-        ws.addEventListener('error', () => rifiuta(new Error('connessione CDP rifiutata')), { once: true });
-    });
-    const invia = (metodo, parametri = {}, sessionId) => new Promise((si, no) => {
-        const id = ++sequenza;
-        attesa.set(id, { si, no });
-        ws.send(JSON.stringify({ id, method: metodo, params: parametri, ...(sessionId ? { sessionId } : {}) }));
-    });
-    const { targetInfos } = await invia('Target.getTargets');
-    const pagina = targetInfos.find(t => t.type === 'page' && t.url.startsWith('http'));
-    if (!pagina) throw new Error('nessuna scheda aperta nel browser');
-    const { sessionId } = await invia('Target.attachToTarget', { targetId: pagina.targetId, flatten: true });
-    await invia('Page.enable', {}, sessionId);
-    await invia('Runtime.enable', {}, sessionId);
-    return {
-        invia: (metodo, parametri) => invia(metodo, parametri, sessionId),
-        valuta: async (espressione) => {
-            const esito = await invia('Runtime.evaluate', {
-                expression: espressione, awaitPromise: true, returnByValue: true
-            }, sessionId);
-            if (esito.exceptionDetails) {
-                const dettaglio = esito.exceptionDetails.exception?.description || esito.exceptionDetails.text || 'errore nella pagina';
-                throw new Error(String(dettaglio).split('\n').slice(0, 3).join(' '));
-            }
-            return esito.result.value;
-        },
-        chiudi: () => { try { ws.close(); } catch { /* già chiusa */ } }
-    };
-};
-
-const emulaTelefono = (cdp, { w, h }) => cdp.invia('Emulation.setDeviceMetricsOverride', {
-    width: w, height: h, deviceScaleFactor: 2, mobile: true, screenWidth: w, screenHeight: h,
-    screenOrientation: { type: w > h ? 'landscapePrimary' : 'portraitPrimary', angle: w > h ? 90 : 0 }
-});
-
-// Le media feature non si possono forzare dal CSS: qui si dichiara che il
-// puntatore è un dito, così valgono le regole `(pointer: coarse)`.
-const emulaTocco = async cdp => {
-    await cdp.invia('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    await cdp.invia('Emulation.setEmulatedMedia', {
-        features: [
-            { name: 'pointer', value: 'coarse' },
-            { name: 'any-pointer', value: 'coarse' },
-            { name: 'hover', value: 'none' }
-        ]
-    });
-};
-
 /* ── mazzo di prova ───────────────────────────────────────────────────────── */
 
-// Arte segnaposto: SVG inline con lo stesso rapporto delle carte vere, così le
-// misure non dipendono dalla rete.
-const ARTE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='488' height='680'%3E%3Crect width='488' height='680' fill='%23241a38'/%3E%3C/svg%3E";
-
-const carta = (id, nome, typeLine, extra = {}) => ({
-    id, name: nome, typeLine, image: ARTE, manaCost: extra.manaCost || '',
-    oracleText: extra.oracleText || '', power: extra.power ?? '', toughness: extra.toughness ?? '',
-    keywords: extra.keywords || [], colors: extra.colors || [], colorIdentity: extra.colorIdentity || [],
-    cmc: extra.cmc || 0, producedMana: extra.producedMana || [], rarity: 'common', set: 'prova'
-});
-
+// Il mazzo è finto ma valido per il Commander: 100 carte, comandante bianco,
+// terre base ripetute. `carta()` e il salvataggio in localStorage arrivano da
+// `lib/mazzo-prova.mjs`, condivisi con il test delle parole chiave.
 const MAZZO_PROVA = () => {
     const commander = carta('prova-comandante', 'Angelo della Prova', 'Creature — Angel', {
         manaCost: '{3}{W}{W}', power: '3', toughness: '4', keywords: ['Flying'],
@@ -214,18 +122,6 @@ const MAZZO_PROVA = () => {
         typeLine: c.typeLine, manaCost: c.manaCost, oracleText: c.oracleText, name: c.name, image: c.image
     }]));
     return { collezione, mazzo, cache };
-};
-
-const scriviMazzo = async cdp => {
-    const { collezione, mazzo, cache } = MAZZO_PROVA();
-    const esito = await cdp.valuta(`(() => {
-        localStorage.setItem('taverna_magic_collection_v1', ${JSON.stringify(JSON.stringify(collezione))});
-        localStorage.setItem('taverna_magic_decks_v1', ${JSON.stringify(JSON.stringify([mazzo]))});
-        localStorage.setItem('taverna_magic_card_details_v1', ${JSON.stringify(JSON.stringify(cache))});
-        localStorage.setItem('taverna_magic_match_deck', ${JSON.stringify(mazzo.id)});
-        return JSON.parse(localStorage.getItem('taverna_magic_decks_v1')).length;
-    })()`);
-    if (esito !== 1) throw new Error(`mazzo di prova non salvato (mazzi: ${esito})`);
 };
 
 /* ── misura dentro la pagina ──────────────────────────────────────────────── */
@@ -1187,7 +1083,7 @@ const eseguiTutto = async () => {
     const righePermanenti = [];
     const problemiPermanenti = [];
     try {
-        await scriviMazzo(cdp);
+        await scriviMazzo(cdp, MAZZO_PROVA());
         console.log('misura del tavolo Magic · telefono touch (pointer: coarse)\n');
         console.log('misura'.padEnd(34) + 'mull'.padEnd(7) + 'm.carta'.padEnd(9) + 'campo'.padEnd(9) + 'mano'.padEnd(9) + 'tasto'.padEnd(7) + 'coarse');
         for (const misura of MISURE) {
