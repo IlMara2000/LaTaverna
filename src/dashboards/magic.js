@@ -513,8 +513,12 @@ export function showMagicDashboard(container, options = {}) {
 
     const sheetLimits = modal => {
         const available = modal.clientHeight || window.innerHeight;
-        // Resting drawer shows the card name only, so the artwork keeps the stage.
-        const min = Math.round(Math.min(200, Math.max(160, available * 0.2)));
+        // The drawer fills the space left under the card instead of leaving a band above it.
+        const width = modal.clientWidth || window.innerWidth;
+        const art = modal.querySelector('.mv-modal-art');
+        const ratio = art?.naturalWidth ? art.naturalHeight / art.naturalWidth : 680 / 488;
+        const card = Math.round(Math.max(0, width - 24) * ratio);
+        const min = Math.round(Math.min(Math.max(152, available - 56 - card - 8), available * 0.55));
         return { min, max: Math.max(min, available - 56) };
     };
     const setCardSheet = open => {
