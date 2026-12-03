@@ -480,7 +480,7 @@ export function showMagicDashboard(container, options = {}) {
             : '';
         const commanderSection = activeDeck ? `<section class="mv-commanders"><div class="mv-panel-heading"><div><h3>Comandanti del mazzo <span>${commanderCards.length}/2</span></h3><p>Imposta il comandante, o la coppia di comandanti, del mazzo selezionato.</p></div></div><div class="mv-commander-list">${commanderCards.map(card => `<div class="mv-deck-card">${cardTile(card,'deck')}<div class="mv-quantity-tools"><button class="mv-text-button" type="button" data-remove-commander="${esc(card.id)}">Rimuovi</button></div></div>`).join('') || '<p class="mv-empty">Nessun comandante impostato: cerca una creatura leggendaria qui sotto.</p>'}</div>${commanderCards.length >= 2 ? '' : '<label class="mv-search"><span>⌕</span><input id="mv-commander-search" type="search" placeholder="Cerca un comandante…"></label>'}<div id="mv-commander-results" class="mv-search-results">${commanderSearchResults.map(card => `<button type="button" data-add-commander="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>+ Aggiungi</small></button>`).join('')}</div></section>` : '';
         container.innerHTML = `<main class="magic-page magic-viewer">
-          <div class="mv-platform-tools"><button type="button" data-mtcg-tool="mtcg">← MTCG</button><button type="button" data-mtcg-tool="cardCounter">Segnapunti</button><button type="button" data-mtcg-tool="proxyPrinter">MTG Proxy Printer</button></div><header class="mv-heading"><div><span class="mv-eyebrow">LA TAVERNA · ARCHIVIO MAGIC</span><h1>Le tue carte</h1><p>Cerca, consulta e organizza la tua raccolta.</p><p class="legal-inline-note">Magic: The Gathering è un marchio di Wizards of the Coast. Dati e immagini da Scryfall; nessuna affiliazione.</p></div></header>
+          <div class="mv-platform-tools"><button type="button" data-mtcg-tool="mtcg">← MTCG</button><button type="button" data-mtcg-tool="cardCounter">Segnapunti</button><button type="button" data-mtcg-tool="proxyPrinter">MTG Proxy Printer</button></div><header class="mv-heading"><div><span class="mv-eyebrow">La Taverna · Archivio Magic</span><h1>Le tue carte</h1><p>Cerca, consulta e organizza la tua raccolta.</p><p class="legal-inline-note">Magic: The Gathering è un marchio di Wizards of the Coast. Dati e immagini da Scryfall; nessuna affiliazione.</p></div></header>
           <nav class="mv-tabs" aria-label="Sezioni Magic">
             <button type="button" data-tab="collezione" aria-selected="${tab==='collezione'}">Collezione <span>${cards.length}</span></button>
             <button type="button" data-tab="mazzi" aria-selected="${tab==='mazzi'}">Mazzi <span>${decks.length}</span></button>
@@ -513,8 +513,15 @@ export function showMagicDashboard(container, options = {}) {
 
     const sheetLimits = modal => {
         const available = modal.clientHeight || window.innerHeight;
-        const min = Math.round(Math.min(320, Math.max(196, available * 0.36)));
+        // Resting drawer shows the card name only, so the artwork keeps the stage.
+        const min = Math.round(Math.min(200, Math.max(160, available * 0.2)));
         return { min, max: Math.max(min, available - 56) };
+    };
+    const setCardSheet = open => {
+        const modal = container.querySelector('.mv-modal');
+        if (!modal || !sheetEnabled()) return;
+        sheetExpanded = open;
+        applySheet(modal, open ? sheetLimits(modal).max : sheetLimits(modal).min);
     };
     const applySheet = (modal, height) => {
         if (!modal) return;
@@ -1009,8 +1016,9 @@ export function showMagicDashboard(container, options = {}) {
         art?.addEventListener('pointerup', event => {
             if (!swipe) return;
             const dx = event.clientX-swipe[0], dy = event.clientY-swipe[1]; swipe = null;
+            // Sideways moves between cards; up and down opens or closes the card's effect below.
             if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)*1.5) { browseCard(dx < 0 ? 1 : -1); return; }
-            if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx)*1.5) browseCard(dy < 0 ? 1 : -1);
+            if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx)*1.5) { if (sheetEnabled()) setCardSheet(dy > 0); else browseCard(dy < 0 ? 1 : -1); }
         });
         art?.addEventListener('pointercancel', () => { swipe = null; });
         art?.addEventListener('dragstart', event => event.preventDefault());
@@ -1166,6 +1174,6 @@ export function showMagicDashboard(container, options = {}) {
 
 function renderShare(container, share) {
     window.__magicCleanup?.();
-    container.innerHTML='<main class="magic-page magic-viewer"><header class="mv-heading"><div><span class="mv-eyebrow">LA TAVERNA · CONDIVISIONE</span><h1>Carte Magic</h1><p>Carico le carte condivise…</p><p class="legal-inline-note">Magic: The Gathering è un marchio di Wizards of the Coast. Dati e immagini da Scryfall; nessuna affiliazione.</p></div></header><section id="mv-shared" class="mv-panel"></section></main>';
+    container.innerHTML='<main class="magic-page magic-viewer"><header class="mv-heading"><div><span class="mv-eyebrow">La Taverna · Condivisione</span><h1>Carte Magic</h1><p>Carico le carte condivise…</p><p class="legal-inline-note">Magic: The Gathering è un marchio di Wizards of the Coast. Dati e immagini da Scryfall; nessuna affiliazione.</p></div></header><section id="mv-shared" class="mv-panel"></section></main>';
     void loadPublicMagicShare(share).then(data=>{const root=container.querySelector('#mv-shared');if(!root)return;root.innerHTML=`<h2>${esc(data.name||'Collezione condivisa')}</h2><div class="mv-grid">${(data.cards||[]).map(card=>`<article class="mv-card"><span class="mv-art">${card.image?`<img src="${esc(card.image)}" alt="${esc(card.name)}">`:''}</span><strong>${esc(card.name)}</strong><small>×${card.quantity}</small></article>`).join('')}</div>`;}).catch(error=>{const root=container.querySelector('#mv-shared');if(root)root.textContent=error.message;});
 }

@@ -1,7 +1,7 @@
 #ui .magic-viewer { width:min(100%,1180px); margin:0 auto; padding:24px clamp(14px,3vw,32px) 90px; color:#fbf7ff; }
 #ui .magic-viewer button, #ui .magic-viewer input, #ui .magic-viewer select { font:inherit; }
 #ui .mv-heading { display:flex; flex-direction:column; align-items:center; gap:6px; margin:0 0 20px; padding:4px 2px; text-align:center; }
-#ui .mv-eyebrow { color:#c5a5e8; font-size:10px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+#ui .mv-eyebrow { color:#c5a5e8; font-size:11px; font-weight:600; letter-spacing:.02em; }
 #ui .mv-heading h1 { margin:8px 0; color:#fff; font-size:clamp(30px,5vw,46px); }
 #ui .mv-heading p { margin:0; color:#d8cae5; }
 #ui .mv-tabs { display:flex; gap:8px; margin:18px 0 8px; border-bottom:1px solid #ffffff30; }
@@ -21,7 +21,7 @@
 #ui .mv-panel-heading .mv-deck-filter { flex:0 0 auto; max-width:340px; }
 #ui .mv-panel-heading h2 { margin:5px 0; color:#38204b; font-size:clamp(24px,4vw,32px); }
 #ui .mv-panel-heading p { margin:0; color:#70647b; font-size:14px; }
-#ui .mv-panel-heading>strong { flex:none; padding:11px 14px; border-radius:14px; color:#58347a; background:#efe5fa; }
+#ui .mv-panel-heading>strong { flex:none; color:#6d4c86; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 #ui .mv-import { display:flex; flex-direction:column; align-items:center; gap:14px; margin:14px 0; padding:17px; border:1px solid #e8dff0; border-radius:17px; background:linear-gradient(140deg,#fff,#f5effb); box-shadow:0 5px 15px #4623620d; text-align:center; }
 #ui .mv-import h3 { margin:0 0 5px; color:#3d2850; }
 #ui .mv-import p { margin:0; color:#74697c; font-size:13px; }
@@ -144,7 +144,7 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 /* Original TCG artwork, at text size in costs and rules text. */
 #ui .magic-viewer .tcg-symbol { display:inline-block; width:1.15em; height:1.15em; min-width:1.15em; max-width:none; margin:0 .06em; vertical-align:-.18em; object-fit:contain; border:0; border-radius:0; box-shadow:none; }
 #ui .magic-viewer .mv-card-meta .tcg-symbol { width:17px; height:17px; min-width:17px; }
-#ui .mv-modal-copy .mv-eyebrow { letter-spacing:normal; }
+#ui .mv-modal-copy .mv-eyebrow { color:#6f5387; }
 #ui .mv-export > small { flex-basis:100%; color:#62536c; line-height:1.5; }
 #ui .mv-export button:disabled { opacity:.5; cursor:not-allowed; }
 /* Keep the export choices readable when global dark form styles are active. */
@@ -169,7 +169,7 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-commanders { margin:0 0 4px; padding:16px 16px 4px; border:1px solid #d9c9e6; border-radius:16px; background:#fbf7fe; }
 #ui .mv-commanders .mv-panel-heading { align-items:flex-start; margin-bottom:12px; }
 #ui .mv-commanders .mv-panel-heading h3 { margin:4px 0; color:#38204b; font-size:19px; }
-#ui .mv-commanders .mv-panel-heading h3 span { margin-left:6px; padding:3px 8px; border-radius:20px; font-size:12px; font-weight:700; background:#e9dff3; }
+#ui .mv-commanders .mv-panel-heading h3 span { margin-left:6px; color:#6d4c86; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 #ui .mv-commanders .mv-panel-heading p { margin:0; color:#70647b; font-size:13px; }
 #ui .mv-commander-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
 #ui .mv-commander-list .mv-empty { margin:0 0 12px; }
@@ -194,9 +194,9 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 @media(max-width:1024px) {
  #ui .mv-modal-backdrop { padding:0; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); background:linear-gradient(160deg,#231333,#503762); }
  #ui .mv-modal { display:block; width:100%; height:100%; max-height:100%; overflow:hidden; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
- /* The artwork is centred in the stage above the drawer, so the same fixed stage looks deliberate instead of leaving a gap at the bottom. */
- #ui .mv-modal-art { position:absolute; top:calc(8px + max(0px, (100% - var(--mv-sheet-min, 320px) - 16px - clamp(190px,44dvh,420px)) * .5)); left:0; right:0; width:100%; height:clamp(190px,44dvh,420px); max-height:none; padding:0 22px; border-radius:0; box-shadow:none; object-fit:contain; touch-action:none; }
- #ui .mv-modal-copy { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; height:36dvh; min-height:0; padding:0; overflow:hidden; border:1px solid #ffffffb0; border-bottom:0; border-radius:28px 28px 0 0; background:linear-gradient(140deg,#fff,#efe3f8); box-shadow:0 -8px 30px #170a2433,inset 0 2px #fff; text-align:left; transition:height .26s cubic-bezier(.2,.8,.25,1); }
+ /* The artwork keeps the whole stage above the resting drawer, anchored to the drawer edge. */
+ #ui .mv-modal-art { position:absolute; top:calc(12px + env(safe-area-inset-top)); left:0; right:0; width:100%; height:calc(100% - var(--mv-sheet-min, 320px) - 20px); max-height:none; padding:0 12px; border-radius:0; box-shadow:none; object-fit:contain; object-position:center bottom; touch-action:none; }
+ #ui .mv-modal-copy { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; height:24dvh; min-height:0; padding:0; overflow:hidden; border:1px solid #ffffffb0; border-bottom:0; border-radius:28px 28px 0 0; background:linear-gradient(140deg,#fff,#efe3f8); box-shadow:0 -8px 30px #170a2433,inset 0 2px #fff; text-align:left; transition:height .26s cubic-bezier(.2,.8,.25,1); }
  #ui .mv-modal.is-sheet-dragging .mv-modal-copy { transition:none; }
  #ui .mv-sheet-grab { display:grid; place-items:center; flex:none; height:26px; border:0; background:transparent; cursor:grab; touch-action:none; user-select:none; -webkit-tap-highlight-color:transparent; }
  #ui .mv-sheet-grab span { width:46px; height:5px; border-radius:3px; background:#c3abd6; box-shadow:0 1px 0 #fff; }
@@ -204,7 +204,7 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
  #ui .mv-sheet-body { display:block; flex:1; width:100%; max-width:760px; min-height:0; margin:0 auto; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px 22px calc(28px + env(safe-area-inset-bottom)); }
  #ui .mv-modal-copy h2 { font-size:22px; }
  #ui .mv-modal-effect { font-size:15px; line-height:1.6; }
- #ui .mv-modal-close { position:fixed; z-index:2; top:calc(env(safe-area-inset-top) + 8px); right:12px; width:44px; height:44px; }
+ #ui .mv-modal-close { position:fixed; z-index:2; top:calc(env(safe-area-inset-top) + 8px); left:12px; right:auto; width:44px; height:44px; }
  #ui .mv-grid { grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:16px; }
 }
 /* A 240px deck sidebar leaves a single oversized card column on portrait tablets, so the deck list scrolls horizontally instead. */
@@ -236,7 +236,7 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
    è l'unica parte che finisce all'OCR. */
 #ui .mv-camera__guide { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:min(86%,360px); aspect-ratio:63/88; border:2px dashed #ffd682cc; border-radius:12px; box-shadow:0 0 0 100vmax #00000066; }
 #ui .mv-camera__title { position:absolute; top:3%; left:4%; right:4%; height:13%; border:2px solid #b8ffd0; border-radius:6px; background:#b8ffd014; box-shadow:0 0 10px #b8ffd040; }
-#ui .mv-camera__guide-label { position:absolute; inset-inline:0; bottom:6px; text-align:center; white-space:nowrap; overflow:hidden; color:#ffd682; font-size:11px; letter-spacing:.06em; text-transform:uppercase; text-shadow:0 1px 3px #000; }
+#ui .mv-camera__guide-label { position:absolute; inset-inline:0; bottom:6px; text-align:center; white-space:nowrap; overflow:hidden; color:#ffd682; font-size:11px; text-shadow:0 1px 3px #000; }
 #ui .mv-camera__matches { display:grid; gap:6px; }
 #ui .mv-camera__match { display:grid; gap:2px; padding:9px 11px; border:1px solid #ffffff2e; border-radius:10px; background:#ffffff10; color:#f4ecff; font:inherit; text-align:left; cursor:pointer; }
 #ui .mv-camera__match strong { font-size:14px; }
