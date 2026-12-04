@@ -4017,6 +4017,13 @@ platform-layout.css per centratura di pagina e giustificazione). */
        letter-spacing: 0.02em;
    }
 
+   /* Stesso corpo dentro i cassetti della sessione (azione, aggiungi, ordina,
+      prossimo, aggiungi token): erano rimasti al 13,6px con 1px di tracking. */
+   .dnd-session-panel :is(.btn-back-glass, .btn-primary) {
+       font-size: 0.78rem;
+       letter-spacing: 0.02em;
+   }
+
    .dnd-table-area .btn-back-glass,
    .dnd-table-topbar strong,
    .dnd-session-hud,
