@@ -6607,10 +6607,10 @@ platform-layout.css per centratura di pagina e giustificazione). */
            grid-template-columns: 1fr 64px;
        }
 
-       /* La barra dei comandi del tavolo ha una regola sola, sotto: qui
-          restano le altre parti della sessione mobile. */
+       /* La barra dei comandi del tavolo e la posizione dell'HUD hanno una
+          sola sorgente (la regola sotto e navigation.css): qui restano le
+          altre parti della sessione mobile. */
        .dnd-session-hud {
-           top: 118px;
            max-width: calc(100% - 24px);
            padding: 9px 12px;
        }
