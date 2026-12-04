@@ -113,6 +113,7 @@ html[data-theme="amethyst"] :is(.btn-primary, .reading-primary, .shop-primary-ac
 html[data-theme="amethyst"] :is(
     .settings-nav button.active, .dnd-tabs button.active,
     .session-tool-switcher button.active, .session-tool-switcher button.is-active,
+    .dnd-panel-toggle[aria-expanded="true"],
     .manual-filter-button.active, .manual-complete-tabs button.active,
     .manual-section-manuals button.active, .manual-reader-page-strip button.active,
     .reading-tabs button[aria-current], .shop-filters button.active,

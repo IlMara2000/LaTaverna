@@ -4006,11 +4006,15 @@ platform-layout.css per centratura di pagina e giustificazione). */
        flex: 0 0 auto;
    }
 
-   /* Bersaglio di tocco come nei tavoli di carte; dopo il gruppo qui sopra,
-      che altrimenti terrebbe i 42px. */
+   /* Corpo e spaziatura come i comandi dei tavoli di carte (.s40-button,
+      .scopa-button): 12,5px, tracking minimo, 10x14. Dopo il gruppo qui
+      sopra, che altrimenti terrebbe i 42px e il 13,6px con 1px di tracking. */
    .dnd-table-topbar .btn-back-glass {
        min-width: 44px;
        min-height: 44px;
+       padding: 10px 14px;
+       font-size: 0.78rem;
+       letter-spacing: 0.02em;
    }
 
    .dnd-table-area .btn-back-glass,
@@ -4042,13 +4046,8 @@ platform-layout.css per centratura di pagina e giustificazione). */
        flex: 0 0 auto;
    }
 
-   .dnd-panel-toggle.active,
-   .dnd-panel-toggle[aria-expanded="true"] {
-       border-color: rgba(255, 201, 60, 0.44);
-       background: rgba(255, 220, 133, 0.88);
-       color: #0e0f12;
-       box-shadow: 0 0 18px rgba(16, 185, 129, 0.18);
-   }
+   /* Lo stato aperto di STRUMENTI/CHAT è lo stato selezionato comune, in
+      amethyst-glass: qui non ci sono più due riempimenti in competizione. */
 
    .map-control-row {
        display: flex;
@@ -9340,8 +9339,9 @@ body.manual-page-modal-open .floating-trigger {
         display: none;
     }
 
+    /* Variante compatta, la stessa dei tavoli di carte su schermo stretto. */
     .dnd-table-topbar .btn-back-glass {
-        padding: 8px 10px;
+        padding: 8px 11px;
     }
 
     .map-control-row {
