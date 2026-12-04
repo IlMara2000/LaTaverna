@@ -4359,6 +4359,9 @@ platform-layout.css per centratura di pagina e giustificazione). */
        padding: 11px 12px;
        background: var(--accent-gradient);
        color: white;
+       /* Stesso corpo dei comandi del tavolo, non quello ereditato a 13,33px. */
+       font-size: 0.78rem;
+       letter-spacing: 0.02em;
        font-weight: 900;
        cursor: pointer;
        transition: transform var(--motion-fast) var(--ease-spring),
