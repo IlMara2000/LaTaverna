@@ -51,7 +51,7 @@ function renderSidebarContent(container, context) {
             <div class="sidebar-actions" style="display: flex; flex-direction: column; gap: 12px;">
                 ${showLogoutItem ? `<button class="btn-glass sidebar-nav-item sidebar-logout" id="nav-logout" type="button" style="margin-bottom: 12px;">${logoutLabel}</button>` : ''}
 
-                <a class="btn-glass sidebar-nav-item" id="nav-home" data-context="home" href="/" style="font-size: 0.8rem; padding: 12px;">
+                <a class="btn-glass sidebar-nav-item" id="nav-home" data-context="home" href="/" style="padding: 12px;">
                     TAVERNA
                 </a>
 
@@ -71,15 +71,15 @@ function renderSidebarContent(container, context) {
 
                 <div class="sidebar-divider" style="height: 1px; background: rgba(255,255,255,0.1); margin-bottom: 10px;"></div>
 
-                <button class="btn-glass sidebar-nav-item" id="nav-profile" data-context="profile" style="font-size: 0.8rem; padding: 12px;">
+                <button class="btn-glass sidebar-nav-item" id="nav-profile" data-context="profile" style="padding: 12px;">
                     PROFILO
                 </button>
 
-                <button class="btn-glass sidebar-nav-item" id="nav-settings" data-context="settings" style="font-size: 0.8rem; padding: 12px;">
+                <button class="btn-glass sidebar-nav-item" id="nav-settings" data-context="settings" style="padding: 12px;">
                     IMPOSTAZIONI
                 </button>
 
-                <button class="btn-glass" id="sideMusicCenterBtn" style="font-size: 0.8rem; padding: 12px;">
+                <button class="btn-glass" id="sideMusicCenterBtn" style="padding: 12px;">
                     LIBRERIA MUSICALE
                 </button>
 
@@ -91,7 +91,7 @@ function renderSidebarContent(container, context) {
                     <a href="/segnala">SEGNALA</a>
                 </div>
                 
-                <button id="btn-fix-games" class="btn-glass" type="button" title="Aggiorna la vista corrente senza perdere i dati" style="font-size: 0.8rem; padding: 12px;">
+                <button id="btn-fix-games" class="btn-glass" type="button" title="Aggiorna la vista corrente senza perdere i dati" style="padding: 12px;">
                     AGGIORNA PAGINA
                 </button>
 

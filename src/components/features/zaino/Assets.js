@@ -42,7 +42,7 @@ export async function showAssets(container) {
                         <h1 style="font-size: 1.8rem; font-weight: 900; margin:0;">LO ZAINO 🎒</h1>
                         <p style="font-size: 10px; opacity: 0.5; margin:0; text-transform: uppercase; letter-spacing: 1px;">Equipaggiamento & Mappe</p>
                     </div>
-                    <button id="assetBack" class="sidebar-btn" style="width:auto; margin:0; padding:8px 15px; font-size:12px; border-radius:100px;">ESCI</button>
+                    <button id="assetBack" class="sidebar-btn" style="width:auto; margin:0; padding:8px 15px; border-radius:100px;">ESCI</button>
                 </header>
 
                 <div class="glass-box" style="text-align:center; padding: 20px; border-style: dashed; border-width: 2px;">
