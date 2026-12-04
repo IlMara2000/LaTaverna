@@ -25,6 +25,9 @@
           dei dadi e dashboard leggono da qui invece di ripetere 0.78rem/0.02em. */
        --btn-font: 0.78rem;
        --btn-tracking: 0.02em;
+       /* Corpo compatto per chip secondari (RIMUOVI, strip meteo): un gradino
+          sotto --btn-font, senza toccare i controlli segmentati (13px). */
+       --btn-font-sm: 0.72rem;
        --surface-elevated: rgba(75, 42, 123, 0.28);
        --safe-top: env(safe-area-inset-top, 0px);
        --safe-right: env(safe-area-inset-right, 0px);
@@ -3193,7 +3196,7 @@ platform-layout.css per centratura di pagina e giustificazione). */
        border-radius: 12px;
        background: rgba(255, 255, 255, 0.055);
        color: rgba(255, 255, 255, 0.74);
-       font-size: 0.72rem;
+       font-size: var(--btn-font-sm);
        font-weight: 900;
        cursor: pointer;
        transition: transform var(--motion-fast) var(--ease-spring), border-color var(--motion-fast) ease, background var(--motion-fast) ease;
@@ -3367,7 +3370,7 @@ platform-layout.css per centratura di pagina e giustificazione). */
        color: #ff7582;
        /* Era 9,28px: sotto ogni soglia di lettura, su un comando distruttivo.
           Il nome accanto trunca, quindi la riga regge anche a 320. */
-       font-size: 0.72rem;
+       font-size: var(--btn-font-sm);
        font-weight: 900;
        cursor: pointer;
    }
