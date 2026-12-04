@@ -8683,6 +8683,13 @@ body.manual-page-modal-open .floating-trigger {
     min-width: 220px;
 }
 
+/* Corpo unico per i comandi delle card della dashboard: ENTRA, MODIFICA ed
+   ELIMINA stanno nella stessa riga, quindi seguono la stessa misura. */
+.dnd-inline-actions :is(.btn-back-glass, .btn-primary) {
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+}
+
 .dnd-tabs button {
     text-align: center;
 }
