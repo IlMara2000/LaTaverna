@@ -4006,6 +4006,13 @@ platform-layout.css per centratura di pagina e giustificazione). */
        flex: 0 0 auto;
    }
 
+   /* Bersaglio di tocco come nei tavoli di carte; dopo il gruppo qui sopra,
+      che altrimenti terrebbe i 42px. */
+   .dnd-table-topbar .btn-back-glass {
+       min-width: 44px;
+       min-height: 44px;
+   }
+
    .dnd-table-area .btn-back-glass,
    .dnd-table-topbar strong,
    .dnd-session-hud,
@@ -9324,7 +9331,6 @@ body.manual-page-modal-open .floating-trigger {
 @media (max-width: 1100px) {
     .dnd-table-topbar {
         flex-wrap: wrap;
-        align-items: center;
         gap: 8px;
     }
 
@@ -9336,10 +9342,6 @@ body.manual-page-modal-open .floating-trigger {
 
     .dnd-table-topbar .btn-back-glass {
         padding: 8px 10px;
-    }
-
-    .dnd-session-primary-controls {
-        min-width: 0;
     }
 
     .map-control-row {

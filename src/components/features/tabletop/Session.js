@@ -671,17 +671,16 @@ export async function showSession(container, sessionId, options = {}) {
     window.addEventListener('keydown', handleSessionEscape);
 
     // Keep the HUD below the actual toolbar, including wrapped mobile controls.
-    // The height is read once right away too: ResizeObserver only speaks on
-    // changes, so the first frame would otherwise sit on the CSS fallback.
+    // Read once right away too: ResizeObserver only speaks on changes, so the
+    // first frame would otherwise sit on the CSS fallback.
     const sessionToolbar = container.querySelector('.dnd-table-topbar');
     const syncToolbarHeight = () => {
-        if (!sessionShell || !sessionToolbar) return;
+        if (!sessionToolbar) return;
         sessionShell.style.setProperty('--session-toolbar-height', `${sessionToolbar.offsetHeight}px`);
     };
     const toolbarObserver = new ResizeObserver(syncToolbarHeight);
     toolbarObserver.observe(sessionToolbar);
     syncToolbarHeight();
-    requestAnimationFrame(syncToolbarHeight);
 
     const tabletopDiv = container.querySelector('#tabletop-container');
     showTabletop(tabletopDiv, sessionId, {

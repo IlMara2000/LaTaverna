@@ -100,13 +100,7 @@ body.taverna-menu-open #nav-home-btn { visibility: hidden; }
 #ui .dnd-left-panel { padding-bottom: calc(88px + var(--menu-bottom-gap)); }
 #ui .dnd-panel-close { width: 44px; height: 44px; flex-basis: 44px; }
 #ui .dnd-table-topbar { top: calc(var(--safe-top) + 16px); left: max(16px, var(--safe-left)); right: max(16px, var(--safe-right)); }
-/* Solo la misura minima: l'aspetto dei comandi del tavolo arriva dallo stile
-   nativo (amethyst-glass), perché liquid-glass li tiene fuori dalla lista del
-   vetro come fa con i tavoli di carte. Due sorgenti che si sovrascrivevano
-   tenevano i bottoni del D&D fuori dal resto della piattaforma. */
-#ui .dnd-table-topbar button { min-width: 44px; min-height: 44px; }
-/* L'HUD segue l'altezza reale della barra: Session.js la misura e la scrive
-   in --session-toolbar-height, così vale anche quando i comandi vanno a capo. */
+/* L'HUD parte sotto l'altezza reale della barra, anche quando va a capo. */
 #ui .dnd-session-hud { top: calc(var(--safe-top) + 28px + var(--session-toolbar-height, 100px)); }
 #ui .dnd-dice-bar { bottom: calc(var(--safe-bottom) + 12px); }
 
