@@ -155,6 +155,10 @@ html[data-theme="amethyst"] #ui button:not(
     .magic-match-screen button, .magic-table-root button,
     .scippo-app button, .party-game button,
     .magic-page button,
+    /* Tavolo D&D: barra in alto e barra dei dadi stanno sopra la mappa, quindi
+       restano native come i tavoli di carte (superficie solida e testo chiaro
+       vengono da amethyst-glass, che già copre .btn-back-glass/.btn-primary). */
+    .dnd-table-area *,
     .game-btn-action, .sc-button, .sc-icon-button,
     .scopa-button, .scopa-capture-choice, .scopa-cancel-choice,
     .s40-button, .solitario-control, .mp-button,
@@ -204,8 +208,8 @@ html[data-theme="amethyst"] #ui button:not(
 /* `.game-btn-action` contiene "btn-": senza questo `:not` rientrava qui,
    scavalcando le esclusioni dei tavoli, e i controlli di partita (burraco,
    solo, dama, scacchi, tic tac toe, sigilli) tornavano col vetro addosso. */
-html[data-theme="amethyst"] #ui .btn:not(.game-btn-action),
-html[data-theme="amethyst"] #ui [class*="btn-"]:not(.game-btn-action),
+html[data-theme="amethyst"] #ui .btn:not(.game-btn-action):not(:where(.dnd-table-area *)),
+html[data-theme="amethyst"] #ui [class*="btn-"]:not(.game-btn-action):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui .manual-filter-button,
 html[data-theme="amethyst"] #ui .manual-complete-button,
 html[data-theme="amethyst"] #ui .reading-primary,
@@ -235,8 +239,8 @@ html[data-theme="amethyst"] #ui .route-status button {
 }
 
 
-html[data-theme="amethyst"] #ui .btn:hover:not(.game-btn-action),
-html[data-theme="amethyst"] #ui [class*="btn-"]:hover:not(.game-btn-action),
+html[data-theme="amethyst"] #ui .btn:hover:not(.game-btn-action):not(:where(.dnd-table-area *)),
+html[data-theme="amethyst"] #ui [class*="btn-"]:hover:not(.game-btn-action):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui .reading-primary:hover,
 html[data-theme="amethyst"] #ui .shop-primary-action:hover {
     background: var(--lg-surface-strong), rgb(30 24 38 / 84%) !important;
@@ -266,13 +270,13 @@ html[data-theme="amethyst"] #ui .taverna-home-dock button:not(:disabled):hover {
     border-color: var(--lg-border-dock-hover) !important;
 }
 
-html[data-theme="amethyst"] #ui .btn:active:not(.game-btn-action),
-html[data-theme="amethyst"] #ui [class*="btn-"]:active:not(.game-btn-action) {
+html[data-theme="amethyst"] #ui .btn:active:not(.game-btn-action):not(:where(.dnd-table-area *)),
+html[data-theme="amethyst"] #ui [class*="btn-"]:active:not(.game-btn-action):not(:where(.dnd-table-area *)) {
     box-shadow: var(--lg-inset), 0 4px 14px rgb(0 0 0 / 30%) !important;
 }
 
-html[data-theme="amethyst"] #ui .btn:disabled:not(.game-btn-action),
-html[data-theme="amethyst"] #ui [class*="btn-"]:disabled:not(.game-btn-action) {
+html[data-theme="amethyst"] #ui .btn:disabled:not(.game-btn-action):not(:where(.dnd-table-area *)),
+html[data-theme="amethyst"] #ui [class*="btn-"]:disabled:not(.game-btn-action):not(:where(.dnd-table-area *)) {
     opacity: 0.42;
     filter: grayscale(0.35);
     cursor: default;
@@ -291,7 +295,7 @@ html[data-theme="amethyst"] #ui [class*="btn-"]:disabled:not(.game-btn-action) {
 html[data-theme="amethyst"] #ui button:is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main
-):not(:disabled),
+):not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main
@@ -305,7 +309,7 @@ html[data-theme="amethyst"] #ui a:is(
 html[data-theme="amethyst"] #ui button:is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main
-):hover:not(:disabled),
+):hover:not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main
@@ -319,7 +323,7 @@ html[data-theme="amethyst"] #ui a:is(
 html[data-theme="amethyst"] #ui button:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
     .shop-back, .reading-secondary, .shop-secondary-action
-):not(:disabled),
+):not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
     .shop-back, .reading-secondary, .shop-secondary-action
@@ -335,7 +339,7 @@ html[data-theme="amethyst"] #ui a:is(
 html[data-theme="amethyst"] #ui button:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
     .shop-back, .reading-secondary, .shop-secondary-action
-):hover:not(:disabled),
+):hover:not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
     .shop-back, .reading-secondary, .shop-secondary-action
@@ -436,7 +440,7 @@ html[data-theme="amethyst"] :is(
 html[data-theme="amethyst"] #ui :is(a, button):is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main, .app-cta
-) {
+):not(:where(.dnd-table-area *)) {
     backdrop-filter: var(--lg-filter) !important;
     -webkit-backdrop-filter: var(--lg-filter) !important;
     background: var(--lg-surface-primary), rgb(59 33 96 / 82%) !important;
@@ -448,7 +452,7 @@ html[data-theme="amethyst"] #ui :is(a, button):is(
 html[data-theme="amethyst"] #ui :is(a, button):is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main, .app-cta
-):hover {
+):hover:not(:where(.dnd-table-area *)) {
     background: var(--lg-surface-primary-hover), rgb(66 38 107 / 86%) !important;
     border-color: var(--lg-border-primary-hover) !important;
     box-shadow: var(--lg-shadow-primary) !important;

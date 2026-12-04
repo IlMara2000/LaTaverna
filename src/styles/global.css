@@ -6607,33 +6607,8 @@ platform-layout.css per centratura di pagina e giustificazione). */
            grid-template-columns: 1fr 64px;
        }
 
-       .dnd-table-topbar {
-           align-items: stretch;
-           flex-wrap: wrap;
-           top: calc(10px + env(safe-area-inset-top));
-           left: 10px;
-           right: 10px;
-           gap: 8px;
-       }
-
-       .dnd-table-topbar strong {
-           display: none;
-       }
-
-       .dnd-session-primary-controls {
-           width: 100%;
-           justify-content: flex-start;
-       }
-
-       .map-control-row {
-           width: 100%;
-           justify-content: flex-start;
-           flex-wrap: nowrap;
-           overflow-x: auto;
-           padding-bottom: 2px;
-           -webkit-overflow-scrolling: touch;
-       }
-
+       /* La barra dei comandi del tavolo ha una regola sola, sotto: qui
+          restano le altre parti della sessione mobile. */
        .dnd-session-hud {
            top: 118px;
            max-width: calc(100% - 24px);
@@ -9338,4 +9313,54 @@ body.manual-page-modal-open .floating-trigger {
         line-height: 1.3;
     }
     html:not(.table-rotated) .game-btn-action { font-size: 0.72rem; min-height: 40px; }
+}
+
+/* Barra comandi del tavolo D&D: sotto i 1100px non ci sta su una riga sola
+   (comandi sessione + titolo + sette comandi mappa) e la riga della mappa
+   usciva dallo schermo: a 390px GRIGLIA, GIORNO e CHAT finivano oltre il
+   bordo destro, invisibili e non cliccabili. Come nei tavoli di carte la
+   testata va a capo in righe ordinate e scorre in orizzontale solo quando i
+   comandi non entrano, senza mai sfondare il viewport. */
+@media (max-width: 1100px) {
+    .dnd-table-topbar {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Il titolo della sessione è già nell'HUD sotto la barra: qui rubava la
+       riga che serve ai comandi. */
+    .dnd-table-topbar strong {
+        display: none;
+    }
+
+    .dnd-table-topbar .btn-back-glass {
+        padding: 8px 10px;
+    }
+
+    .dnd-session-primary-controls {
+        min-width: 0;
+    }
+
+    .map-control-row {
+        /* Senza min-width:0 il flex item resta largo quanto il contenuto
+           (nowrap) e overflow-x non ha nulla da far scorrere: la riga
+           usciva dallo schermo invece di scorrere dentro. */
+        min-width: 0;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* Telefono in verticale: i sette comandi mappa non entrano in 358px senza
+   scendere sotto i 44px di tocco, quindi vanno a capo invece di nascondersi
+   dietro uno scorrimento orizzontale (CHAT e GIORNO restavano fuori vista). */
+@media (max-width: 560px) {
+    .map-control-row {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
 }
