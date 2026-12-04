@@ -4361,6 +4361,12 @@ platform-layout.css per centratura di pagina e giustificazione). */
    .roll-btn {
        flex: 0 0 auto;
        min-width: 48px;
+       /* Bersaglio da 44px: la barra è già più alta della riga di chip, quindi
+          la barra resta 64px. */
+       min-height: 44px;
+       display: inline-flex;
+       align-items: center;
+       justify-content: center;
        border: 0;
        border-radius: 12px;
        padding: 11px 12px;
