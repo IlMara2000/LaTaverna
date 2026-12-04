@@ -21,6 +21,10 @@
        --motion-med: 360ms;
        --motion-slow: 620ms;
        --focus-ring: 0 0 0 3px rgba(255, 201, 60, 0.2), 0 0 0 1px rgba(255, 201, 60, 0.65);
+       /* Corpo unico dei comandi: barra del tavolo, cassetti della sessione, chip
+          dei dadi e dashboard leggono da qui invece di ripetere 0.78rem/0.02em. */
+       --btn-font: 0.78rem;
+       --btn-tracking: 0.02em;
        --surface-elevated: rgba(75, 42, 123, 0.28);
        --safe-top: env(safe-area-inset-top, 0px);
        --safe-right: env(safe-area-inset-right, 0px);
@@ -4015,15 +4019,15 @@ platform-layout.css per centratura di pagina e giustificazione). */
        min-width: 44px;
        min-height: 44px;
        padding: 10px 14px;
-       font-size: 0.78rem;
-       letter-spacing: 0.02em;
+       font-size: var(--btn-font);
+       letter-spacing: var(--btn-tracking);
    }
 
    /* Stesso corpo dentro i cassetti della sessione (azione, aggiungi, ordina,
       prossimo, aggiungi token): erano rimasti al 13,6px con 1px di tracking. */
    .dnd-session-panel :is(.btn-back-glass, .btn-primary) {
-       font-size: 0.78rem;
-       letter-spacing: 0.02em;
+       font-size: var(--btn-font);
+       letter-spacing: var(--btn-tracking);
    }
 
    .dnd-table-area .btn-back-glass,
@@ -4375,8 +4379,8 @@ platform-layout.css per centratura di pagina e giustificazione). */
        background: var(--accent-gradient);
        color: white;
        /* Stesso corpo dei comandi del tavolo, non quello ereditato a 13,33px. */
-       font-size: 0.78rem;
-       letter-spacing: 0.02em;
+       font-size: var(--btn-font);
+       letter-spacing: var(--btn-tracking);
        font-weight: 900;
        cursor: pointer;
        transition: transform var(--motion-fast) var(--ease-spring),
@@ -8690,8 +8694,8 @@ body.manual-page-modal-open .floating-trigger {
    stanno nella stessa schermata, quindi seguono la stessa misura. */
 .dnd-inline-actions :is(.btn-back-glass, .btn-primary),
 .dnd-section-actions :is(.btn-back-glass, .btn-primary) {
-    font-size: 0.78rem;
-    letter-spacing: 0.02em;
+    font-size: var(--btn-font);
+    letter-spacing: var(--btn-tracking);
 }
 
 .dnd-tabs button {
