@@ -153,7 +153,7 @@ html[data-theme="amethyst"] #ui :is(
         0 1px 2px rgb(0 0 0 / 30%),
         0 10px 26px rgb(255 201 60 / 28%) !important;
     font-weight: 700;
-    letter-spacing: .015em;
+    letter-spacing: var(--btn-tracking);
     transition:
         transform var(--ab-dur) var(--ab-spring),
         box-shadow var(--ab-dur) var(--ab-ease),

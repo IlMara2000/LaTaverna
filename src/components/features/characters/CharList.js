@@ -39,7 +39,7 @@ export async function initCharacters(container) {
                         <h1 class="main-title" style="font-size: 1.8rem; margin:0; line-height:1; text-align: left;">I TUOI EROI</h1>
                         <p style="font-size: 11px; opacity: 0.5; margin:5px 0 0 0; text-transform: uppercase; letter-spacing: 1px;">Gestione Personaggi</p>
                     </div>
-                    <button id="charBack" class="btn-back-glass" style="width:auto; margin:0; padding:10px 15px; font-size:11px; border-left:none;">← INDIETRO</button>
+                    <button id="charBack" class="btn-back-glass" style="width:auto; margin:0; padding:10px 15px; border-left:none;">← INDIETRO</button>
                 </header>
 
                 <div id="charList" style="display: grid; grid-template-columns: 1fr; gap: 15px;">
