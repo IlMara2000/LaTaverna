@@ -3361,7 +3361,9 @@ platform-layout.css per centratura di pagina e giustificazione). */
        padding: 7px 8px;
        background: rgba(255, 71, 87, 0.1);
        color: #ff7582;
-       font-size: 0.58rem;
+       /* Era 9,28px: sotto ogni soglia di lettura, su un comando distruttivo.
+          Il nome accanto trunca, quindi la riga regge anche a 320. */
+       font-size: 0.72rem;
        font-weight: 900;
        cursor: pointer;
    }
@@ -8683,9 +8685,11 @@ body.manual-page-modal-open .floating-trigger {
     min-width: 220px;
 }
 
-/* Corpo unico per i comandi delle card della dashboard: ENTRA, MODIFICA ed
-   ELIMINA stanno nella stessa riga, quindi seguono la stessa misura. */
-.dnd-inline-actions :is(.btn-back-glass, .btn-primary) {
+/* Corpo unico per i comandi della dashboard: le azioni delle card (ENTRA,
+   MODIFICA, ELIMINA) e le CTA di testata (NUOVO PERSONAGGIO, NUOVA SESSIONE)
+   stanno nella stessa schermata, quindi seguono la stessa misura. */
+.dnd-inline-actions :is(.btn-back-glass, .btn-primary),
+.dnd-section-actions :is(.btn-back-glass, .btn-primary) {
     font-size: 0.78rem;
     letter-spacing: 0.02em;
 }
