@@ -26,23 +26,13 @@ const ownerBlock = `
     PEC: ${LEGAL.pec}` : ''}</p>
 `;
 
-const nav = `
-    <nav class="legal-nav" aria-label="Documenti legali">
-        <a href="/privacy">Privacy</a>
-        <a href="/termini">Termini</a>
-        <a href="/cookie">Cookie e terzi</a>
-        <a href="/community">Community</a>
-        <a href="/segnala">Segnala contenuto</a>
-    </nav>
-`;
-
 const privacy = `
     <header class="legal-hero">
         <p class="legal-eyebrow">INFORMATIVA</p>
         <h1>Privacy</h1>
         <p>Come trattiamo i dati personali su ${LEGAL.serviceName}. Ultimo aggiornamento: ${LEGAL.updated}.</p>
     </header>
-    ${nav}
+    
     <div class="legal-content">
         <section>
             <h2>1. Titolare del trattamento</h2>
@@ -137,7 +127,7 @@ const terms = `
         <h1>Termini e condizioni</h1>
         <p>Regole per usare ${LEGAL.serviceName}. Ultimo aggiornamento: ${LEGAL.updated}.</p>
     </header>
-    ${nav}
+    
     <div class="legal-content">
         <section>
             <h2>1. Il servizio</h2>
@@ -197,7 +187,7 @@ const cookies = `
         <h1>Cookie e servizi esterni</h1>
         <p>Cosa salviamo nel browser e quali servizi esterni vengono contattati. Ultimo aggiornamento: ${LEGAL.updated}.</p>
     </header>
-    ${nav}
+    
     <div class="legal-content">
         <section>
             <h2>1. Cookie e analytics</h2>
@@ -232,7 +222,7 @@ const community = `
         <h1>Regolamento community</h1>
         <p>Regole di convivenza per chat, profili, Bacheca e contenuti condivisi. Ultimo aggiornamento: ${LEGAL.updated}.</p>
     </header>
-    ${nav}
+    
     <div class="legal-content">
         <section>
             <h2>1. Rispetto</h2>
@@ -270,7 +260,7 @@ const takedown = `
         <h1>Segnala un contenuto</h1>
         <p>Procedura per segnalare contenuti illeciti o lesivi di diritti. Ultimo aggiornamento: ${LEGAL.updated}.</p>
     </header>
-    ${nav}
+    
     <div class="legal-content">
         <section>
             <h2>1. Dove scrivere</h2>

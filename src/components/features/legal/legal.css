@@ -12,6 +12,9 @@
 }
 
 .legal-topbar {
+    /* Il menu flottante sta nell'angolo: lo spazio a destra evita che il
+       nome del servizio ci finisca sotto. */
+    padding-right: 64px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -98,6 +101,10 @@
 
 .legal-article {
     min-width: 0;
+    max-width: 72ch;
+    /* Documento da leggere: titoli e testo restano a sinistra, il default
+       globale centra i titoli e qui non serve. */
+    text-align: left;
     color: #e4daf3;
     font-size: 0.95rem;
     line-height: 1.72;
@@ -114,6 +121,15 @@
     font-size: 0.68rem;
     letter-spacing: 0.22em;
     text-transform: uppercase;
+}
+
+#ui #app .legal-page :is(h1, h2, h3, h4) {
+    text-align: left;
+}
+
+#ui #app .legal-page :is(p, li) {
+    text-align: left;
+    hyphens: manual;
 }
 
 .legal-hero h1 {
@@ -170,6 +186,7 @@
 
 .legal-content p {
     margin: 0 0 10px;
+    text-align: left;
 }
 
 .legal-content ul {

@@ -110,12 +110,18 @@ ritorno restano dov'erano. */
     max-width: 66ch;
 }
 
-/* Intestazioni composte (area legale, libreria): titolo e occhiello stanno
-sullo stesso asse anche quando non sono figli diretti di <header>. */
-#ui #app :is(.legal-hero, .reading-heading) :is(h1, h2, .legal-eyebrow, .reading-eyebrow, p) {
+/* Intestazioni composte: in libreria titolo e occhiello stanno sullo stesso
+   asse centrato anche quando non sono figli diretti di <header>. L'area
+   legale è un documento da leggere e resta allineata a sinistra. */
+#ui #app .reading-heading :is(h1, h2, .reading-eyebrow, p) {
     width: 100%;
     margin-inline: auto;
     text-align: center;
+}
+
+#ui #app .legal-hero :is(h1, h2, .legal-eyebrow, p) {
+    width: 100%;
+    text-align: left;
 }
 
 /* Le barre di comandi seguono lo stesso asse delle intestazioni. */
@@ -123,14 +129,14 @@ sullo stesso asse anche quando non sono figli diretti di <header>. */
     justify-content: center;
 }
 
-/* 8. Testo corrente giustificato sui schermi larghi: la colonna resta piena
-su entrambi i lati. Le schede strette restano centrate, dove giustificare
-aprirebbe buchi fra le parole. Nessun !important: la specificità di queste
+/* 8. Testo corrente allineato a sinistra: la giustificazione con hyphens
+apriva buchi fra le parole e spezzava i termini italiani a metà. Le schede
+strette restano centrate. Nessun !important: la specificità di queste
 regole basta rispetto ai default di global.css. */
 @media (min-width: 760px) {
-    html body #ui #app :is(.entry-page, .community-page, .legal-page, .magic-page) :is(p, li, dd) {
-        text-align: justify;
-        hyphens: auto;
+    html body #ui #app :is(.entry-page, .community-page, .magic-page) :is(p, li, dd) {
+        text-align: left;
+        hyphens: manual;
     }
 
     html body #ui #app :is(.community-panel, .mv-card, .mv-import, .community-toolbar, .mv-panel-heading, [role="status"]) :is(p, li) {
@@ -138,8 +144,9 @@ regole basta rispetto ai default di global.css. */
         hyphens: manual;
     }
 
-    /* L'intestazione di pagina resta centrata su un asse solo. */
-    html body #ui #app :is(.entry-page, .community-page, .legal-page, .magic-page) > header :is(p, li, dd) {
+    /* L'intestazione di pagina resta centrata su un asse solo; le pagine
+       legali no: sono documenti da leggere a sinistra. */
+    html body #ui #app :is(.entry-page, .community-page, .magic-page) > header :is(p, li, dd) {
         text-align: center;
         hyphens: manual;
     }

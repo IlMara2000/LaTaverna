@@ -257,7 +257,9 @@ html[data-theme="amethyst"] .game-turn-indicator.white-turn { color: #e4daf3; bo
 #ui .minigames-lobby-wrapper .minigame-multiplayer-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 20px; padding: 18px; }
 #ui .minigames-lobby-wrapper .minigame-multiplayer-status { grid-column: 1 / -1; margin: 0; }
 #ui .minigames-lobby-wrapper .lobby-section > h2 { margin: 30px 0 16px !important; text-align: left; font-size: 10px !important; font-weight: 600; color: #e4daf3; opacity: 1 !important; }
-#ui .minigames-lobby-wrapper .grid-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-top: 0; }
+/* auto-fill, non auto-fit: con una sola card in sezione la griglia non
+   collassa e la card non si allarga per tutta la pagina. */
+#ui .minigames-lobby-wrapper .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 0; }
 #ui .catalog-game-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 25px; min-height: 174px; padding: 22px; overflow: hidden; }
 #ui .catalog-game-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; border: 1px solid rgb(228 218 243 / 22%); background: linear-gradient(135deg, rgb(201 184 228 / 15%), rgb(75 42 123 / 8%)); color: #e4daf3; font-size: 28px; font-weight: 500; }
 #ui .catalog-game-copy, #ui .catalog-game-copy * { text-align: left; }

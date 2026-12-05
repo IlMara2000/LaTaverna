@@ -22,7 +22,7 @@ export function showLegal(container, page = 'privacy') {
     document.body.style.width = '';
 
     container.innerHTML = `
-        <main class="legal-page entry-page">
+        <main class="legal-page">
             <header class="legal-topbar">
                 <a class="legal-back" href="/">← Torna alla Taverna</a>
                 <span>${LEGAL.serviceName}</span>
