@@ -483,3 +483,17 @@ html[data-theme="amethyst"] #ui :is(a, button):is(
 html[data-theme="amethyst"] #ui a:is(.btn-primary, .reading-primary) {
     text-decoration: none;
 }
+
+/* Comandi del tavolo D&D (STRUMENTI, ESCI, ONLINE): stessa superficie della
+   barra dei dadi. Qui perché liquid-glass.css viene caricato dopo e la regola
+   "quiet" dei .btn-back-glass altrimenti li riporta a tinta piena. */
+html[data-theme="amethyst"] #ui .dnd-table-topbar :is(.dnd-session-primary-controls button, .map-control-row button, .dnd-panel-toggle) {
+    background: linear-gradient(140deg, rgb(96 62 146 / 62%), rgb(24 18 34 / 92%)) !important;
+    backdrop-filter: saturate(1.6) brightness(0.95);
+    -webkit-backdrop-filter: saturate(1.6) brightness(0.95);
+    border: 1px solid rgb(228 218 243 / 34%) !important;
+    border-radius: 14px !important;
+    color: var(--text-primary) !important;
+    box-shadow: var(--crystal-inset) !important;
+    text-shadow: 0 1px 2px rgb(6 4 10 / 45%);
+}
