@@ -4,22 +4,29 @@
    ametista. Un solo strato globale: non serve toccare i 46 fogli CSS.
    ───────────────────────────────────────────────────────────────────────────── */
 :root[data-theme="amethyst"] {
-    --lg-blur: 18px;
-    --lg-saturate: 1.6;
-    --lg-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-    /* Il velo parte da una base scura: sopra un pannello bianco il vetro
-       schiariva fino quasi al bianco e il testo chiaro spariva. La luce
-       bianca resta al 38% e il resto è scuro (misurato ~6,5:1 sul bianco). */
+    /* Niente più blur: il materiale non è "frosted". Il fondo resta leggibile
+       perché lo scurisce un filo (brightness) e ne alza i colori (saturate),
+       non perché lo si sfoca. */
+    --lg-saturate: 1.9;
+    --lg-darken: 0.9;
+    --lg-filter: saturate(var(--lg-saturate)) brightness(var(--lg-darken));
+    /* Superficie più trasparente: la base scura scende al 42-56% e la luce
+       bianca sale, così si vede ciò che sta dietro invece di leggerne solo
+       una macchia. La caustica in `--lg-inset` tiene il testo leggibile anche
+       sopra i pannelli chiari. */
+    /* Il riempimento non è più bianco al centro: la luce vive solo sul bordo
+       (vedi `--lg-inset`). Così il vetro resta viola e trasparente invece di
+       schiarirsi in una lastra grigia. */
     --lg-surface: linear-gradient(135deg,
-        rgb(24 19 31 / 70%) 0%,
-        rgb(255 255 255 / 10%) 38%,
-        rgb(75 42 123 / 24%) 72%,
-        rgb(14 15 18 / 78%) 100%);
+        rgb(20 16 28 / 58%) 0%,
+        rgb(58 38 88 / 40%) 44%,
+        rgb(92 55 148 / 32%) 74%,
+        rgb(12 13 16 / 62%) 100%);
     --lg-surface-strong: linear-gradient(135deg,
-        rgb(30 24 38 / 76%) 0%,
-        rgb(255 255 255 / 14%) 40%,
-        rgb(75 42 123 / 30%) 78%,
-        rgb(14 15 18 / 84%) 100%);
+        rgb(26 20 36 / 66%) 0%,
+        rgb(70 45 106 / 48%) 46%,
+        rgb(104 62 164 / 38%) 76%,
+        rgb(12 13 16 / 70%) 100%);
     --lg-dock-surface: linear-gradient(135deg,
         rgb(255 255 255 / 30%) 0%,
         rgb(255 255 255 / 16%) 42%,
@@ -30,11 +37,11 @@
         rgb(255 255 255 / 22%) 42%,
         rgb(201 184 228 / 30%) 72%,
         rgb(14 15 18 / 26%) 100%);
-    --lg-filter-dock: blur(20px) saturate(1.8);
+    --lg-filter-dock: saturate(2.1) brightness(1.04);
     --lg-border-dock: rgb(255 255 255 / 40%);
     --lg-border-dock-hover: rgb(255 255 255 / 55%);
-    --lg-border: rgb(255 255 255 / 26%);
-    --lg-border-strong: rgb(255 255 255 / 42%);
+    --lg-border: rgb(255 255 255 / 34%);
+    --lg-border-strong: rgb(255 255 255 / 54%);
     --lg-surface-primary: linear-gradient(135deg,
         rgb(255 255 255 / 24%) 0%,
         rgb(255 201 60 / 18%) 35%,
@@ -58,9 +65,14 @@
     --lg-border-quiet: rgb(255 255 255 / 16%);
     --lg-border-quiet-hover: rgb(255 255 255 / 30%);
     --lg-text-quiet: #c9b8e4;
-    --lg-inset: inset 0 1px 0 rgb(255 255 255 / 34%),
-                inset 0 -1px 0 rgb(0 0 0 / 35%),
-                inset 0 0 0 1px rgb(255 255 255 / 6%);
+    /* Il bordo superiore è la rifrazione: una linea netta e una caustica
+       obliqua che si spegne verso il centro, come il bordo di una goccia.
+       Sotto, una luce viola appena percettibile dà spessore al materiale. */
+    --lg-inset: inset 0 1px 0 rgb(255 255 255 / 60%),
+                inset 0 -1px 0 rgb(0 0 0 / 22%),
+                inset 0 0 0 1px rgb(255 255 255 / 7%),
+                inset 12px 18px 26px -26px rgb(255 255 255 / 70%),
+                inset -14px -22px 34px -30px rgb(201 184 228 / 45%);
     --lg-shadow: 0 12px 40px rgb(0 0 0 / 42%),
                  0 2px 8px rgb(0 0 0 / 28%),
                  0 0 0 1px rgb(255 255 255 / 4%);
@@ -72,11 +84,10 @@
     --lg-motion: 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Senza il blur che lo rifrange, il gradiente trasparente di --lg-surface non
-   è vetro: resta un velo chiaro sopra il contenuto, che sui fondi chiari e
-   sulle foto abbassa il contrasto del testo. Con "riduci trasparenza" o su un
-   browser senza backdrop-filter le superfici diventano piene, stessa gerarchia
-   e stessi bordi. I due blocchi devono restare allineati. */
+/* Il vetro non sfoca più: si vede il contenuto dietro, quindi chi chiede meno
+   trasparenza (o ha un browser senza backdrop-filter) deve avere superfici
+   piene, con la stessa gerarchia e gli stessi bordi. I due blocchi devono
+   restare allineati. */
 /* I ripieghi restano gradienti: la superficie è composta da due strati
    (`var(--lg-surface), tinta`) e un colore pieno renderebbe invalida
    l'intera dichiarazione, lasciando i bottoni senza sfondo. I valori sono
@@ -96,7 +107,7 @@
     }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not ((backdrop-filter: saturate(1.9)) or (-webkit-backdrop-filter: saturate(1.9))) {
     :root[data-theme="amethyst"] {
         --lg-filter: none;
         --lg-surface: linear-gradient(135deg, #302a3a, #221d2b);
@@ -189,12 +200,13 @@ html[data-theme="amethyst"] #ui button:not(
     backdrop-filter: var(--lg-filter) !important;
     -webkit-backdrop-filter: var(--lg-filter) !important;
     /* La tinta scura sotto il gradiente tiene il testo chiaro leggibile anche
-       quando il bottone sta su un pannello bianco (prima il vetro schiariva
-       fino a sparire). */
-    background: var(--lg-surface), rgb(24 19 31 / 78%) !important;
+       quando il bottone sta su un pannello bianco: senza blur è l'unica cosa
+       che separa il testo dal fondo, per questo resta al 52%. */
+    background: var(--lg-surface), rgb(24 19 31 / 52%) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius-sm) !important;
     color: var(--text-primary) !important;
+    text-shadow: 0 1px 2px rgb(6 4 10 / 45%);
     box-shadow: var(--lg-inset), var(--lg-shadow) !important;
     transition: background var(--lg-motion), border-color var(--lg-motion),
                 box-shadow var(--lg-motion);
@@ -316,9 +328,10 @@ html[data-theme="amethyst"] #ui a:is(
     .btn-primary, .reading-primary, .shop-primary-action,
     .minigame-multiplayer-main
 ) {
-    background: var(--lg-surface-primary), rgb(59 33 96 / 82%) !important;
+    background: var(--lg-surface-primary), rgb(59 33 96 / 70%) !important;
     border: 1px solid var(--lg-border-primary) !important;
     color: #fff !important;
+    text-shadow: 0 1px 2px rgb(6 4 10 / 45%);
     box-shadow: var(--lg-shadow-primary) !important;
 }
 
@@ -390,7 +403,7 @@ html[data-theme="amethyst"] :is(
     overflow: hidden;
     backdrop-filter: var(--lg-filter);
     -webkit-backdrop-filter: var(--lg-filter);
-    background: var(--lg-surface), rgb(20 15 27 / 76%) !important;
+    background: var(--lg-surface), rgb(20 15 27 / 56%) !important;
     border: 1px solid var(--lg-border) !important;
     border-radius: var(--lg-radius) !important;
     box-shadow: var(--lg-inset), var(--lg-shadow) !important;
@@ -459,9 +472,10 @@ html[data-theme="amethyst"] #ui :is(a, button):is(
 ):not(:where(.dnd-table-area *)) {
     backdrop-filter: var(--lg-filter) !important;
     -webkit-backdrop-filter: var(--lg-filter) !important;
-    background: var(--lg-surface-primary), rgb(59 33 96 / 82%) !important;
+    background: var(--lg-surface-primary), rgb(59 33 96 / 70%) !important;
     border: 1px solid var(--lg-border-primary) !important;
     color: #fff !important;
+    text-shadow: 0 1px 2px rgb(6 4 10 / 45%);
     box-shadow: var(--lg-shadow-primary) !important;
 }
 
