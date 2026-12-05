@@ -17,6 +17,10 @@ const escapeHTML = (value = '') => String(value)
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#039;');
 
+const isGuestAccount = () => currentSidebarUser?.isGuest === true
+    || currentSidebarUser?.is_anonymous === true
+    || currentSidebarUser?.app_metadata?.provider === 'anonymous';
+
 export function initSidebar(container, user, onLogout, context = "home") {
     currentSidebarUser = user || null;
     currentLogoutFn = onLogout;
@@ -29,7 +33,7 @@ function renderSidebarContent(container, context) {
     const wasOpen = previousMenu?.classList.contains('active');
     const scrollTop = previousMenu?.scrollTop || 0;
     const focusedId = container.contains(document.activeElement) ? document.activeElement.id : null;
-    const isGuest = currentSidebarUser?.isGuest === true || currentSidebarUser?.is_anonymous === true || currentSidebarUser?.app_metadata?.provider === 'anonymous';
+    const isGuest = isGuestAccount();
     const userName = escapeHTML(isGuest ? "OSPITE" : (currentSidebarUser?.user_metadata?.full_name || "Viandante"));
 
     let actionBtnText = context === "home" ? (isGuest ? 'ACCEDI' : 'ESCI DALLA TAVERNA') : "⬅ TORNA ALLA HOME";
@@ -252,7 +256,9 @@ function setupEventListeners(container, context) {
             disarm();
             toggle();
             resetGlobalScroll();
-            currentLogoutFn?.();
+            // Uscita volontaria: per l'ospite è un addio, non un passaggio ad
+            // account, e chi gestisce l'uscita deve poterlo distinguere.
+            currentLogoutFn?.({ intent: 'signout' });
         };
     }
 
@@ -263,7 +269,8 @@ function setupEventListeners(container, context) {
         resetGlobalScroll();
 
         if (context === "home") {
-            if (currentLogoutFn) currentLogoutFn();
+            // In home il tasto è ACCEDI per l'ospite e ESCI per l'account.
+            if (currentLogoutFn) currentLogoutFn({ intent: isGuestAccount() ? 'auth' : 'signout' });
         } else {
             await navigateTo('home', mainContent);
         }

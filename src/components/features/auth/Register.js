@@ -2,6 +2,7 @@ import { supabase } from '../../../services/supabase.js';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, validatePassword } from '../../../services/passwordPolicy.js';
 import { showLogin } from './Login.js';
 import { authErrorMessage } from '../../../services/authErrors.js';
+import { rememberGuestLibraryTransfer } from '../../../services/guestLibraryMigration.js';
 
 export function showRegister(container) {
     container.innerHTML = `
@@ -68,6 +69,7 @@ export function showRegister(container) {
         msg.textContent = '';
 
         try {
+            await rememberGuestLibraryTransfer();
             const { data, error } = await supabase.auth.signUp({
                 email,
                 password,

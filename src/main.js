@@ -20,6 +20,7 @@ import { renderTavernEntrance } from './components/features/auth/TavernEntrance.
 import { initLogin } from './components/features/auth/Login.js';
 import { initResetPassword } from './components/features/auth/ResetPassword.js';
 import { isPasswordRecoveryLink } from './services/recoveryLink.js';
+import { claimGuestLibraryTransfer, forgetGuestLibraryTransfer, rememberGuestLibraryTransfer } from './services/guestLibraryMigration.js';
 import { initNavbar } from './components/layout/Navbar.js';
 import { showLobby } from './lobby.js';
 import { updateLastAccess } from './components/ui/AuthInput.js';
@@ -75,6 +76,13 @@ async function initApp() {
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error) console.warn("Avviso Supabase:", error.message); // Non blocca l'app se fallisce
 
+        // Primo avvio come account reale: la libreria Magic dell'ospite passa
+        // qui, prima che le sezioni la leggano.
+        const guestTransfer = await claimGuestLibraryTransfer(user);
+        if (guestTransfer?.migrated) {
+            console.info(`Libreria ospite importata: ${guestTransfer.cards} carte, ${guestTransfer.decks} mazzi, ${guestTransfer.wantlist} voci in lista.`);
+        }
+
         const sessionInvite = getSessionInviteFromUrl();
         if (sessionInvite) {
             await renderSharedSessionInvite(sessionInvite);
@@ -122,9 +130,16 @@ function renderPortal(user) {
 
 function initializeNavigation(user) {
     // 1. Inizializza la Navbar (Gestirà anche la Sidebar)
-    initNavbar(user, async () => {
+    initNavbar(user, async ({ intent } = {}) => {
         const isGuest = user?.isGuest || isAnonymousUser(user) || localStorage.getItem('taverna_guest_user');
         if (isGuest) {
+            // Il gettone va emesso ora, perché dopo la chiusura della sessione
+            // anonima la libreria dell'ospite non è più raggiungibile. Solo
+            // però se l'ospite sta scegliendo ACCEDI: chi esce dalla sessione
+            // ospite la abbandona, e un gettone rimasto in sospeso finirebbe
+            // nel primo account che accede da questo browser.
+            if (intent === 'signout') forgetGuestLibraryTransfer();
+            else await rememberGuestLibraryTransfer();
             localStorage.removeItem('taverna_guest_user');
             await supabase.auth.signOut();
         } else {

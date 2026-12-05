@@ -35,7 +35,9 @@ export function initNavbar(user, onLogout) {
     `;
 
     // Inizializza la Sidebar passando l'utente e la funzione di logout
-    initSidebar(sidebarContainer, user, () => { stopOracleVoice(); return onLogout?.(); });
+    // L'intento (accedere o uscire) viaggia fino a main.js: cambia cosa succede
+    // alla libreria dell'ospite.
+    initSidebar(sidebarContainer, user, (options) => { stopOracleVoice(); return onLogout?.(options); });
 
     const btn = document.getElementById('navbar-trigger');
 

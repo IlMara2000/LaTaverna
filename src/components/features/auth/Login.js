@@ -2,6 +2,7 @@ import { renderTavernEntrance } from './TavernEntrance.js';
 import { supabase } from '../../../services/supabase.js';
 import { getLocalDndUser } from '../../../services/dndLocalStore.js';
 import { authErrorMessage } from '../../../services/authErrors.js';
+import { rememberGuestLibraryTransfer } from '../../../services/guestLibraryMigration.js';
 
 /**
  * SISTEMA DI AUTENTICAZIONE - LA TAVERNA
@@ -74,6 +75,7 @@ function renderLoginMethods(container) {
         emailSubmit.innerText = 'ACCESSO...';
 
         try {
+            await rememberGuestLibraryTransfer();
             const { data, error } = await supabase.auth.signInWithPassword({ email, password });
             if (error) throw error;
             if (!data?.user) throw new Error('Sessione non creata.');
@@ -109,7 +111,8 @@ function renderLoginMethods(container) {
     document.getElementById('login-discord').onclick = async () => {
         // Mostra un piccolo feedback di caricamento
         document.getElementById('login-discord').innerText = "COLLEGAMENTO...";
-        
+
+        await rememberGuestLibraryTransfer();
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'discord',
             options: { redirectTo: window.location.origin }

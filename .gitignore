@@ -88,3 +88,11 @@ scripts/audit-mobile.json
 
 # Catture di verifica del tavolo: restano in locale, non nel repository
 screenshots/
+
+# token personale Supabase per script di manutenzione (mai committare)
+.supabase-token
+# password SMTP passata all'API di gestione (mai committare)
+.smtp-pass
+# API key Resend per l'invio delle email di autenticazione (mai committare)
+.resend-key
+.supabase-service-key
