@@ -144,8 +144,12 @@ body.taverna-menu-open #nav-home-btn { visibility: hidden; }
     .shop-cart > header > button, .shop-modal-panel > button) {
     display: inline-flex; align-items: center; justify-content: center;
     width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-    flex: 0 0 44px; padding: 0; border: 0; border-radius: 50% !important;
+    flex: 0 0 44px; padding: 0; border: 0 !important; border-radius: 50% !important;
     background: transparent !important; box-shadow: none; line-height: 1; touch-action: manipulation;
+    /* Sopra i pannelli scuri la × deve restare chiara: la regola "carta" di
+       entry-pages.css dipinge i bottoni con inchiostro scuro (#191b20) e
+       senza questo colore la × spariva sul fondo del lettore. */
+    color: #e4daf3 !important;
 }
 #ui :is(.reading-close, .dnd-panel-close, .briscola-modal-close, .solitario-close,
     .scopa-dialog-head [data-action="close-dialog"],
