@@ -164,6 +164,12 @@ html[data-theme="amethyst"] #ui button:not(
     .s40-button, .solitario-control, .mp-button,
     .tictactoe-mode-button, .game-level-button,
     .taverna-scene, .floating-trigger, .tavern-door-handle,
+    /* Accesso: "Password dimenticata?", "Crea profilo" e "← Torna alla porta"
+       sono testo, non bottoni. Col vetro attorno leggevano come tre card
+       inutili accanto alla freccia del mouse, e rubavano peso alle due
+       azioni vere (Discord / ospite). auth.css li tiene già senza sfondo,
+       bordo e ombra: qui vanno solo tolti dalla regola del vetro. */
+    .auth-register button, .auth-back,
     /* Segnapunti: la riga d'angolo (danno da comandante, reset, veleno)
        resta nativa com'era prima del vetro; il resto tiene il vetro. */
     .counter-corner, .counter-reset
