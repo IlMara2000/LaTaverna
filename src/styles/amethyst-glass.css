@@ -368,3 +368,20 @@ html[data-theme="amethyst"].app-high-contrast .floating-trigger { border-color: 
 #ui .sidebar-legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin: 4px 0 8px; }
 #ui .sidebar-legal-links a { display: inline-flex; align-items: center; min-height: 24px; color: #c9b8e4; font-size: 9px; letter-spacing: 0.08em; text-decoration: none; padding: 3px 2px; }
 #ui .sidebar-legal-links a:hover, #ui .sidebar-legal-links a:focus-visible { color: #ffffff; text-decoration: underline; }
+
+/* Tavolo D&D: la barra dei dadi e i comandi in alto seguono il tema scuro,
+   invece di restare una fascia bianca e pulsanti neri piatti in mezzo al
+   vetro ametista. */
+html[data-theme="amethyst"] .dnd-dice-bar {
+    background: var(--crystal-glass) !important;
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--crystal-shadow);
+    color: var(--text-primary);
+}
+html[data-theme="amethyst"] .dnd-table-topbar :is(.dnd-session-primary-controls button, .map-control-row button) {
+    background: var(--crystal-control) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 12px !important;
+    color: var(--text-primary) !important;
+    box-shadow: var(--crystal-inset);
+}

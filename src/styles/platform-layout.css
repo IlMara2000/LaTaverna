@@ -110,17 +110,35 @@ ritorno restano dov'erano. */
     max-width: 66ch;
 }
 
-/* Intestazioni composte: in libreria titolo e occhiello stanno sullo stesso
-   asse centrato anche quando non sono figli diretti di <header>. L'area
-   legale è un documento da leggere e resta allineata a sinistra. */
-#ui #app .reading-heading :is(h1, h2, .reading-eyebrow, p) {
+/* Intestazioni composte: in libreria occhiello, titolo e descrizione stanno
+   tutti a sinistra, come nel catalogo (il titolo lo era già per entry-pages,
+   l'occhiello restava centrato e sembrava staccato). L'area legale è un
+   documento da leggere e resta allineata a sinistra. */
+#ui #app .reading-page .reading-header { text-align: left; }
+
+#ui #app .reading-heading > div :is(h1, h2, .reading-eyebrow, .crystal-eyebrow, p) {
     width: 100%;
-    margin-inline: auto;
-    text-align: center;
+    margin-inline: 0;
+    text-align: left;
 }
 
 #ui #app .legal-hero :is(h1, h2, .legal-eyebrow, p) {
     width: 100%;
+    text-align: left;
+}
+
+/* Impostazioni: il titolo di pagina e le intestazioni di sezione restano
+   centrati come prima della revisione; i campi dei form restano a sinistra. */
+#ui #app .settings-title + p,
+#ui #app .settings-page-header > p,
+#ui #app .settings-section-heading :is(h2, p) {
+    text-align: center;
+    margin-inline: auto;
+}
+
+/* Intestazioni di sezione dentro il contenuto (D&D, elenchi): a sinistra,
+   come i paragrafi che le seguono. Solo l'hero di pagina resta centrato. */
+#ui #app .dnd-section-head :is(h2, p) {
     text-align: left;
 }
 
