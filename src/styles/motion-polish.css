@@ -17,22 +17,22 @@ html[data-theme="amethyst"] { --motion-fast: 150ms; --motion-med: 250ms; --motio
     to { opacity: 1; transform: translateY(0); }
 }
 html[data-theme="amethyst"] :is(.reading-dialog[open]:not(.reading-pdf-dialog), .manual-modal-panel,
-    .login-auth-card, .shop-commerce-dialog[open]) {
+    .login-auth-card) {
     animation: amethyst-surface-in var(--duration-fast) var(--ease-smooth-out);
 }
-html[data-theme="amethyst"] :is(.sidebar-glass, .dnd-session-panel, .shop-cart) {
+html[data-theme="amethyst"] :is(.sidebar-glass, .dnd-session-panel) {
     transition-property: transform, opacity, visibility;
     transition-duration: var(--duration-medium);
     transition-timing-function: var(--ease-smooth-out);
     will-change: auto;
 }
-html[data-theme="amethyst"] :is(.sidebar-glass.active, .shop-cart-open .shop-cart) { transition-duration: var(--duration-slow); }
+html[data-theme="amethyst"] .sidebar-glass.active { transition-duration: var(--duration-slow); }
 html[data-theme="amethyst"] :is(.btn-primary, .btn-back-glass, .app-back-button, .reading-button,
-    .shop-primary-action, .shop-secondary-action, .dnd-nav-btn) {
+    .dnd-nav-btn) {
     transition: transform 150ms var(--ease-smooth-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 html[data-theme="amethyst"] :is(.btn-primary, .btn-back-glass, .app-back-button, .reading-button,
-    .shop-primary-action, .shop-secondary-action):active { transform: scale(.97); }
+    .dnd-nav-btn):active { transform: scale(.97); }
 #ui .dnd-session { animation: crystal-enter 250ms ease-out; transform: none; }
 #ui .dnd-session .dnd-chat-panel {
     position: absolute; inset: 0; width: 100%; max-width: none; height: 100%;
@@ -56,7 +56,7 @@ html[data-theme="amethyst"] :is(.btn-primary, .btn-back-glass, .app-back-button,
 #ui .dnd-chat-panel .dnd-chat-form { flex: 0 0 auto; padding: 12px 0 0; }
 #ui .dnd-chat-form input { min-width: 0; font-size: 16px; }
 body.dnd-session-chat-open .floating-trigger { visibility: hidden; pointer-events: none; }
-html.app-backgrounded :is(.amethyst-spark, .shop-marquee > div) { animation-play-state: paused !important; }
+html.app-backgrounded .amethyst-spark { animation-play-state: paused !important; }
 html.app-reduced-motion *, html.app-reduced-motion *::before, html.app-reduced-motion *::after {
     animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
 }
@@ -70,4 +70,3 @@ html.app-reduced-motion *, html.app-reduced-motion *::before, html.app-reduced-m
     top: var(--visual-viewport-top, 0px); bottom: auto;
     height: var(--visual-viewport-height, 100dvh);
 }
-html.app-backgrounded .shop-viewer-spin { animation-play-state: paused !important; }

@@ -804,14 +804,6 @@ platform-layout.css per centratura di pagina e giustificazione). */
        grid-template-columns: minmax(190px, 1.55fr) repeat(5, minmax(100px, 1fr));
    }
 
-   .taverna-home-dock #hub-shop {
-       border-color: rgba(255, 201, 60, 0.3);
-       background:
-           radial-gradient(circle at 50% 0%, rgba(255, 201, 60, 0.18), transparent 58%),
-           linear-gradient(135deg, rgba(75, 42, 123, 0.25), rgba(35, 18, 20, 0.45));
-       color: #ffdc85;
-   }
-
    .taverna-home-dock button {
        min-width: 0;
        min-height: 62px;
@@ -7046,10 +7038,6 @@ platform-layout.css per centratura di pagina e giustificazione). */
            min-height: 56px;
        }
 
-       .taverna-home-dock #hub-shop {
-           grid-column: 1 / -1;
-       }
-
        .taverna-home-dock button {
            min-height: 50px;
            padding: 8px 9px;
@@ -7203,8 +7191,7 @@ platform-layout.css per centratura di pagina e giustificazione). */
            grid-template-columns: repeat(6, minmax(0, 1fr));
        }
 
-       .taverna-home-dock .is-resume,
-       .taverna-home-dock #hub-shop {
+       .taverna-home-dock .is-resume {
            grid-column: auto;
        }
 

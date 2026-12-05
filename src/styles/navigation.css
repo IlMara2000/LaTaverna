@@ -14,7 +14,7 @@
 #ui .settings-page-header { grid-template-columns: minmax(0, 1fr) auto; }
 #ui .settings-page-header > .app-back-button { grid-column: 1 / -1; }
 
-/* The same return control in the catalog, library, account, RPG and shop. */
+/* The same return control in the catalog, library, account and RPG areas. */
 #ui .app-back-button {
     display: flex;
     align-items: center;
@@ -95,7 +95,6 @@ body.taverna-menu-open #nav-home-btn { visibility: hidden; }
 #ui #sidebar-menu button { min-height: 44px; }
 
 /* Sticky headers and session drawers must also clear the iOS status area. */
-#ui .shop-topbar { padding-top: calc(var(--safe-top) + var(--page-top-gap)); }
 #ui .dnd-session-panel { top: calc(var(--safe-top) + 12px); bottom: calc(var(--safe-bottom) + 12px); padding-top: 16px; padding-bottom: 16px; touch-action: pan-y; overscroll-behavior-y: contain; }
 #ui .dnd-left-panel { padding-bottom: calc(88px + var(--menu-bottom-gap)); }
 #ui .dnd-panel-close { width: 44px; height: 44px; flex-basis: 44px; }
@@ -113,35 +112,15 @@ body.taverna-menu-open #nav-home-btn { visibility: hidden; }
     overscroll-behavior-y: contain;
 }
 #ui .reading-close { min-width: 44px; min-height: 44px; flex-shrink: 0; }
-#ui .shop-cart {
-    top: calc(var(--visual-viewport-top) + var(--safe-top) + 12px);
-    right: max(12px, var(--safe-right));
-    width: min(480px, calc(100vw - max(12px, var(--safe-left)) - max(12px, var(--safe-right))));
-    height: calc(var(--visual-viewport-height) - var(--safe-top) - var(--safe-bottom) - 24px);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    border-radius: 28px;
-}
-#ui :is(.shop-product-modal, .shop-age-gate) {
-    top: calc(var(--visual-viewport-top) + var(--safe-top));
-    bottom: auto;
-    height: calc(var(--visual-viewport-height) - var(--safe-top) - var(--safe-bottom));
-    padding-block: 12px;
-}
-#ui .shop-modal-panel { max-height: min(760px, calc(var(--visual-viewport-height) - var(--safe-top) - var(--safe-bottom) - 24px)); }
-#ui :is(.shop-cart > header > button, .shop-modal-panel > button) { min-width: 44px; min-height: 44px; }
 
 @media (max-width: 760px) {
     #ui .settings-page-header { grid-template-columns: 1fr; }
     #ui .settings-sync-state { justify-self: start; }
-    #ui .shop-topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding-inline: max(16px, var(--safe-left)) max(16px, var(--safe-right)); }
-    #ui .shop-topbar > .app-back-button { grid-column: 1 / -1; }
-    #ui .shop-wordmark { justify-self: start; }
 }
 
 /* Compact close controls retain a full touch target and one keyboard focus ring. */
 #ui :is(.reading-close, .dnd-panel-close, .briscola-modal-close, .solitario-close,
-    .scopa-dialog-head [data-action="close-dialog"],
-    .shop-cart > header > button, .shop-modal-panel > button) {
+    .scopa-dialog-head [data-action="close-dialog"]) {
     display: inline-flex; align-items: center; justify-content: center;
     width: 44px; height: 44px; min-width: 44px; min-height: 44px;
     flex: 0 0 44px; padding: 0; border: 0 !important; border-radius: 50% !important;
@@ -152,8 +131,7 @@ body.taverna-menu-open #nav-home-btn { visibility: hidden; }
     color: #e4daf3 !important;
 }
 #ui :is(.reading-close, .dnd-panel-close, .briscola-modal-close, .solitario-close,
-    .scopa-dialog-head [data-action="close-dialog"],
-    .shop-cart > header > button, .shop-modal-panel > button):focus-visible {
+    .scopa-dialog-head [data-action="close-dialog"]):focus-visible {
     outline: 2px solid #e4daf3 !important; outline-offset: -5px; box-shadow: none;
 }
 #ui :is(.reading-close, .dnd-panel-close, .briscola-modal-close, .solitario-close):hover {

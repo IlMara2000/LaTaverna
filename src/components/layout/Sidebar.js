@@ -70,7 +70,6 @@ function renderSidebarContent(container, context) {
                 <a class="btn-glass sidebar-nav-item" id="nav-reading" data-context="reading" href="/library">LETTURA</a>
                 <span class="sidebar-section-label">AL TUO FIANCO</span>
                 <a class="btn-glass sidebar-nav-item" id="nav-oracle" data-context="oracle" href="/oracolo">L’ORACOLO</a>
-                <a class="btn-glass sidebar-nav-item" id="nav-shop" data-context="shop" href="/shop">BOTTEGA</a>
                 <span class="sidebar-section-label">IL TUO SPAZIO</span>
 
                 <div class="sidebar-divider" style="height: 1px; background: rgba(255,255,255,0.1); margin-bottom: 10px;"></div>
@@ -142,7 +141,7 @@ function highlightActiveContext() {
         item.style.textShadow = "";
         item.style.borderColor = "";
         item.removeAttribute('aria-current');
-        if (item.dataset.context === ({cardGames:'cards',magic:'mtcg',proxyPrinter:'mtcg',dnd5e:'rpg',management:'shop',artisanShop:'shop'}[currentActiveContext] || currentActiveContext)) {
+        if (item.dataset.context === ({cardGames:'cards',magic:'mtcg',proxyPrinter:'mtcg',dnd5e:'rpg'}[currentActiveContext] || currentActiveContext)) {
             item.setAttribute('aria-current', 'page');
         }
     });
@@ -224,7 +223,6 @@ function setupEventListeners(container, context) {
     attachNav('nav-cardCounter','cardCounter');
     attachNav('nav-oracle', 'oracle');
     attachNav('nav-reading', 'reading');
-    attachNav('nav-shop', 'shop');
     attachNav('nav-rpg', 'rpg');
     attachNav('nav-profile', 'profile');
     attachNav('nav-settings', 'settings');

@@ -66,7 +66,6 @@ html[data-theme="amethyst"] :is(
     .dnd-encounter-result, .dnd-cr-form, .dnd-cr-result, .dnd-loot-controls,
     .dnd-loot-result, .dnd-initiative-board, .dnd-dm-widget,
     .reading-welcome, .reading-shelf, .reading-collection,
-    .shop-product-card, .shop-story, .shop-responsible,
     .briscola-table, .scopa-board, .scopa-welcome, .solitario-table,
     .blocks-hud, .blocks-help, .blocks-board-shell,
     .tictactoe-board-frame, .game-chess-board-frame, .game-dama-board
@@ -81,9 +80,8 @@ html[data-theme="amethyst"] :is(
 
 /* Nested panels: the blur stays with liquid-glass, since the glass material
    is the one that owns backdrop-filter on cards. */
-html[data-theme="amethyst"] :is(.game-master-wrapper, .game-setup-overlay, .briscola-game, .briscola-start, .scopa-game, .solitario-game, .artisan-shop, .dnd-session) { background: var(--crystal-page) !important; }
+html[data-theme="amethyst"] :is(.game-master-wrapper, .game-setup-overlay, .briscola-game, .briscola-start, .scopa-game, .solitario-game, .dnd-session) { background: var(--crystal-page) !important; }
 html[data-theme="amethyst"] :is(.dnd-app, .manual-library) { --tavern-border: var(--glass-border); --library-border: var(--glass-border); --library-muted: var(--text-secondary); }
-html[data-theme="amethyst"] .artisan-shop { --shop-brass: #e4daf3; --shop-border: var(--glass-border); --shop-muted: #c9b8e4; --shop-faint: #c9b8e4; }
 html[data-theme="amethyst"] :is(.dnd-app, .dnd-hero, .manual-library)::before { border-radius: inherit; opacity: .35; }
 html[data-theme="amethyst"] .dnd-app::after { display: none; }
 html[data-theme="amethyst"] .dnd-hero::after { border-radius: 50%; background: radial-gradient(ellipse, rgb(201 184 228 / 15%), transparent 70%); }
@@ -98,8 +96,6 @@ html[data-theme="amethyst"] :is(
     .manual-complete-tabs button, .manual-reader-stage > button,
     .minigame-multiplayer-join button, .minigame-multiplayer-main,
     .reading-primary, .reading-secondary, .reading-star, .reading-tabs button,
-    .shop-back, .shop-cart-trigger, .shop-primary-action, .shop-secondary-action,
-    .shop-filters button, .shop-product-view, .shop-product-add,
     .briscola-exit-button, .briscola-top-actions button, .briscola-modal-actions button,
     .scopa-button, .scopa-capture-choice, .scopa-cancel-choice, .solitario-control,
     .game-level-button, .tictactoe-mode-button, .game-level-row,
@@ -116,7 +112,7 @@ html[data-theme="amethyst"] :is(
     transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease,
         box-shadow var(--motion-med) ease, opacity var(--motion-fast) ease, transform var(--motion-med) var(--ease-out);
 }
-html[data-theme="amethyst"] :is(.btn-primary, .reading-primary, .shop-primary-action, .minigame-multiplayer-main) {
+html[data-theme="amethyst"] :is(.btn-primary, .reading-primary, .minigame-multiplayer-main) {
     background: linear-gradient(115deg, rgb(228 218 243 / 14%), transparent 45%), var(--accent-gradient) !important;
     border-color: rgb(228 218 243 / 45%);
     color: #fff !important;
@@ -128,10 +124,10 @@ html[data-theme="amethyst"] :is(
     .dnd-panel-toggle[aria-expanded="true"],
     .manual-filter-button.active, .manual-complete-tabs button.active,
     .manual-section-manuals button.active, .manual-reader-page-strip button.active,
-    .reading-tabs button[aria-current], .shop-filters button.active,
+    .reading-tabs button[aria-current],
     .sidebar-nav-item[aria-current="page"]
 ) { background: var(--crystal-selected) !important; color: #f7f5ef !important; border-color: rgb(228 218 243 / 58%) !important; box-shadow: var(--crystal-inset), 0 0 18px rgb(201 184 228 / 10%); }
-html[data-theme="amethyst"] :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs, .shop-filters) { padding: 7px; gap: 7px; border: 1px solid var(--glass-border); border-radius: 23px; background: rgb(14 15 18 / 45%); }
+html[data-theme="amethyst"] :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) { padding: 7px; gap: 7px; border: 1px solid var(--glass-border); border-radius: 23px; background: rgb(14 15 18 / 45%); }
 html[data-theme="amethyst"] .reading-tabs button { padding: 12px 18px; }
 
 html[data-theme="amethyst"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select) {
@@ -226,17 +222,13 @@ html[data-theme="amethyst"] .floating-trigger.is-active { transform: none; }
 html[data-theme="amethyst"] .nav-logo-right { padding: 9px; border: 1px solid var(--glass-border); border-radius: 18px; background: var(--crystal-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--crystal-shadow); }
 /* Niente blur: saturazione + un filo di scurimento, come i bottoni liquidi.
    Il velo dietro resta solo scuro, così quello che sta sotto si riconosce. */
-html[data-theme="amethyst"] :is(.dnd-manual-modal-panel, .manual-page-modal-panel, .reading-dialog, .shop-modal-panel, .shop-age-gate > div, .briscola-modal-card, .scopa-dialog, .solitario-dialog, .shop-cart, .blocks-overlay > div) { border: 1px solid rgb(228 218 243 / 34%); border-radius: var(--crystal-radius); background: var(--crystal-dialog-glass); backdrop-filter: saturate(1.7) brightness(0.92); -webkit-backdrop-filter: saturate(1.7) brightness(0.92); box-shadow: var(--crystal-dialog-inset), 0 25px 100px rgb(14 15 18 / 52%); color: var(--text-primary); text-shadow: 0 1px 2px rgb(6 4 10 / 40%); }
+html[data-theme="amethyst"] :is(.dnd-manual-modal-panel, .manual-page-modal-panel, .reading-dialog, .briscola-modal-card, .scopa-dialog, .solitario-dialog, .blocks-overlay > div) { border: 1px solid rgb(228 218 243 / 34%); border-radius: var(--crystal-radius); background: var(--crystal-dialog-glass); backdrop-filter: saturate(1.7) brightness(0.92); -webkit-backdrop-filter: saturate(1.7) brightness(0.92); box-shadow: var(--crystal-dialog-inset), 0 25px 100px rgb(14 15 18 / 52%); color: var(--text-primary); text-shadow: 0 1px 2px rgb(6 4 10 / 40%); }
 /* Lettura: qui la trasparenza non aiuta, il contrasto sì. I pannelli che
    servono a leggere un testo lungo (PDF, manuali) restano pieni. */
 html[data-theme="amethyst"] :is(.reading-dialog, .manual-page-modal-panel, .dnd-manual-modal-panel):is(.reading-dialog, .manual-page-modal-panel, .dnd-manual-modal-panel) { background: #16171b; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }
-html[data-theme="amethyst"] :is(.dnd-manual-modal-backdrop, .manual-page-modal-backdrop, .shop-backdrop, .shop-product-modal, .shop-age-gate, .briscola-modal, .solitario-dialog-backdrop) { background: rgb(14 15 18 / 78%); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-theme="amethyst"] :is(.dnd-manual-modal-backdrop, .manual-page-modal-backdrop, .briscola-modal, .solitario-dialog-backdrop) { background: rgb(14 15 18 / 78%); backdrop-filter: none; -webkit-backdrop-filter: none; }
 html[data-theme="amethyst"] :is(.reading-dialog, .scopa-dialog)::backdrop { background: rgb(14 15 18 / 78%); backdrop-filter: none; -webkit-backdrop-filter: none; }
-html[data-theme="amethyst"] .shop-cart { border-radius: 30px 0 0 30px; }
-html[data-theme="amethyst"] :is(.shop-hero-photo, .shop-product-media, .shop-story-photo, .shop-modal-media) { border-radius: 28px; overflow: hidden; }
-html[data-theme="amethyst"] .shop-topbar { border-bottom-color: var(--glass-border); background: rgb(14 15 18 / 74%); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-html[data-theme="amethyst"] .shop-product-card { overflow: hidden; padding: 14px; }
-html[data-theme="amethyst"] :is(.shop-marquee, .shop-toast, .reading-feedback, .reading-account-note) { border-radius: 16px; border-color: var(--glass-border); background: var(--crystal-glass); }
+html[data-theme="amethyst"] :is(.reading-feedback, .reading-account-note) { border-radius: 16px; border-color: var(--glass-border); background: var(--crystal-glass); }
 html[data-theme="amethyst"] :is(.manual-search-control, .reading-search > div, .dnd-tools-command-bar) { border: 1px solid var(--glass-border); border-radius: 18px; background: rgb(14 15 18 / 65%); box-shadow: var(--crystal-inset); }
 html[data-theme="amethyst"] :is(.manual-section-discovery, .manual-section-row, .manual-ai-answer, .manual-section-active-scope, .initiative-item, .token-list-item, .token-inspector, .session-tool-card, .game-stat-box, .briscola-scoreboard, .scopa-scoreboard) { border-color: var(--glass-border); border-radius: 16px; background: var(--crystal-control); }
 html[data-theme="amethyst"] :is(.dnd-session-panel, .dnd-chat-panel) { background: linear-gradient(140deg, rgb(201 184 228 / 10%), transparent 65%), rgb(14 15 18 / 91%); border-color: var(--glass-border); border-radius: 26px; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); box-shadow: var(--crystal-shadow); }
@@ -275,12 +267,12 @@ html[data-theme="amethyst"] .game-turn-indicator.white-turn { color: #e4daf3; bo
 #ui .catalog-game-card::before { pointer-events: none; }
 
 @media (hover: hover) {
-    html[data-theme="amethyst"] :is(.btn-primary, .btn-glass, .btn-back-glass, .reading-primary, .reading-secondary, .game-card, .shop-product-card, .manual-filter-button, .game-btn-action):hover:not(:disabled) { border-color: rgb(228 218 243 / 55%); box-shadow: var(--crystal-inset), 0 8px 26px rgb(14 15 18 / 24%), 0 0 22px rgb(201 184 228 / 12%) !important; }
+    html[data-theme="amethyst"] :is(.btn-primary, .btn-glass, .btn-back-glass, .reading-primary, .reading-secondary, .game-card, .manual-filter-button, .game-btn-action):hover:not(:disabled) { border-color: rgb(228 218 243 / 55%); box-shadow: var(--crystal-inset), 0 8px 26px rgb(14 15 18 / 24%), 0 0 22px rgb(201 184 228 / 12%) !important; }
 }
 
 /* Route fades affect opacity only so fixed game/dialog positioning stays intact. */
 html[data-theme="amethyst"] .minigames-lobby-wrapper { animation: none; }
-html[data-theme="amethyst"] #app > :is(.reading-page, .settings-page, .profile-page, .artisan-shop, .dnd-app, .music-center) { animation: crystal-enter 220ms ease-out; }
+html[data-theme="amethyst"] #app > :is(.reading-page, .settings-page, .profile-page, .dnd-app, .music-center) { animation: crystal-enter 220ms ease-out; }
 html[data-theme="amethyst"] :is(.reading-dialog[open], .manual-page-modal.active .manual-page-modal-panel) { animation: crystal-enter 280ms ease-out; }
 
 @media (max-width: 760px) {
@@ -305,7 +297,6 @@ html[data-theme="amethyst"] :is(.reading-dialog[open], .manual-page-modal.active
     #ui .scene-description { font-size: 10px; margin-top: 6px; }
     #ui .scene-link { margin-top: 12px; padding-top: 10px; }
     #ui .taverna-home-dock, #ui .taverna-home-dock:has(.is-resume) { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 24px; }
-    #ui .taverna-home-dock #hub-shop { grid-column: auto; }
     #ui .taverna-home-dock button { min-height: 47px; }
     html[data-theme="amethyst"] .minigames-lobby-wrapper { padding-bottom: 100px; }
     #ui .minigames-lobby-wrapper { padding: 22px 16px 100px; }
@@ -354,7 +345,7 @@ html[data-theme="amethyst"].app-reduced-motion *::before,
 html[data-theme="amethyst"].app-reduced-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 html[data-theme="amethyst"].app-reduced-motion :is(.amethyst-spark, .taverna-scene::after) { display: none; }
 html[data-theme="amethyst"].app-high-contrast { --crystal-glass: #16171b; --crystal-control: #1b1c21; --crystal-selected: #4b2a7b; --crystal-dialog-glass: #16171b; --glass-border: #ffc93c; --text-secondary: #e4daf3; --crystal-page: #0e0f12; }
-html[data-theme="amethyst"].app-high-contrast :is(.taverna-scene-caption, .sidebar-glass, .reading-dialog, .dnd-session-panel, .shop-modal-panel) { background: #191b20 !important; }
+html[data-theme="amethyst"].app-high-contrast :is(.taverna-scene-caption, .sidebar-glass, .reading-dialog, .dnd-session-panel) { background: #191b20 !important; }
 html[data-theme="amethyst"].app-high-contrast :is(.taverna-welcome p, .scene-description, .taverna-home-footer, .reading-heading p, .reading-shelf p, .settings-option-copy small) { color: #e4daf3 !important; }
 html[data-theme="amethyst"].app-high-contrast .amethyst-atmosphere { display: none; }
 /* Il menu flottante non passa da liquid-glass, quindi in alto contrasto il

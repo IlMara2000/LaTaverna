@@ -11,7 +11,6 @@ const links = [
     ['terms', 'Termini', '/termini'],
     ['cookies', 'Cookie e terzi', '/cookie'],
     ['community', 'Community', '/community'],
-    ['seller', 'Condizioni Bottega', '/bottega/condizioni'],
     ['takedown', 'Segnala contenuto', '/segnala']
 ];
 
@@ -48,7 +47,7 @@ export function showLegal(container, page = 'privacy') {
         anchor.addEventListener('click', event => {
             const destination = anchor.getAttribute('href').replace(/^\//, '');
             event.preventDefault();
-            const map = { privacy: 'privacy', termini: 'terms', cookie: 'cookies', community: 'community', segnala: 'takedown', 'bottega/condizioni': 'seller' };
+            const map = { privacy: 'privacy', termini: 'terms', cookie: 'cookies', community: 'community', segnala: 'takedown' };
             const target = map[destination];
             if (target) void navigateTo(target, container);
         });

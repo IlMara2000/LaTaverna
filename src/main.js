@@ -233,10 +233,6 @@ async function restoreRecoveredContext(container, context, user) {
             return;
         }
 
-        if (context === 'shop') {
-            const { initBottega } = await import('./dashboards/bottega.js');
-            initBottega(container);
-        }
     } catch (err) {
         console.warn('Recovery soft non completata:', err);
     }
@@ -245,7 +241,7 @@ async function restoreRecoveredContext(container, context, user) {
 // Lancia l'app in modo sicuro appena il DOM è pronto
 document.addEventListener('DOMContentLoaded', initApp);
 
-// Public shop URLs support refresh and browser Back/Forward without touching auth callbacks.
+// Le URL pubbliche funzionano anche dopo un refresh e con Back/Forward, senza toccare i callback di autenticazione.
 const onPublicHistory = event => {
     // Un gesto di ritorno (swipe dal bordo, tasto Indietro) non deve buttare
     // fuori da una partita in corso: chi è al tavolo decide lui quando uscire.

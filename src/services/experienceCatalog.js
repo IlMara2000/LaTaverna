@@ -179,10 +179,6 @@ export const APP_DESTINATIONS = {
     dnd5e: {
         name: 'Dungeons & Dragons',
         description: 'Campagne, personaggi e sessioni D&D 5e.'
-    },
-    shop: {
-        name: 'Bottega del Viandante',
-        description: 'Accessori, merchandise e creazioni della community.'
     }
 };
 

@@ -3,7 +3,7 @@
 // logica. In locale gli handler sono serviti da scripts/local-api-bridge.js.
 import { API_ROUTES } from '../scripts/local-api-bridge.js';
 // Fonte unica delle rotte client: vercel.json ne elencava solo una parte, e
-// /carte, /giochi-di-ruolo, /shop, /library e /magic erano 404 anche prima.
+// /carte, /giochi-di-ruolo, /library e /magic erano 404 anche prima.
 import { PUBLIC_ROUTES } from '../src/services/publicRoutes.js';
 import { isReportableStatus, reportError } from '../api/_lib/errorReport.js';
 

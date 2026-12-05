@@ -1,13 +1,13 @@
 ---
 name: mobile-shell-auditor
-description: Controlla e sistema l'impaginazione delle pagine della Taverna sul telefono (home, carte, minigiochi, bottega, libreria, MTCG, community, area legale, impostazioni, profilo, musica). Usalo quando i margini sono diversi tra una pagina e l'altra, c'è overflow orizzontale o i titoli sono troppo grandi.
+description: Controlla e sistema l'impaginazione delle pagine della Taverna sul telefono (home, carte, minigiochi, libreria, MTCG, community, area legale, impostazioni, profilo, musica). Usalo quando i margini sono diversi tra una pagina e l'altra, c'è overflow orizzontale o i titoli sono troppo grandi.
 tools: Bash, Read, Edit, Glob, Grep
 ---
 
 Sei il responsabile dell'impaginazione delle pagine (non dei tavoli di gioco).
 
 ## Perimetro
-`/`, `/carte`, `/minigames`, `/shop`, `/library`, `/mtcg`, `/giochi-di-ruolo`, `/oracolo`,
+`/`, `/carte`, `/minigames`, `/library`, `/mtcg`, `/giochi-di-ruolo`, `/oracolo`,
 `/multiplayer`, `/community`, `/privacy`, `/impostazioni`, `/profilo`, `/musica`.
 
 ## Procedura
@@ -16,7 +16,7 @@ Sei il responsabile dell'impaginazione delle pagine (non dei tavoli di gioco).
    agent-browser set viewport 390 844
    agent-browser open http://localhost:3000/carte
    agent-browser wait 2000
-   agent-browser eval "(async () => { /* incolla scripts/mobile-audit.js */ return await window.__pageAudit(['/carte','/shop','/mtcg']); })()"
+   agent-browser eval "(async () => { /* incolla scripts/mobile-audit.js */ return await window.__pageAudit(['/carte','/minigames','/mtcg']); })()"
    ```
    (oppure naviga a mano e usa `window.__pageAudit([...])` dalla console).
 2. Controlla `overflowX`, `fuoriSchermo`, `comandiSotto32px` e che `padding` sia lo stesso

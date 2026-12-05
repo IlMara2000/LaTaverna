@@ -13,7 +13,7 @@ The logo on the door is the existing brand asset. The Bottega emblem and eleven 
 
 ## Navigation and library
 
-`/bottega` opens the department hub; `/bottega/artigiano-rituale` opens the existing shop with its age gate, catalog and cart. Vercel rewrites serve the app on refresh. Additional departments are noninteractive Coming soon tiles.
+The shop department was removed from the project: `/bottega*` and `/shop` redirect to the home page and the catalogue, cart and order tables are dropped by `20261205190000_remove_shop_section.sql`. Vercel rewrites serve the app on refresh. Additional departments are noninteractive Coming soon tiles.
 
 Home uses natural wheel scrolling, without mandatory snap or shrinking its content container. The extra three-ways caption is removed.
 

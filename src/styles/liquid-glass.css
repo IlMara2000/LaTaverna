@@ -188,7 +188,6 @@ html[data-theme="amethyst"] #ui button:not(
        Manuale, i comandi dell'Oracolo vocale e la nav delle Impostazioni. */
     .reading-close, .dnd-panel-close, .briscola-modal-close, .solitario-close,
     .scopa-dialog-head [data-action="close-dialog"],
-    .shop-cart > header > button, .shop-modal-panel > button,
     .manual-search-result > button, .manual-complete-heading > button,
     .oracle-caption button, .settings-nav button,
     /* Segnapunti: la riga d'angolo (danno da comandante, reset, veleno)
@@ -243,12 +242,6 @@ html[data-theme="amethyst"] #ui .manual-complete-button,
 html[data-theme="amethyst"] #ui .reading-primary,
 html[data-theme="amethyst"] #ui .reading-secondary,
 html[data-theme="amethyst"] #ui .reading-star,
-html[data-theme="amethyst"] #ui .shop-back,
-html[data-theme="amethyst"] #ui .shop-cart-trigger,
-html[data-theme="amethyst"] #ui .shop-primary-action,
-html[data-theme="amethyst"] #ui .shop-secondary-action,
-html[data-theme="amethyst"] #ui .shop-product-view,
-html[data-theme="amethyst"] #ui .shop-product-add,
 html[data-theme="amethyst"] #ui .proxy-printer button,
 html[data-theme="amethyst"] #ui .route-status button {
     overflow: hidden;
@@ -269,8 +262,7 @@ html[data-theme="amethyst"] #ui .route-status button {
 
 html[data-theme="amethyst"] #ui .btn:hover:not(.game-btn-action):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui [class*="btn-"]:hover:not(.game-btn-action):not(:where(.dnd-table-area *)),
-html[data-theme="amethyst"] #ui .reading-primary:hover,
-html[data-theme="amethyst"] #ui .shop-primary-action:hover {
+html[data-theme="amethyst"] #ui .reading-primary:hover {
     background: var(--lg-surface-strong), rgb(30 24 38 / 84%) !important;
     border-color: var(--lg-border-strong) !important;
     box-shadow: var(--lg-inset), var(--lg-shadow-hover) !important;
@@ -321,11 +313,11 @@ html[data-theme="amethyst"] #ui [class*="btn-"]:disabled:not(.game-btn-action):n
    disabilitato resta sul vetro standard con l'opacità ridotta, che è quello che
    deve fare. I link non sono toccati dalla generale e restano a (1,2,2). */
 html[data-theme="amethyst"] #ui button:is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main
 ):not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main
 ) {
     background: var(--lg-surface-primary), rgb(59 33 96 / 70%) !important;
@@ -336,11 +328,11 @@ html[data-theme="amethyst"] #ui a:is(
 }
 
 html[data-theme="amethyst"] #ui button:is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main
 ):hover:not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main
 ):hover {
     background: var(--lg-surface-primary-hover), rgb(66 38 107 / 86%) !important;
@@ -351,11 +343,11 @@ html[data-theme="amethyst"] #ui a:is(
 
 html[data-theme="amethyst"] #ui button:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
-    .shop-back, .reading-secondary, .shop-secondary-action
+    .reading-secondary
 ):not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
-    .shop-back, .reading-secondary, .shop-secondary-action
+    .reading-secondary
 ) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -367,11 +359,11 @@ html[data-theme="amethyst"] #ui a:is(
 
 html[data-theme="amethyst"] #ui button:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
-    .shop-back, .reading-secondary, .shop-secondary-action
+    .reading-secondary
 ):hover:not(:disabled):not(:where(.dnd-table-area *)),
 html[data-theme="amethyst"] #ui a:is(
     .btn-back-glass, .app-back-button, .back-home-button, .btn-home-back,
-    .shop-back, .reading-secondary, .shop-secondary-action
+    .reading-secondary
 ):hover {
     background: var(--lg-surface-quiet-hover) !important;
     border-color: var(--lg-border-quiet-hover) !important;
@@ -395,7 +387,6 @@ html[data-theme="amethyst"] :is(
     .dnd-encounter-result, .dnd-cr-form, .dnd-cr-result, .dnd-loot-controls,
     .dnd-loot-result, .dnd-initiative-board, .dnd-dm-widget,
     .reading-welcome, .reading-shelf, .reading-collection,
-    .shop-product-card, .shop-story, .shop-responsible,
     .scopa-welcome,
     .blocks-hud, .blocks-help
 ) {
@@ -415,7 +406,7 @@ html[data-theme="amethyst"] :is(
 html[data-theme="amethyst"] :is(
     .glass-box, .glass-card, .action-card, .login-auth-card,
     .profile-glass-card, .settings-group, .dnd-panel,
-    .reading-welcome, .reading-shelf, .shop-product-card
+    .reading-welcome, .reading-shelf
 )::after {
     content: "";
     position: absolute;
@@ -431,7 +422,7 @@ html[data-theme="amethyst"] :is(
 
 /* Hover sulle card interattive (solo UI) */
 html[data-theme="amethyst"] :is(
-    .action-card, .shop-product-card, .dnd-card,
+    .action-card, .dnd-card,
     .manual-search-result, .dnd-tool-card
 ):hover {
     background: var(--lg-surface-strong) !important;
@@ -463,11 +454,11 @@ html[data-theme="amethyst"] :is(
 /* ── CTA primari resi come link (es. "APRI EMAIL DELL'ORDINE") ──────────
    Gli stessi controlli primari a volte sono <a href> invece di <button>:
    senza questa regola restano sul gradiente oro di apple-base, perché il
-   suo selettore `html[data-theme] #ui :is(...)` (1,2,1) pareggia
-   `.shop-primary-action` (1,2,1) e vince solo per ordine di import.
+   suo selettore `html[data-theme] #ui :is(...)` (1,2,1) pareggia.
+   Il primario `(1,2,1)` vince solo per ordine di import.
    Con `:is(a, button)` davanti si sale a (1,2,2): vince comunque. */
 html[data-theme="amethyst"] #ui :is(a, button):is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main, .app-cta
 ):not(:where(.dnd-table-area *)) {
     backdrop-filter: var(--lg-filter) !important;
@@ -480,7 +471,7 @@ html[data-theme="amethyst"] #ui :is(a, button):is(
 }
 
 html[data-theme="amethyst"] #ui :is(a, button):is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main, .app-cta
 ):hover:not(:where(.dnd-table-area *)) {
     background: var(--lg-surface-primary-hover), rgb(66 38 107 / 86%) !important;
@@ -489,6 +480,6 @@ html[data-theme="amethyst"] #ui :is(a, button):is(
 }
 
 /* Il link resta leggibile anche quando è inerte (href esterno non aperto) */
-html[data-theme="amethyst"] #ui a:is(.btn-primary, .reading-primary, .shop-primary-action) {
+html[data-theme="amethyst"] #ui a:is(.btn-primary, .reading-primary) {
     text-decoration: none;
 }

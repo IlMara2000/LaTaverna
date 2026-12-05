@@ -41,19 +41,19 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
     font-family: var(--fantasy-display) !important; font-weight: 400;
     background: none; -webkit-text-fill-color: currentColor; letter-spacing: .01em;
 }
-#ui :is(h2, h3, .dnd-panel > strong, .shop-product-copy strong, .reading-book-info h3) {
+#ui :is(h2, h3, .dnd-panel > strong, .reading-book-info h3) {
     font-family: var(--fantasy-serif) !important; font-weight: 500;
 }
-#ui :is(.crystal-eyebrow, .reading-eyebrow, .dnd-kicker, .shop-kicker, .entry-eyebrow) {
+#ui :is(.crystal-eyebrow, .reading-eyebrow, .dnd-kicker, .entry-eyebrow) {
     color: var(--fantasy-accent); font-size: 10px; font-weight: 600; letter-spacing: .24em;
 }
 #ui :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select) {
     border-radius: 12px !important; background-color: #0e0f12 !important;
 }
-#ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs, .shop-filters) {
+#ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) {
     border-radius: 3px; background: #0e0f12; border-color: var(--fantasy-line);
 }
-#ui :is(.glass-box, .glass-card, .action-card, .game-card, .dnd-hero, .shop-story) {
+#ui :is(.glass-box, .glass-card, .action-card, .game-card, .dnd-hero) {
     backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 /* .reading-welcome non è più in questa lista: le card di lettura tengono il
@@ -129,16 +129,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .reading-page .reading-empty { border: 1px solid #4b2a7b4d; border-radius: 0; background: #0e0f12; }
 #ui .ebook-reader :is(.ebook-tools, .ebook-footer) { border-color: #4b2a7b66; }
 
-/* Bottega: a cabinet of artifacts, preserving every original product image. */
-#ui .artisan-shop { --shop-brass: #c9b8e4; --shop-border: #4b2a7b55; --shop-muted: #c9b8e4; --shop-faint: #c9b8e4; }
-#ui .artisan-shop .shop-hero h1, #ui .artisan-shop .shop-hero h1 :is(span, em) { font-family: var(--fantasy-display) !important; font-weight: 400; font-style: normal; letter-spacing: .015em; -webkit-text-stroke: 0; color: #e7dccb; }
-#ui .artisan-shop .shop-hero h1 em { color: #c9b8e4; }
-#ui .artisan-shop .shop-hero-photo { border-radius: 2px; border: 3px double #4b2a7b66; background: #0e0f12; }
-#ui .artisan-shop :is(.shop-orbit, .shop-grain, .shop-ambient, .shop-photo-light) { display: none; }
-#ui .artisan-shop .shop-floating-label { border-radius: 1px; border: 1px solid #c9b8e466; background: #191b20f0; color: #e4daf3; backdrop-filter: none; }
-#ui .artisan-shop :is(.shop-product-card, .shop-cart, .shop-modal-panel, .shop-age-panel) { border-radius: 3px; border-color: #4b2a7b66; background: #16171b; }
-#ui .artisan-shop .shop-marquee { background: #191b20; border-block: 1px solid #4b2a7b66; }
-#ui .artisan-shop .shop-wordmark-seal { border-radius: 0; border: 3px double #4b2a7b77; font-family: var(--fantasy-display) !important; }
 
 /* Every game inherits the world without changing suit colors or board geometry. */
 #ui :is(.game-master-wrapper, .master-wrapper, .scopa-game, .solitario-game, .briscola-game) { --world-surface: #0e0f12; }
@@ -211,8 +201,8 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.settings-group, .reading-shelf, .profile-glass-card, .music-playlist, .dnd-panel, .catalog-game-card) {
     border: 1px solid #c9b8e429; box-shadow: 0 8px 28px #0002, inset 0 1px 0 #e4daf308 !important;
 }
-#ui :is(.settings-form, .settings-device-info, .reading-empty, .reading-search > div, .shop-product-card, .shop-cart, .shop-modal-panel, .shop-age-panel) { border-radius: 14px; }
-#ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs, .shop-filters) { padding: 6px; gap: 6px; border-radius: 12px; background: #0e0f12; }
+#ui :is(.settings-form, .settings-device-info, .reading-empty, .reading-search > div) { border-radius: 14px; }
+#ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) { padding: 6px; gap: 6px; border-radius: 12px; background: #0e0f12; }
 #ui :is(.session-tool-switcher button, .dnd-tabs button, .settings-nav button, .reading-tabs button) { border-radius: 8px !important; border-color: transparent; min-height: 42px; font-size: 13px; }
 #ui :is(.session-tool-switcher button.active, .dnd-tabs button.active, .reading-tabs button.active) { box-shadow: inset 0 1px 0 #e4daf325, 0 3px 8px #0003; }
 #ui :is(.settings-form label, .settings-form label > span, .settings-row, .music-track strong, .music-track small, .dnd-panel p, .reading-shelf p) { text-align: left; }
@@ -279,8 +269,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .reading-page .reading-heading h1 { font-size: clamp(42px, 5vw, 64px); letter-spacing: -.04em; }
 #ui .reading-page .reading-welcome { border: 1px solid #c9b8e433; background: linear-gradient(110deg, #191b2066, #0e0f12) !important; }
 #ui .reading-page .reading-empty { border-style: dashed; padding: 36px 24px; }
-#ui .artisan-shop .shop-hero h1 { font-size: clamp(48px, 7vw, 94px); line-height: 1.05; }
-#ui .artisan-shop .shop-hero-photo { border-radius: 22px; border: 1px solid #c9b8e433; }
 #ui .auth-panel { padding: 32px; border: 1px solid #c9b8e430; border-radius: 24px; background: #0e0f12cc; box-shadow: 0 24px 90px #0004; }
 #ui :is(.auth-submit, .auth-provider, .auth-form .auth-input) { border-radius: 10px !important; }
 #ui .auth-submit { background: linear-gradient(110deg, #4b2a7b, #4b2a7b); border-color: #c9b8e466; box-shadow: inset 0 1px 0 #ffffff22, 0 4px 15px #21163055; }
@@ -347,7 +335,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .catalog-game-arrow b { transform: rotate(-10deg); }
 #ui :is(.session-tool-switcher button.active, .dnd-tabs button.active, .reading-tabs button.active) { border-radius: 5px 9px 4px 8px !important; border-color: #ffc93c66; background: #4b2a7b; box-shadow: 2px 2px 0 #0e0f12; }
 /* Sui fondi scuri i filtri inattivi devono restare leggibili. */
-#ui #app :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs, .shop-filters) button:not(.active):not([aria-pressed="true"]) { color: #e4daf3 !important; }
+#ui #app :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) button:not(.active):not([aria-pressed="true"]) { color: #e4daf3 !important; }
 #ui .dnd-app .dnd-hero { border-radius: 8px 18px 7px 16px !important; border-color: #c9b8e455; }
 #ui .dnd-app .dnd-panel > strong { font-family: var(--fantasy-display) !important; font-size: 28px; font-weight: 400; letter-spacing: .035em; }
 #ui .dnd-app .dnd-panel > span, #ui .dnd-kicker { display: block; text-align: left; }
@@ -355,8 +343,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .reading-page .reading-welcome { border-radius: 7px 17px 8px 14px !important; border: 1px dashed #c9b8e470; }
 #ui .reading-welcome-note { transform: rotate(-2deg); }
 #ui .reading-page .reading-empty { border-radius: 8px 15px 9px 12px; }
-#ui .artisan-shop .shop-hero h1 { letter-spacing: .035em; }
-#ui .artisan-shop .shop-floating-label { border: 1px solid #0e0f12; background: #ffdc85; color: #191b20; box-shadow: 3px 3px 0 #0e0f12; }
 #ui .auth-panel { border-radius: 10px 24px 12px 21px; border-color: #c9b8e444; }
 #ui .auth-submit, #ui .entry-container .entry-cta { border-radius: 6px 10px 7px 5px; border: 1px solid #c9b8e488; box-shadow: 3px 4px 0 #0e0f12; }
 #ui .entry-container::before { border-style: dashed; }

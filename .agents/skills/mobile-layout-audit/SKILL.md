@@ -27,7 +27,7 @@ anche dentro la pagina:
 
 ```js
 window.__mobileAudit(['scacchi', 'dama'])      // tavoli di gioco
-window.__pageAudit(['/carte', '/shop'])         // pagine della piattaforma
+window.__pageAudit(['/carte', '/minigames'])    // pagine della piattaforma
 window.__magicLayout()                          // scheda carta Magic
 ```
 

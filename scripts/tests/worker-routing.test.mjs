@@ -42,7 +42,7 @@ test('la radice serve la SPA con gli header di sicurezza', async () => {
 });
 
 test('ogni rotta pubblica dell’app serve index.html, non un 404', async () => {
-    // /carte, /giochi-di-ruolo, /shop, /library e /magic sono link reali della
+    // /carte, /giochi-di-ruolo, /library e /magic sono link reali della
     // sidebar e mancavano dalle rewrite di vercel.json: erano 404 in produzione.
     for (const path of Object.values(PUBLIC_ROUTES)) {
         const response = await call(path);
@@ -51,8 +51,8 @@ test('ogni rotta pubblica dell’app serve index.html, non un 404', async () => 
     }
 });
 
-test('i sottopercorsi di una sezione nota e l’alias /bottega servono la SPA', async () => {
-    for (const path of ['/dnd/tavolo', '/oracolo/chat', '/scippo/qualsiasi', '/magic/partita/xyz', '/bottega', '/gestione']) {
+test('i sottopercorsi di una sezione nota servono la SPA', async () => {
+    for (const path of ['/dnd/tavolo', '/oracolo/chat', '/scippo/qualsiasi', '/magic/partita/xyz']) {
         const response = await call(path);
         assert.equal(response.status, 200, `${path} dovrebbe servire la SPA`);
     }

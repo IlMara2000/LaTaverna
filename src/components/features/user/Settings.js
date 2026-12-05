@@ -496,7 +496,7 @@ export async function showSettings(container, user = null, navigation = null) {
     const exportMyData = async () => {
         if (!supabaseUser?.id) throw new Error('Account non disponibile.');
         const uid = supabaseUser.id;
-        const [profile, preferences, characters, sessions, books, favorites, collections, collectionBooks, magicCollections, magicDecks, wantlist, tcgCards, orders, activity] = await Promise.all([
+        const [profile, preferences, characters, sessions, books, favorites, collections, collectionBooks, magicCollections, magicDecks, wantlist, tcgCards, activity] = await Promise.all([
             supabase.from('user_profiles').select('*').eq('user_id', uid).maybeSingle().then(({ data, error }) => {
                 if (error) throw new Error(`user_profiles: ${error.message}`);
                 return data || null;
@@ -512,7 +512,6 @@ export async function showSettings(container, user = null, navigation = null) {
             collectRows('magic_decks'),
             collectRows('magic_wantlist_cards'),
             collectRows('tcg_cards'),
-            collectRows('shop_orders'),
             collectRows('community_activity')
         ]);
 
@@ -551,7 +550,7 @@ export async function showSettings(container, user = null, navigation = null) {
             reading: { books, favorites, collections, collectionBooks },
             magic: { collections: magicCollections, collectionCards, decks: magicDecks, deckCards, wantlist },
             cards: tcgCards,
-            orders, activity
+            activity
         });
     };
 

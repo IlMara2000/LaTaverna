@@ -4,7 +4,7 @@
 
    Uso dalla console o da `agent-browser eval`:
      window.__mobileAudit(['scacchi', 'dama', 'tictactoe'])
-     window.__pageAudit(['/carte', '/shop', '/impostazioni'])
+     window.__pageAudit(['/carte', '/minigames', '/impostazioni'])
 
    Ogni report spiega *perché* una pagina è rotta: tavolo che non riempie lo
    schermo, contenuti fuori dal tavolo, comandi sotto i 32px, testi illeggibili.
@@ -123,7 +123,7 @@
     window.__pageAudit = async (rotte) => {
         const report = [];
         const partenze = {
-            '/carte': 'cards', '/minigames': 'minigames', '/shop': 'shop', '/mtcg': 'mtcg',
+            '/carte': 'cards', '/minigames': 'minigames', '/mtcg': 'mtcg',
             '/giochi-di-ruolo': 'rpg', '/oracolo': 'oracle', '/multiplayer': 'multiplayer',
             '/magic': 'magic', '/community': 'community', '/privacy': 'privacy',
             '/impostazioni': 'settings', '/profilo': 'profile', '/musica': 'music',

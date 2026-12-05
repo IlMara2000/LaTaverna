@@ -137,7 +137,7 @@ html[data-theme="amethyst"] #ui :is(
    -------------------------------------------------------------------------- */
 
 html[data-theme="amethyst"] #ui :is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main, .app-cta
 ) {
     position: relative;
@@ -162,7 +162,7 @@ html[data-theme="amethyst"] #ui :is(
 
 @media (hover: hover) and (pointer: fine) {
     html[data-theme="amethyst"] #ui :is(
-        .btn-primary, .reading-primary, .shop-primary-action,
+        .btn-primary, .reading-primary,
         .minigame-multiplayer-main, .app-cta
     ):hover:not(:disabled) {
         filter: brightness(1.06) saturate(1.04);
@@ -176,7 +176,7 @@ html[data-theme="amethyst"] #ui :is(
 }
 
 html[data-theme="amethyst"] #ui :is(
-    .btn-primary, .reading-primary, .shop-primary-action,
+    .btn-primary, .reading-primary,
     .minigame-multiplayer-main, .app-cta
 ):active:not(:disabled) {
     transform: scale(.97);
@@ -191,7 +191,7 @@ html[data-theme="amethyst"] #ui :is(
 
 html[data-theme="amethyst"] #ui :is(
     .session-tool-switcher, .dnd-tabs,
-    .reading-tabs, .shop-filters, .manual-complete-tabs, .mv-tabs
+    .reading-tabs, .manual-complete-tabs, .mv-tabs
 ) {
     display: flex;
     flex-wrap: wrap;
@@ -208,7 +208,7 @@ html[data-theme="amethyst"] #ui :is(
 
 html[data-theme="amethyst"] #ui :is(
     .session-tool-switcher, .dnd-tabs,
-    .reading-tabs, .shop-filters, .manual-complete-tabs, .mv-tabs
+    .reading-tabs, .manual-complete-tabs, .mv-tabs
 ) > :is(button, a) {
     flex: 0 1 auto;
     min-width: 0;
@@ -231,7 +231,7 @@ html[data-theme="amethyst"] #ui :is(
 @media (hover: hover) and (pointer: fine) {
     html[data-theme="amethyst"] #ui :is(
         .session-tool-switcher, .dnd-tabs,
-        .reading-tabs, .shop-filters, .manual-complete-tabs, .mv-tabs
+        .reading-tabs, .manual-complete-tabs, .mv-tabs
     ) > :is(button, a):hover:not(:disabled, .active, [aria-current], [aria-selected="true"], [aria-pressed="true"]) {
         background: rgb(255 255 255 / 7%) !important;
         color: var(--ab-text) !important;
@@ -241,7 +241,7 @@ html[data-theme="amethyst"] #ui :is(
 /* Stato selezionato: pillola chiara, testo pieno, ombra corta. */
 html[data-theme="amethyst"] #ui :is(
     .session-tool-switcher, .dnd-tabs,
-    .reading-tabs, .shop-filters, .manual-complete-tabs, .mv-tabs
+    .reading-tabs, .manual-complete-tabs, .mv-tabs
 ) > :is(button, a):is(.active, [aria-current], [aria-selected="true"], [aria-pressed="true"]) {
     border-radius: calc(var(--ab-r-md) - 4px) !important;
     border-color: var(--ab-hairline-strong) !important;
@@ -256,7 +256,7 @@ html[data-theme="amethyst"] #ui :is(
 
 html[data-theme="amethyst"] #ui :is(
     .session-tool-switcher, .dnd-tabs,
-    .reading-tabs, .shop-filters, .manual-complete-tabs, .mv-tabs
+    .reading-tabs, .manual-complete-tabs, .mv-tabs
 ) > :is(button, a):is(.active, [aria-current], [aria-selected="true"], [aria-pressed="true"]):active {
     transform: scale(.97);
 }

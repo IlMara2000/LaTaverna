@@ -116,9 +116,15 @@ In produzione `FREELLMAPI_BASE_URL` non può essere `127.0.0.1` (Vercel non ragg
 
 ## Documenti legali
 
-Le pagine `/privacy`, `/termini`, `/cookie`, `/community`, `/bottega/condizioni` e `/segnala` sono generate da `src/data/legal.js` e `src/components/features/legal/Legal.js`. Prima del lancio sostituisci i segnaposto del titolare (ragione sociale, indirizzo, P.IVA, PEC) e fai validare i testi da un legale/DPO. L'avviso in pagina compare solo in sviluppo; la build di produzione non lo espone, ma i dati vanno comunque completati.
+Le pagine `/privacy`, `/termini`, `/cookie`, `/community` e `/segnala` sono generate da `src/data/legal.js` e `src/components/features/legal/Legal.js`. Prima del lancio sostituisci i segnaposto del titolare (ragione sociale, indirizzo, P.IVA, PEC) e fai validare i testi da un legale/DPO. L'avviso in pagina compare solo in sviluppo; la build di produzione non lo espone, ma i dati vanno comunque completati.
 
-Il checkout della Bottega richiede l'accettazione delle condizioni di vendita e l'informativa privacy. La registrazione richiede Termini, privacy e conferma dell'età minima di 14 anni. L'email di contatto per gli ordini è configurabile con `VITE_SHOP_EMAIL` (default `ordini@lataverna.xyz`).
+La registrazione richiede Termini, privacy e conferma dell'età minima di 14 anni.
+
+## Licenza, natura del progetto e dati
+
+La Taverna è un progetto **open source e senza scopo di lucro**. Il codice è distribuito con licenza **GNU GPL v3** (vedi `LICENSE.md`); non esiste un'attività commerciale collegata al servizio e non vengono venduti prodotti, abbonamenti o dati.
+
+I dati raccolti automaticamente (indirizzo IP, user agent, log tecnici, preferenze nel browser, segnali di attività aggregati) servono **solo a far funzionare l'esperienza dell'utente**: autenticazione, sicurezza, diagnostica e conteggi di utilizzo. Non vengono conservati a scopo di vendita o di lucro. I dati non necessari a queste finalità non vengono conservati: sono eliminati periodicamente secondo i tempi dichiarati nella sezione «Conservazione» dell'informativa privacy (`/privacy`).
 
 ## Comandi
 
@@ -142,13 +148,13 @@ La lettura dei PDF scansionati usa Tesseract nel browser con asset serviti dal n
 
 ## Community e Oracolo
 
-Percorsi: `/carte`, `/giochi-di-ruolo`, `/oracolo`, `/bottega`; `/gestione` riservato ai gestori Bottega. Visione, monetizzazione e limiti attuali sono in [La mente della Taverna](docs/mente-della-taverna.md).
+Percorsi: `/carte`, `/giochi-di-ruolo`, `/oracolo`. La Bottega è stata ritirata dal progetto: rotte `/bottega*` e `/shop` reindirizzano alla home, e la migrazione `20261205190000_remove_shop_section.sql` elimina catalogo, ordini e ruolo di gestione. Visione e limiti attuali sono in [La mente della Taverna](docs/mente-della-taverna.md).
 
 Per un nuovo database applicare in ordine `20261017094519_community_foundation.sql` e `20261017095644_community_metrics.sql` dopo gli schemi esistenti. Le migrazioni sono già applicate al progetto LaTaverna. La chiave FreeLLMAPI va solo in `.env.local` oppure nelle variabili server Vercel, mai in una variabile `VITE_*`. Le function richiedono anche `SUPABASE_URL` e `SUPABASE_ANON_KEY` (o gli equivalenti `VITE_SUPABASE_*`).
 
 `npm run dev` serve anche gli endpoint AI locali; `npm run preview` serve soltanto il frontend compilato. Quota condivisa tra chat, board e scansioni: 5 richieste/giorno ospite, 30 registrato, massimo 300 globali (UTC). Impostare anche limiti di spesa presso il provider prima di un lancio pubblico esteso.
 
-Verifica: `npm run test:cards`, `npm run build`; `scripts/tests/sql/community.sql` verifica isolamento, quote e autorizzazione metriche in una transazione annullata. Il piano di business rimane da validare con dati reali: shop partner, pagamenti automatici, eventi, gestione autonoma e valutazione aziendale non sono già operativi.
+Verifica: `npm run test:cards`, `npm run build`; `scripts/tests/sql/community.sql` verifica isolamento e quote in una transazione annullata. Il progetto non ha obiettivi commerciali: eventuali ricavi da partnership o eventi non sono previsti né operativi.
 
 ## Hook pre-commit
 

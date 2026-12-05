@@ -9,9 +9,3 @@ export async function recordActivity(activity){
         if(!error)recorded.add(key);
     }catch{/* Measurement must never interrupt playing. */}
 }
-export function contributionScenario({active,conversion,ordersPerBuyer,basket,commission,costs}){
-    const values=[active,conversion,ordersPerBuyer,basket,commission,costs];
-    if(values.some(v=>!Number.isFinite(v)||v<0)||conversion>100||commission>100)throw new Error('Inserisci valori validi; le percentuali devono essere fra 0 e 100.');
-    const buyers=active*conversion/100,gmv=buyers*ordersPerBuyer*basket,revenue=gmv*commission/100;
-    return {buyers,gmv,revenue,contribution:revenue-costs};
-}

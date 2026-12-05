@@ -83,16 +83,14 @@
       "destination": "/index.html"
     },
     {
-      "source": "/bottega/condizioni",
-      "destination": "/index.html"
+      "source": "/bottega/:path*",
+      "destination": "/",
+      "permanent": false
     },
     {
       "source": "/bottega",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/bottega/:path*",
-      "destination": "/index.html"
+      "destination": "/",
+      "permanent": false
     },
     {
       "source": "/minigames/:path*",

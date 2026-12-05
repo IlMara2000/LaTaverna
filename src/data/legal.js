@@ -12,7 +12,6 @@ export const LEGAL = Object.freeze({
     email: 'privacy@lataverna.xyz',
     pec: '',
     abuse: 'segnalazioni@lataverna.xyz',
-    shop: 'ordini@lataverna.xyz',
     updated: '20 novembre 2026'
 });
 
@@ -33,7 +32,6 @@ const nav = `
         <a href="/termini">Termini</a>
         <a href="/cookie">Cookie e terzi</a>
         <a href="/community">Community</a>
-        <a href="/bottega/condizioni">Condizioni Bottega</a>
         <a href="/segnala">Segnala contenuto</a>
     </nav>
 `;
@@ -60,7 +58,6 @@ const privacy = `
                 <li><strong>Ospite:</strong> se scegli l’accesso ospite, viene creato un account anonimo con un identificativo tecnico. I dati restano separati e legati a quella sessione.</li>
                 <li><strong>Profilo:</strong> nome visualizzato, titolo, avatar e preferenze di interfaccia.</li>
                 <li><strong>Contenuti di gioco:</strong> personaggi, sessioni, token, mappe, chat, note, collezioni di carte, mazzi, wantlist e metadati dei PDF della biblioteca.</li>
-                <li><strong>Bottega:</strong> nome, email, telefono (facoltativo), modalità di consegna, note e riepilogo dell’ordine.</li>
                 <li><strong>AI:</strong> il testo delle domande, le immagini allegate e il contesto di sessione che scegli di inviare all’Oracolo. Le quote giornaliere sono registrate come conteggi, senza conservare prompt o immagini nei nostri archivi.</li>
                 <li><strong>Dati tecnici:</strong> indirizzo IP, user agent, log di sicurezza e diagnostica conservati dall’infrastruttura di hosting; preferenze salvate nel browser (localStorage).</li>
                 <li><strong>Voce facoltativa:</strong> se attivi l’Oracolo vocale, il browser accede al microfono e trascrive la frase tramite il proprio servizio di riconoscimento vocale; l’audio non viene salvato da noi.</li>
@@ -70,7 +67,7 @@ const privacy = `
         <section>
             <h2>3. Finalità e basi giuridiche</h2>
             <ul>
-                <li><strong>Erogare il servizio</strong> (account, giochi, sessioni, biblioteca, Bottega): esecuzione del contratto, art. 6.1.b GDPR.</li>
+                <li><strong>Erogare il servizio</strong> (account, giochi, sessioni, biblioteca): esecuzione del contratto, art. 6.1.b GDPR.</li>
                 <li><strong>Sicurezza, prevenzione di abusi e diagnostica</strong>: interesse legittimo del titolare, art. 6.1.f GDPR.</li>
                 <li><strong>Obblighi di legge</strong> (ad esempio fiscali o su richiesta dell’autorità): art. 6.1.c GDPR.</li>
                 <li><strong>Pubblicazione di un PDF in Bacheca e invio facoltativo di immagini all’Oracolo</strong>: consenso, art. 6.1.a GDPR. Puoi revocare il consenso in qualsiasi momento rendendo privato il libro o non usando la funzione.</li>
@@ -98,7 +95,6 @@ const privacy = `
             <ul>
                 <li>Dati dell’account e contenuti di gioco: fino alla cancellazione dell’account o del contenuto.</li>
                 <li>PDF e metadati della biblioteca: fino alla cancellazione del libro o dell’account.</li>
-                <li>Ordini della Bottega: per il tempo necessario a gestire la richiesta e ad adempiere agli obblighi fiscali e contabili applicabili.</li>
                 <li>Conteggi delle quote AI: fino a 90 giorni, in forma aggregata per giorno e account.</li>
                 <li>Conteggi per rete: impronta HMAC dell’indirizzo IP (non l’indirizzo in chiaro) e numero di richieste al giorno, fino a 90 giorni, per fermare abusi da una singola connessione.</li>
                 <li>Log tecnici: secondo le impostazioni di conservazione dei fornitori di hosting e sicurezza.</li>
@@ -113,7 +109,7 @@ const privacy = `
 
         <section>
             <h2>7. Minori</h2>
-            <p>Il servizio non è destinato a bambini sotto i 14 anni senza il consenso di chi esercita la responsabilità genitoriale. Se hai meno di 14 anni, non creare un account senza l’autorizzazione di un genitore o tutore. La Bottega è riservata a chi ha almeno 18 anni. Se veniamo a conoscenza di un account di un minore di 14 anni creato senza consenso, lo rimuoviamo.</p>
+            <p>Il servizio non è destinato a bambini sotto i 14 anni senza il consenso di chi esercita la responsabilità genitoriale. Se hai meno di 14 anni, non creare un account senza l’autorizzazione di un genitore o tutore. Se veniamo a conoscenza di un account di un minore di 14 anni creato senza consenso, lo rimuoviamo.</p>
         </section>
 
         <section>
@@ -124,6 +120,13 @@ const privacy = `
         <section>
             <h2>9. Modifiche</h2>
             <p>Possiamo aggiornare questa informativa. Le modifiche sostanziali saranno comunicate nell’app o via email. La versione vigente è sempre pubblicata a questa pagina.</p>
+        </section>
+
+        <section>
+            <h2>10. Progetto open source e senza scopo di lucro</h2>
+            <p>${LEGAL.serviceName} è un progetto open source e senza scopo di lucro: il codice è distribuito con licenza GNU GPL v3 e non esiste alcuna attività commerciale collegata al servizio. Non vendiamo, non cediamo e non scambiamo dati personali, e non li usiamo per pubblicità comportamentale né per ricavarne un guadagno.</p>
+            <p>I dati che il servizio raccoglie automaticamente (indirizzo IP, user agent, log tecnici, preferenze salvate nel browser e segnali di attività in forma aggregata) servono esclusivamente a far funzionare l’esperienza: autenticazione, sicurezza, diagnostica e conteggi di utilizzo. Non vengono conservati a scopo di vendita o di lucro.</p>
+            <p>I dati che non sono necessari a queste finalità non vengono conservati: sono eliminati periodicamente secondo i tempi indicati nella sezione «Conservazione». Se un dato non serve più a far funzionare il servizio, viene cancellato e non resta in archivio.</p>
         </section>
     </div>
 `;
@@ -138,7 +141,7 @@ const terms = `
     <div class="legal-content">
         <section>
             <h2>1. Il servizio</h2>
-            <p>${LEGAL.serviceName} offre giochi, strumenti per giochi di ruolo, una biblioteca personale, una Bottega e un assistente AI. Il servizio è fornito “così com’è”; possiamo modificare, sospendere o chiudere funzionalità, avvisando quando ragionevolmente possibile.</p>
+            <p>${LEGAL.serviceName} offre giochi, strumenti per giochi di ruolo, una biblioteca personale e un assistente AI. Il servizio è fornito “così com’è”; possiamo modificare, sospendere o chiudere funzionalità, avvisando quando ragionevolmente possibile.</p>
         </section>
 
         <section>
@@ -148,7 +151,7 @@ const terms = `
 
         <section>
             <h2>3. Età</h2>
-            <p>Per usare il servizio devi avere almeno 14 anni o il consenso di chi esercita la responsabilità genitoriale. La Bottega è riservata a chi ha almeno 18 anni. Possiamo chiedere una conferma e sospendere account che non rispettano questi requisiti.</p>
+            <p>Per usare il servizio devi avere almeno 14 anni o il consenso di chi esercita la responsabilità genitoriale. Possiamo chiedere una conferma e sospendere account che non rispettano questi requisiti.</p>
         </section>
 
         <section>
@@ -172,8 +175,8 @@ const terms = `
         </section>
 
         <section>
-            <h2>8. Bottega</h2>
-            <p>La Bottega presenta prodotti e raccoglie richieste d’ordine. Non eseguiamo pagamenti online. Prezzi, disponibilità, spedizione e pagamento sono concordati con il venditore prima della conclusione. Le condizioni applicabili sono nella pagina <a href="/bottega/condizioni">Condizioni Bottega</a>.</p>
+            <h2>8. Progetto open source e senza scopo di lucro</h2>
+            <p>${LEGAL.serviceName} è un progetto open source e senza scopo di lucro: il codice è distribuito con licenza GNU GPL v3, non c’è alcuna attività commerciale collegata al servizio e non vengono venduti prodotti o dati. I dati raccolti automaticamente servono solo a far funzionare l’esperienza dell’utente; non sono conservati a scopo di vendita o di lucro e, se non servono a queste finalità, vengono eliminati periodicamente.</p>
         </section>
 
         <section>
@@ -202,7 +205,7 @@ const cookies = `
         </section>
         <section>
             <h2>2. Memorizzazione tecnica nel browser</h2>
-            <p>Usiamo localStorage per mantenere la sessione Supabase, le preferenze di interfaccia, l’ultima sezione visitata e lo stato del carrello. Sono dati tecnici necessari al funzionamento; puoi cancellarli dalle impostazioni del browser, ma alcune funzioni smetteranno di funzionare.</p>
+            <p>Usiamo localStorage per mantenere la sessione Supabase, le preferenze di interfaccia e l’ultima sezione visitata. Sono dati tecnici necessari al funzionamento; puoi cancellarli dalle impostazioni del browser, ma alcune funzioni smetteranno di funzionare. Non sono dati conservati a scopo di vendita o di lucro.</p>
         </section>
         <section>
             <h2>3. Servizi esterni</h2>
@@ -261,47 +264,6 @@ const community = `
     </div>
 `;
 
-const seller = `
-    <header class="legal-hero">
-        <p class="legal-eyebrow">BOTTEGA DEL VIANDANTE</p>
-        <h1>Condizioni di vendita</h1>
-        <p>Informazioni sul venditore e sulle richieste d’ordine. Ultimo aggiornamento: ${LEGAL.updated}.</p>
-    </header>
-    ${nav}
-    <div class="legal-content">
-        <section>
-            <h2>1. Venditore</h2>
-            <p>Al momento ${LEGAL.serviceName} non svolge attività di vendita: la Bottega presenta prodotti e raccoglie richieste, che vengono gestite con i partner indicati. Le condizioni di questa pagina si applicano quando un ordine viene confermato da un venditore identificato.</p>
-            ${ownerBlock}
-            <p>Email per ordini e assistenza: <a href="mailto:${LEGAL.shop}">${LEGAL.shop}</a>.</p>
-        </section>
-        <section>
-            <h2>2. Come funziona la richiesta d’ordine</h2>
-            <p>La Bottega non esegue pagamenti online. Inviando una richiesta, proponi l’acquisto di uno o più prodotti; il venditore ti ricontatta per confermare disponibilità, prezzo finale, spedizione o ritiro e modalità di pagamento. Il contratto si conclude solo con la conferma del venditore.</p>
-        </section>
-        <section>
-            <h2>3. Prezzi, spese e disponibilità</h2>
-            <p>I prezzi sono indicati in euro e, ove applicabile, comprensivi di IVA. Le spese di spedizione e gli eventuali costi accessori sono comunicati prima della conclusione. I prodotti “su richiesta” o “prezzo da concordare” non sono offerte vincolanti fino alla conferma.</p>
-        </section>
-        <section>
-            <h2>4. Consegna</h2>
-            <p>Modalità e tempi di consegna o ritiro sono concordati nella conferma. I tempi indicati sono stime e possono dipendere da disponibilità, produzione artigianale o corriere.</p>
-        </section>
-        <section>
-            <h2>5. Diritto di recesso</h2>
-            <p>Se sei un consumatore, hai diritto di recedere entro 14 giorni dalla ricezione del prodotto, senza dover indicare il motivo, salvo le eccezioni previste dalla legge (ad esempio prodotti personalizzati o sigillati aperti). Per esercitare il recesso scrivi a <a href="mailto:${LEGAL.shop}">${LEGAL.shop}</a>. Il rimborso avviene con le stesse modalità di pagamento, entro i termini di legge, dopo la restituzione o la prova dell’invio.</p>
-        </section>
-        <section>
-            <h2>6. Garanzia e reclami</h2>
-            <p>Si applicano le garanzie legali previste dal Codice del Consumo. Per difetti, ritardi o reclami scrivi a <a href="mailto:${LEGAL.shop}">${LEGAL.shop}</a> indicando il riferimento dell’ordine.</p>
-        </section>
-        <section>
-            <h2>7. Privacy</h2>
-            <p>I dati inseriti sono trattati per gestire la richiesta e adempiere agli obblighi di legge. Vedi l’<a href="/privacy">Informativa privacy</a>.</p>
-        </section>
-    </div>
-`;
-
 const takedown = `
     <header class="legal-hero">
         <p class="legal-eyebrow">TUTELA DEI CONTENUTI</p>
@@ -344,7 +306,6 @@ export const LEGAL_PAGES = Object.freeze({
     terms: { title: 'Termini e condizioni', html: terms },
     cookies: { title: 'Cookie e servizi esterni', html: cookies },
     community: { title: 'Regolamento community', html: community },
-    seller: { title: 'Condizioni Bottega', html: seller },
     takedown: { title: 'Segnala un contenuto', html: takedown }
 });
 
