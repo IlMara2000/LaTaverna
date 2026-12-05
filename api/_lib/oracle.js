@@ -55,9 +55,9 @@ export async function callOracle(input) {
                 number:sanitizeText(c.number,80),
                 quantity:Math.min(99,Math.max(1,parseInt(c.quantity)||1))
             })).filter(c=>c.name),
-            provider:'freellmapi',
+            provider:'nvidia',
             model:data.model
         };
     }
-    return {reply,provider:'freellmapi',upstream:data.upstream,model:data.model,usage:data.usage||null};
+    return {reply,provider:'nvidia',upstream:data.upstream,model:data.model,usage:data.usage||null};
 }

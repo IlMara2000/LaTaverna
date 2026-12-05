@@ -1,7 +1,8 @@
 // Bridge condiviso con gli handler delle server function (le stesse rotte di api/).
 // Lo usano il plugin Vite di sviluppo e il server statico di scripts/serve-dist.mjs,
 // così la guardia sull'origine e il limite di body restano in un solo posto.
-export const API_ENV_ALLOWLIST = ['FREELLMAPI_BASE_URL','FREELLMAPI_API_KEY','FREELLMAPI_MODEL','FREELLMAPI_VISION_MODEL','FREELLMAPI_TEMPERATURE','FREELLMAPI_MAX_TOKENS','FREELLMAPI_TIMEOUT_MS','VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','SUPABASE_URL','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY'];
+// FREELLMAPI_* resta per lo stencil BW, che ha ancora quel provider come fallback.
+export const API_ENV_ALLOWLIST = ['NVIDIA_API_KEY','NVIDIA_BASE_URL','NVIDIA_MODEL','NVIDIA_VISION_MODEL','FREELLMAPI_API_KEY','FREELLMAPI_BASE_URL','FREELLMAPI_MODEL','FREELLMAPI_VISION_MODEL','VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','SUPABASE_URL','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY'];
 
 export const API_ROUTES = {
     '/api/oracle/chat': () => import('../api/oracle/chat.js'),

@@ -1,8 +1,8 @@
 import { getLLMConfig } from '../_lib/llm.js';
 import { methodNotAllowed, sendJson } from '../_lib/http.js';
 
-// La probe interroga il catalogo del gateway: verifica che sia raggiungibile e
-// che la chiave unificata sia valida, senza consumare quota di inferenza.
+// La probe interroga il catalogo NVIDIA NIM: verifica che sia raggiungibile e
+// che la chiave sia valida, senza consumare quota di inferenza.
 // I risultati sono cachati per evitare che un monitor (o un abuso) trasformi
 // l'health check in traffico verso il gateway.
 const OK_TTL_MS = 60_000;
@@ -56,6 +56,6 @@ export default async function handler(request, response) {
 
     const ok = await cachedProbe(config);
     return sendJson(response, ok ? 200 : 503, ok
-        ? { ok: true, provider: 'freellmapi', model: config.model }
+        ? { ok: true, provider: 'nvidia', model: config.model }
         : { ok: false, error: 'Servizio AI non disponibile.' });
 }

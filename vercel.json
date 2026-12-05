@@ -115,6 +115,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/magic",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/magic/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/gestione/:path*",
       "destination": "/index.html"
     },

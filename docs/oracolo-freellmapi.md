@@ -1,8 +1,24 @@
-# L’Oracolo su FreeLLMAPI
+# L’Oracolo: provider AI
 
-Dal 5 novembre 2026 le funzioni AI della Taverna non chiamano più direttamente Groq: passano dal
-gateway locale **FreeLLMAPI**, un’API OpenAI-compatibile che inoltra la richiesta a modelli gratuiti
-con failover automatico.
+> **Stato dal 5 dicembre 2026:** l’Oracolo usa **NVIDIA NIM** (`https://integrate.api.nvidia.com/v1`),
+> API OpenAI-compatibile. Variabili server: `NVIDIA_API_KEY` (obbligatoria), `NVIDIA_MODEL`
+> (default `nvidia/nemotron-3-ultra-550b-a55b`), `NVIDIA_VISION_MODEL` (default
+> `nvidia/nemotron-3.5-super-vl-120b-a12b`) e `NVIDIA_BASE_URL`. La chiave sta in `.env.local`
+> in locale e nelle Environment Variables dell’host in produzione; mai in una variabile `VITE_*`.
+> Le sezioni seguenti descrivono il gateway FreeLLMAPI usato fino a quella data e restano come
+> riferimento storico e di ripristino.
+>
+> Il catalogo visibile dipende dalla chiave: `GET /v1/models` con la propria chiave è la verifica
+> da fare prima di cambiare modello. Sull'account Taverna i modelli `meta/llama-3.3-70b-instruct`,
+> `meta/llama-3.2-90b-vision-instruct` e `google/gemma-*` non sono serviti; molti modelli del
+> catalogo mettono la risposta in `reasoning_content` lasciando `content` vuoto, quindi vanno
+> preferiti modelli con risposta diretta come `nvidia/nemotron-3-ultra-550b-a55b` (testo) e
+> `nvidia/nemotron-3.5-super-vl-120b-a12b` (vision, che ha bisogno di un tetto token ampio perché
+> il ragionamento non consumi tutto il budget).
+
+Dal 5 novembre 2026 al 5 dicembre 2026 le funzioni AI della Taverna passavano dal gateway locale
+**FreeLLMAPI**, un’API OpenAI-compatibile che inoltrava la richiesta a modelli gratuiti con failover
+automatico.
 
 ## Catena delle richieste
 

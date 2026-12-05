@@ -1,7 +1,8 @@
 import { renderCardSymbols } from '../services/cardSymbols.js';
 import { isCommanderEligible, canPairCommanders } from './magicCommander.js';
 import { buildWantlistExport, downloadWantlist } from '../services/magicWantlistExport.js';
-import {oracleHeaders} from '../services/oracleClient.js';
+import {oracleHeaders,postOracle} from '../services/oracleClient.js';
+import { renderOracleMarkdown } from '../services/oracleMarkdown.js';
 import { rememberDestination, navigateTo } from '../services/appNavigation.js';
 import { updateSidebarContext } from '../components/layout/Sidebar.js';
 import { creaWorkerOcr, scanMagicCardPhotos, scanMagicDocument } from '../services/magicDocumentScan.js';
@@ -100,7 +101,7 @@ export function showMagicDashboard(container, options = {}) {
     window.__magicCleanup?.(); updateSidebarContext('magic'); rememberDestination('magic', options);
 
     let cards = read(COLLECTION_KEY), decks = read(DECKS_KEY).map(deck => ({ ...deck, commanders: deck.commanders || [] })), wantlist = read(WANTLIST_KEY);
-    let tab = options.tab === 'wantlist' ? 'wantlist' : ['collezione','mazzi'].includes(options.tab) ? options.tab : 'collezione';
+    let tab = ['collezione','mazzi','wantlist','oracolo'].includes(options.tab) ? options.tab : 'collezione';
     let activeDeckId = decks[0]?.id || '';
     let exportFormat = 'txt';
     let filter = '', cardFilter = '', notice = '', pending = [], busy = false, cloudUserId = null, disposed = false, modalCard = null;
@@ -109,6 +110,69 @@ export function showMagicDashboard(container, options = {}) {
     // suoi comandanti, quindi si azzera quando cambiano (buildPlanKey).
     let buildBusy = false, buildPlan = null, buildPlanKey = '';
     let buildSuggestions = [], buildError = '';
+    // Mini chat Magic: deck building con il mazzo aperto come contesto. I
+    // messaggi restano in memoria finché si cambia sezione; non toccano i dati.
+    let chatMessages = [], chatBusy = false, chatError = '';
+    const chatName = card => card?.printedName || card?.name || '';
+    const chatContext = () => {
+        const deck = decks.find(item => item.id === activeDeckId) || decks[0];
+        const map = byId();
+        const commanderCards = (deck?.commanders || []).map(cardId => map.get(String(cardId))).filter(Boolean);
+        const deckList = (deck?.cards || []).map(entry => {
+            const card = map.get(String(entry.cardId));
+            return card ? { nome: chatName(card), copie: Math.max(1, Number(entry.quantity) || 1) } : null;
+        }).filter(Boolean);
+        return {
+            mazzo: deck ? {
+                nome: deck.name,
+                comandanti: commanderCards.map(card => ({ nome: chatName(card), costo: card.manaCost || '', tipo: card.typeLine || '', testo: String(card.oracleText || '').slice(0, 700) })),
+                carte: deckList
+            } : null,
+            collezione: cards.slice(0, 300).map(card => ({ nome: chatName(card), copie: Math.max(1, Number(card.quantity) || 1) })),
+            wantlist: wantlist.slice(0, 200).map(chatName)
+        };
+    };
+    const chatLogHtml = () => chatMessages.map(message => `<article class="mv-chat-msg is-${message.role}"><span class="mv-chat-role">${message.role === 'user' ? 'Tu' : 'Oracolo'}</span><div class="mv-chat-body">${message.role === 'user' ? esc(message.content) : renderOracleMarkdown(message.content)}</div></article>`).join('') || '<p class="mv-chat-empty">Nessun messaggio. Chiedi un mazzo nuovo o una revisione di quello aperto.</p>';
+    const chatSection = () => {
+        const deck = decks.find(item => item.id === activeDeckId) || decks[0];
+        return `<section class="mv-panel mv-oracle-chat">
+            <div class="mv-panel-heading"><div><h2>Oracolo Magic</h2><p>Deck building su misura: chiedi un mazzo da zero, una revisione o cosa comprare. L’Oracolo vede ${deck ? `«${esc(deck.name)}», ${deck.cards.length} carte` : 'la tua collezione'}.</p></div></div>
+            <div class="mv-chat-log" id="mv-chat-log" aria-live="polite">${chatLogHtml()}</div>
+            <p class="mv-build-note" id="mv-chat-error" role="status" ${chatError ? '' : 'hidden'}>${esc(chatError)}</p>
+            <div class="mv-chat-suggest">${['Costruisci un mazzo da zero', 'Rivedi il mazzo aperto', 'Cosa comprare per completarlo'].map(text => `<button type="button" data-chat-suggest="${esc(text)}">${esc(text)}</button>`).join('')}</div>
+            <form class="mv-chat-form" id="mv-chat-form">
+              <label class="mv-chat-input"><span>La tua richiesta</span><textarea id="mv-chat-input" rows="3" maxlength="2000" placeholder="Es. Un Commander azorius di controllo, budget basso, 36 terre."></textarea></label>
+              <button class="mv-button" type="submit" id="mv-chat-send" ${chatBusy ? 'disabled' : ''}>${chatBusy ? 'Sto pensando…' : 'Invia'}</button>
+            </form>
+          </section>`;
+    };
+    const renderChat = () => {
+        const log = container.querySelector('#mv-chat-log');
+        if (log) { log.innerHTML = chatLogHtml(); log.scrollTop = log.scrollHeight; }
+        const send = container.querySelector('#mv-chat-send');
+        if (send) { send.disabled = chatBusy; send.textContent = chatBusy ? 'Sto pensando…' : 'Invia'; }
+        const errorNote = container.querySelector('#mv-chat-error');
+        if (errorNote) { errorNote.textContent = chatError; errorNote.hidden = !chatError; }
+    };
+    const sendChat = async prompt => {
+        const text = String(prompt || '').trim().slice(0, 2000);
+        if (chatBusy || !text) return;
+        const history = chatMessages.slice(-8).map(message => ({ role: message.role, content: message.content }));
+        chatMessages.push({ role: 'user', content: text });
+        chatBusy = true; chatError = '';
+        const field = container.querySelector('#mv-chat-input');
+        if (field) field.value = '';
+        renderChat();
+        try {
+            const data = await postOracle('/api/oracle/chat', { mode: 'magic', prompt: text, history, context: chatContext() });
+            chatMessages.push({ role: 'assistant', content: data.reply });
+        } catch (error) {
+            chatError = `L’Oracolo non ha risposto: ${error.message}`;
+        } finally {
+            chatBusy = false;
+            if (!disposed) { renderChat(); container.querySelector('#mv-chat-input')?.focus(); }
+        }
+    };
     // Chiusura della fotocamera (ferma lo stream e il worker OCR): serve al
     // rientro dalla schermata, che non deve lasciare la fotocamera accesa.
     let cameraStop = null;
@@ -482,10 +546,11 @@ export function showMagicDashboard(container, options = {}) {
             <button type="button" data-tab="collezione" aria-selected="${tab==='collezione'}">Collezione <span>${cards.length}</span></button>
             <button type="button" data-tab="mazzi" aria-selected="${tab==='mazzi'}">Mazzi <span>${decks.length}</span></button>
             <button type="button" data-tab="wantlist" aria-selected="${tab==='wantlist'}">Wantlist <span>${wantlist.length}</span></button>
+            <button type="button" data-tab="oracolo" aria-selected="${tab==='oracolo'}">Oracolo <span>✦</span></button>
           </nav>
           <p id="magic-viewer-notice" class="mv-notice" aria-live="polite">${esc(notice)}</p>
           <p id="magic-gallery-progress" class="mv-notice mv-gallery-progress"${galleryState.count || galleryState.message ? '' : ' hidden'} aria-live="off">${galleryProgressHtml()}</p>
-          ${tab === 'collezione' ? `<section class="mv-panel">
+          ${tab === 'oracolo' ? chatSection() : tab === 'collezione' ? `<section class="mv-panel">
             <div class="mv-panel-heading"><div><h2>Collezione</h2><p>Apri una carta per leggere l’effetto. Il simbolo ◇ la aggiunge alla wantlist.</p></div><strong>${cards.reduce((sum,card)=>sum+(Number(card.quantity)||1),0)} carte</strong></div>
             <div class="mv-import"><div><h3>Aggiungi carte</h3><p>Carica una lista PDF, TXT o DOCX, fotografa una carta o prendi fino a ${MAX_FOTO} foto dalla galleria: si legge solo il nome.</p></div><div class="mv-import-actions"><label class="mv-file">Scegli file<input id="mv-file" type="file" accept=".pdf,.txt,.docx,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><span class="mv-import-photos"><button type="button" class="mv-file" id="mv-camera" aria-label="Fotografa una carta e leggine il nome"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h2.6l1.5-2.3h7.8L17.4 8H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.4" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Fotocamera</button><label class="mv-file" id="mv-gallery"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v13h-17z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m5.5 16 4.2-4.6 3 3.2 2.4-2.5 4.4 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9.3" r="1.4" fill="currentColor"/></svg>Galleria<input id="mv-photos" type="file" accept="image/*" multiple></label></span></div></div>
             <div class="mv-filter-row">
@@ -1123,6 +1188,11 @@ export function showMagicDashboard(container, options = {}) {
         });
         container.querySelectorAll('[data-remove-commander]').forEach(button=>button.addEventListener('click',()=>{const deck=decks.find(item=>item.id===activeDeckId);if(!deck)return;deck.commanders=deck.commanders.filter(id=>String(id)!==String(button.dataset.removeCommander));persist();render();setNotice('Comandante rimosso.');}));
         container.querySelector('#mv-build-run')?.addEventListener('click', () => { void runBuild(); });
+        container.querySelector('#mv-chat-form')?.addEventListener('submit', event => {
+            event.preventDefault();
+            void sendChat(container.querySelector('#mv-chat-input')?.value);
+        });
+        container.querySelectorAll('[data-chat-suggest]').forEach(button => button.addEventListener('click', () => { void sendChat(button.dataset.chatSuggest); }));
         container.querySelectorAll('[data-build-commander]').forEach(button => button.addEventListener('click', () => {
             const found = buildSuggestions.find(card => String(card.id) === String(button.dataset.buildCommander));
             if (found) addCommander(found);

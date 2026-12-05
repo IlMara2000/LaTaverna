@@ -12,7 +12,7 @@ export default async function handler(request, response) {
         if (!name || !text) return sendJson(response, 400, { ok: false, error: 'Nome e testo Oracle della carta sono obbligatori.' });
         await authorizeOracle(request);
         const result = await translateMagicOracle({ name, typeLine, text });
-        return sendJson(response, 200, { ok: true, translation: result.translation, provider: 'freellmapi', model: result.model });
+        return sendJson(response, 200, { ok: true, translation: result.translation, provider: 'nvidia', model: result.model });
     } catch (error) {
         return sendJson(response, error.statusCode || 500, { ok: false, code: error.code || 'magic_translation_failed', error: publicErrorMessage(error, 'Traduzione non riuscita.') });
     }

@@ -278,3 +278,21 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
   #ui .mv-camera__matches { overflow:auto; }
   #ui .mv-camera__guide { height:92%; }
 }
+
+/* Mini chat dell'Oracolo Magic: risposte in Markdown nello stesso pannello. */
+#ui .mv-oracle-chat .mv-chat-log { display:grid; gap:10px; align-content:start; max-height:min(52vh,520px); overflow:auto; padding:2px; margin:0 0 12px; }
+#ui .mv-chat-msg { display:grid; gap:3px; padding:10px 12px; border:1px solid #e8dcef; border-radius:14px; background:#fff; }
+#ui .mv-chat-msg.is-user { background:#f3e9fb; border-color:#dcc7ec; }
+#ui .mv-chat-role { color:#8a6d9e; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+#ui .mv-chat-body { color:#3f2e4c; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+#ui .mv-chat-body :is(h2,h3,h4) { margin:8px 0 4px; color:#38204b; font-size:15px; }
+#ui .mv-chat-body p { margin:0 0 6px; }
+#ui .mv-chat-body :is(ul,ol) { margin:0 0 6px 18px; }
+#ui .mv-chat-body pre { overflow:auto; padding:10px 12px; border-radius:10px; background:#2a1b36; color:#f3e9fb; font-size:12px; line-height:1.5; }
+#ui .mv-chat-empty { margin:0; color:#7a6b85; font-size:14px; }
+#ui .mv-chat-suggest { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
+#ui .mv-chat-suggest button { min-height:34px; padding:0 11px; border:1px dashed #cdb4e0; border-radius:10px; color:#5a3d70; background:#faf6fd; font-size:12px; cursor:pointer; }
+#ui .mv-chat-form { display:grid; gap:10px; }
+#ui .mv-chat-input { display:grid; gap:5px; color:#62536c; font-size:12px; }
+#ui .mv-chat-input textarea { min-height:74px; padding:10px 12px; border:1px solid #ddcdea; border-radius:12px; color:#3f2e4c; background:#fff; font:inherit; font-size:14px; resize:vertical; }
+#ui .mv-chat-form .mv-button { justify-self:start; }
