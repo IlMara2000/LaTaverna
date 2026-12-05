@@ -5,7 +5,7 @@ import {oracleHeaders,postOracle} from '../services/oracleClient.js';
 import { renderOracleMarkdown } from '../services/oracleMarkdown.js';
 import { rememberDestination, navigateTo } from '../services/appNavigation.js';
 import { updateSidebarContext } from '../components/layout/Sidebar.js';
-import { creaWorkerOcr, scanMagicCardPhotos, scanMagicDocument } from '../services/magicDocumentScan.js';
+import { creaWorkerOcr, parseMagicCardList, scanMagicCardPhotos, scanMagicDocument } from '../services/magicDocumentScan.js';
 import { getMagicAccount, loadMagicLibrary, loadPublicMagicShare, saveMagicLibrary } from '../services/magicLibrary.js';
 import { cardKey, fetchCommanderSuggestions, fetchDeckBuild, fetchNamedCard } from './magicBuild.js';
 import { MAGIC_DEMO_DECKS } from '../data/magicDemoDecks.js';
@@ -114,6 +114,13 @@ export function showMagicDashboard(container, options = {}) {
     // messaggi restano in memoria finché si cambia sezione; non toccano i dati.
     let chatMessages = [], chatBusy = false, chatError = '';
     const chatName = card => card?.printedName || card?.name || '';
+    // La lista suggerita sono le righe «1 Carta» della risposta: sotto le cinque
+    // righe è un consiglio, non un mazzo, e non merita il pulsante di import.
+    const suggestedDecklist = text => {
+        const lines = String(text || '').split('\n').map(line => line.trim().replace(/^[-*•]\s+/, ''))
+            .filter(line => /^\d{1,3}\s*[x×]?\s+\S/.test(line));
+        return lines.length >= 5 ? parseMagicCardList(lines.join('\n')).cards : [];
+    };
     const chatContext = () => {
         const deck = decks.find(item => item.id === activeDeckId) || decks[0];
         const map = byId();
@@ -132,7 +139,10 @@ export function showMagicDashboard(container, options = {}) {
             wantlist: wantlist.slice(0, 200).map(chatName)
         };
     };
-    const chatLogHtml = () => chatMessages.map(message => `<article class="mv-chat-msg is-${message.role}"><span class="mv-chat-role">${message.role === 'user' ? 'Tu' : 'Oracolo'}</span><div class="mv-chat-body">${message.role === 'user' ? esc(message.content) : renderOracleMarkdown(message.content)}</div></article>`).join('') || '<p class="mv-chat-empty">Nessun messaggio. Chiedi un mazzo nuovo o una revisione di quello aperto.</p>';
+    const chatLogHtml = () => chatMessages.map((message, index) => {
+        const list = message.list || [];
+        return `<article class="mv-chat-msg is-${message.role}"><span class="mv-chat-role">${message.role === 'user' ? 'Tu' : 'Oracolo'}</span><div class="mv-chat-body">${message.role === 'user' ? esc(message.content) : renderOracleMarkdown(message.content)}</div>${list.length ? `<button type="button" class="mv-chat-import" data-chat-import="${index}">Importa ${list.length} carte nel mazzo</button>` : ''}</article>`;
+    }).join('') || '<p class="mv-chat-empty">Nessun messaggio. Chiedi un mazzo nuovo o una revisione di quello aperto.</p>';
     const chatSection = () => {
         const deck = decks.find(item => item.id === activeDeckId) || decks[0];
         return `<section class="mv-panel mv-oracle-chat">
@@ -165,12 +175,46 @@ export function showMagicDashboard(container, options = {}) {
         renderChat();
         try {
             const data = await postOracle('/api/oracle/chat', { mode: 'magic', prompt: text, history, context: chatContext() });
-            chatMessages.push({ role: 'assistant', content: data.reply });
+            chatMessages.push({ role: 'assistant', content: data.reply, list: suggestedDecklist(data.reply) });
         } catch (error) {
             chatError = `L’Oracolo non ha risposto: ${error.message}`;
         } finally {
             chatBusy = false;
             if (!disposed) { renderChat(); container.querySelector('#mv-chat-input')?.focus(); }
+        }
+    };
+    // I nomi della lista passano dallo stesso catalogo e dallo stesso parser
+    // dell'import: le copie già presenti restano, si alzano solo se la lista
+    // ne chiede di più, così premere due volte non raddoppia il mazzo.
+    const importSuggested = async message => {
+        const entries = message?.list || [];
+        const deck = decks.find(item => item.id === activeDeckId) || decks[0];
+        if (!deck || !entries.length) { setNotice('Apri un mazzo prima di importare la lista.'); return; }
+        if (busy) return;
+        busy = true;
+        container.querySelectorAll('[data-chat-import]').forEach(button => { button.disabled = true; });
+        try {
+            const resolved = await lookupExactCards(entries);
+            const found = resolved.filter(item => item.card);
+            if (!found.length) throw new Error('Scryfall non ha riconosciuto nessun nome della lista.');
+            for (const item of found) {
+                const mapped = summary(item.card), copies = Math.min(99, Math.max(1, Number(item.quantity) || 1));
+                const own = cards.find(card => String(card.id) === String(mapped.id));
+                if (own) own.quantity = Math.min(99, Math.max(Number(own.quantity) || 1, copies));
+                else cards.push({ ...mapped, quantity: copies });
+                const entry = deck.cards.find(row => String(row.cardId) === String(mapped.id));
+                if (entry) entry.quantity = Math.min(99, Math.max(Number(entry.quantity) || 1, copies));
+                else deck.cards.push({ cardId: mapped.id, quantity: copies });
+            }
+            const missing = resolved.filter(item => !item.card).map(item => item.name);
+            const left = missing.length ? ` · ${missing.length} non riconosciute: ${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '…' : ''}` : '';
+            persist(); render();
+            setNotice(`Lista importata: ${found.length} carte nel mazzo «${deck.name}»${left}.`);
+        } catch (error) {
+            setNotice(`Importazione non riuscita: ${error.message}`);
+            if (!disposed) container.querySelectorAll('[data-chat-import]').forEach(button => { button.disabled = false; });
+        } finally {
+            busy = false;
         }
     };
     // Chiusura della fotocamera (ferma lo stream e il worker OCR): serve al
@@ -1193,6 +1237,7 @@ export function showMagicDashboard(container, options = {}) {
             void sendChat(container.querySelector('#mv-chat-input')?.value);
         });
         container.querySelectorAll('[data-chat-suggest]').forEach(button => button.addEventListener('click', () => { void sendChat(button.dataset.chatSuggest); }));
+        container.querySelectorAll('[data-chat-import]').forEach(button => button.addEventListener('click', () => { void importSuggested(chatMessages[Number(button.dataset.chatImport)]); }));
         container.querySelectorAll('[data-build-commander]').forEach(button => button.addEventListener('click', () => {
             const found = buildSuggestions.find(card => String(card.id) === String(button.dataset.buildCommander));
             if (found) addCommander(found);

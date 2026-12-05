@@ -289,6 +289,8 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-chat-body p { margin:0 0 6px; }
 #ui .mv-chat-body :is(ul,ol) { margin:0 0 6px 18px; }
 #ui .mv-chat-body pre { overflow:auto; padding:10px 12px; border-radius:10px; background:#2a1b36; color:#f3e9fb; font-size:12px; line-height:1.5; }
+#ui .mv-chat-import { justify-self:start; margin-top:6px; min-height:34px; padding:0 12px; border:1px solid #b98cd6; border-radius:10px; color:#4c2a66; background:linear-gradient(145deg,#fff,#f6eefb); font-size:12px; font-weight:700; cursor:pointer; }
+#ui .mv-chat-import:disabled { opacity:.55; cursor:default; }
 #ui .mv-chat-empty { margin:0; color:#7a6b85; font-size:14px; }
 #ui .mv-chat-suggest { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
 #ui .mv-chat-suggest button { min-height:34px; padding:0 11px; border:1px dashed #cdb4e0; border-radius:10px; color:#5a3d70; background:#faf6fd; font-size:12px; cursor:pointer; }
