@@ -196,17 +196,17 @@ export function showMagicDashboard(container, options = {}) {
         if (!deck || !entries.length) { setNotice('Apri un mazzo prima di importare la lista.'); return; }
         if (busy) { setNotice('Un’altra operazione è in corso: riprova tra un istante.'); return; }
         busy = true;
-        container.querySelectorAll('[data-chat-import]').forEach(button => { button.disabled = true; });
         try {
             const resolved = await lookupExactCards(entries);
             const found = resolved.filter(item => item.card);
             if (!found.length) throw new Error('Scryfall non ha riconosciuto nessun nome della lista.');
             // Mazzo senza comandante: la prima carta della lista che può esserlo
             // diventa comandante invece di finire tra le 99.
-            const commander = (deck.commanders || []).length ? null : summary(found.find(item => canCommander(item.card))?.card || {});
-            const commanderId = commander?.id ? String(commander.id) : '';
-            for (const item of found) {
-                const mapped = summary(item.card), copies = Math.min(99, Math.max(1, Number(item.quantity) || 1));
+            const resolvedCards = found.map(item => ({ ...item, mapped: summary(item.card) }));
+            const commander = (deck.commanders || []).length ? null : resolvedCards.find(item => canCommander(item.mapped))?.mapped || null;
+            const commanderId = commander ? String(commander.id) : '';
+            for (const item of resolvedCards) {
+                const mapped = item.mapped, copies = Math.min(99, Math.max(1, Number(item.quantity) || 1));
                 const own = cards.find(card => String(card.id) === String(mapped.id));
                 if (own) own.quantity = Math.min(99, Math.max(Number(own.quantity) || 1, copies));
                 else cards.push({ ...mapped, quantity: copies });
@@ -225,7 +225,6 @@ export function showMagicDashboard(container, options = {}) {
             setNotice(`Lista importata: ${found.length} carte nel mazzo «${deck.name}»${commanderId ? `, comandante ${chatName(commander)}` : ''}${left}.`);
         } catch (error) {
             setNotice(`Importazione non riuscita: ${error.message}`);
-            if (!disposed) container.querySelectorAll('[data-chat-import]').forEach(button => { button.disabled = false; });
         } finally {
             busy = false;
         }
@@ -1250,7 +1249,12 @@ export function showMagicDashboard(container, options = {}) {
             void sendChat(container.querySelector('#mv-chat-input')?.value);
         });
         container.querySelectorAll('[data-chat-suggest]').forEach(button => button.addEventListener('click', () => { void sendChat(button.dataset.chatSuggest); }));
-        container.querySelectorAll('[data-chat-import]').forEach(button => button.addEventListener('click', () => { void importSuggested(chatMessages[Number(button.dataset.chatImport)]); }));
+        // Delega: renderChat() ricrea i pulsanti della lista, quindi i listener
+        // sul singolo bottone sparirebbero a ogni risposta dell'Oracolo.
+        container.querySelector('#mv-chat-log')?.addEventListener('click', event => {
+            const button = event.target.closest('[data-chat-import]');
+            if (button) void importSuggested(chatMessages[Number(button.dataset.chatImport)]);
+        });
         container.querySelectorAll('[data-build-commander]').forEach(button => button.addEventListener('click', () => {
             const found = buildSuggestions.find(card => String(card.id) === String(button.dataset.buildCommander));
             if (found) addCommander(found);
