@@ -170,6 +170,16 @@ html[data-theme="amethyst"] #ui button:not(
        azioni vere (Discord / ospite). auth.css li tiene già senza sfondo,
        bordo e ombra: qui vanno solo tolti dalla regola del vetro. */
     .auth-register button, .auth-back,
+    /* Stesso caso: comandi che il CSS vuole come testo o come icona nuda.
+       Le rispettive regole li dichiarano trasparenti, ma questa lista ha
+       specificità maggiore e vinceva, quindi si portavano addosso una card
+       di vetro. Fuori: le × di chiusura dei pannelli, i due link azione del
+       Manuale, i comandi dell'Oracolo vocale e la nav delle Impostazioni. */
+    .reading-close, .dnd-panel-close, .briscola-modal-close, .solitario-close,
+    .scopa-dialog-head [data-action="close-dialog"],
+    .shop-cart > header > button, .shop-modal-panel > button,
+    .manual-search-result > button, .manual-complete-heading > button,
+    .oracle-caption button, .settings-nav button,
     /* Segnapunti: la riga d'angolo (danno da comandante, reset, veleno)
        resta nativa com'era prima del vetro; il resto tiene il vetro. */
     .counter-corner, .counter-reset
