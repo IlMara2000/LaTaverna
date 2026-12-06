@@ -165,6 +165,21 @@ button.scopa-card:disabled { cursor: default; filter: brightness(.88); }
     .scopa-welcome-cards .scopa-card { --scopa-card-width: 66px; }
     .scopa-welcome h2 { font-size: 2rem; }
 }
+/* Telefono in orizzontale basso (844x390): in schermata iniziale il tavolo
+   non è ancora "compact", ma i 420px minimi di guscio e il manifesto grande
+   spingevano GIOCA A SCOPA 15px sotto il bordo, senza scroll. */
+@media (max-height: 560px) {
+    .scopa-game { padding: 6px 16px; }
+    .scopa-shell { min-height: 0; gap: 6px; }
+    .scopa-welcome { grid-row: auto; justify-content: center; gap: 6px; padding: 4px 8px; }
+    .scopa-welcome-cards { margin-bottom: 0; }
+    .scopa-welcome-cards .scopa-card { --scopa-card-width: 54px; }
+    .scopa-welcome h2 { font-size: 1.7rem; }
+    .scopa-welcome > p { font-size: .8rem; line-height: 1.5; }
+    .scopa-welcome > .scopa-rank-note { display: none; }
+    .scopa-eyebrow { font-size: .55rem; letter-spacing: 1.2px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .scopa-game * { transition: none !important; animation: none !important; }
 }

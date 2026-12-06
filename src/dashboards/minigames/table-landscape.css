@@ -107,7 +107,7 @@ html.table-compact .game-master-wrapper:not(#start-screen) {
 
 /* --- Scopa ---------------------------------------------------------- */
 html.table-compact .scopa-game {
-    --scopa-card-width: clamp(44px, calc(var(--stage-h) * .155), 72px);
+    --scopa-card-width: clamp(38px, calc(var(--stage-h) * .115), 56px);
     padding: 6px 14px !important;
 }
 html.table-compact .scopa-shell { min-height: 0; height: 100%; gap: 6px; }
@@ -117,12 +117,25 @@ html.table-compact :is(.scopa-brand small, .scopa-rank-note, .scopa-last-move, .
 html.table-compact .scopa-brand > span { display: none; }
 html.table-compact .scopa-scoreboard { padding: 6px 14px; }
 html.table-compact .scopa-scoreboard strong { font-size: 1.1rem; }
-html.table-compact .scopa-board { padding: 8px 14px 6px; border-radius: 18px; gap: 6px; grid-template-rows: auto minmax(0, 1fr) auto auto; }
-html.table-compact .scopa-opponent-hand { --scopa-card-width: 30px; --scopa-card-height: 43px; min-height: 43px; }
+/* La riga SUL TAVOLO deve contenere una carta intera: con minmax(0,1fr) il
+   contenitore scendeva a 31px su carte da 64 e le tagliava (scrollbar
+   interna compresa). La riga ha un minimo pari alla carta più etichetta e
+   respiro, poi cresce con 1fr. */
+html.table-compact .scopa-board { padding: 6px 14px 4px; border-radius: 18px; gap: 5px; grid-template-rows: auto minmax(calc(var(--scopa-card-height) + 26px), 1fr) auto auto; }
+html.table-compact .scopa-feedback { gap: 2px; }
+html.table-compact .scopa-table-area { padding: 4px 0; }
+html.table-compact .scopa-table-label { margin-bottom: 4px; }
+html.table-compact .scopa-opponent-hand { --scopa-card-width: 28px; --scopa-card-height: 40px; min-height: 40px; }
 html.table-compact .scopa-opponent-copy small { max-width: none; font-size: max(10px, .56rem); }
-html.table-compact .scopa-table-cards { gap: 8px; padding: 4px; }
-html.table-compact .scopa-status { font-size: .68rem; line-height: 1.35; }
+html.table-compact .scopa-table-cards { gap: 6px; padding: 3px; }
+html.table-compact .scopa-status { font-size: .68rem; line-height: 1.25; }
 html.table-compact .scopa-choices { max-height: 46px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
+/* Mentre si sceglie la presa i pulsanti aggiungono una riga: in un tavolo alto
+   390 il conto non torna e la mano scendeva fuori dal bordo. Il turno resta
+   scritto in .scopa-status, quindi l'ultima mossa e la didascalia della mano
+   possono sparire finché la scelta è aperta. */
+html.table-compact .scopa-board:has(.scopa-choices:not(:empty)) .scopa-last-move,
+html.table-compact .scopa-board:has(.scopa-choices:not(:empty)) .scopa-player > p { display: none; }
 html.table-compact :is(.scopa-capture-choice, .scopa-cancel-choice) { min-height: 32px; padding: 5px 10px; font-size: .66rem; white-space: nowrap; }
 html.table-compact .scopa-player { gap: 4px; }
 html.table-compact .scopa-player-hand { gap: 12px; padding-top: 4px; min-height: calc(var(--scopa-card-height) + 4px); }
