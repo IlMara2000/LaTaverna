@@ -396,7 +396,7 @@ function renderDashboard(container) {
             <button class="dnd-panel" data-open="characters">
                 <span>Schede</span>
                 <strong>Personaggi completi</strong>
-                <p>Statistiche, abilita, tiri salvezza, incantesimi, inventario e note.</p>
+                <p>Statistiche, abilità, tiri salvezza, incantesimi, inventario e note.</p>
             </button>
             <button class="dnd-panel" data-open="tools">
                 <span>Banco dell’avventuriero</span>

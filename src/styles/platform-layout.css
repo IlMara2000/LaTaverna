@@ -114,7 +114,12 @@ ritorno restano dov'erano. */
    tutti a sinistra, come nel catalogo (il titolo lo era già per entry-pages,
    l'occhiello restava centrato e sembrava staccato). L'area legale è un
    documento da leggere e resta allineata a sinistra. */
-#ui #app .reading-page .reading-header { text-align: left; }
+#ui #app .reading-page .reading-header { text-align: left; align-items: flex-start; }
+
+/* Anche i titoli dei pannelli della libreria seguono il testo che hanno sotto:
+   prima restavano centrati con il paragrafo a sinistra dentro lo stesso blocco. */
+#ui #app .reading-page :is(.reading-shelf-heading, .reading-empty),
+#ui #app .reading-page :is(.reading-shelf-heading, .reading-empty) :is(h2, h3, p) { text-align: left; }
 
 #ui #app .reading-heading > div :is(h1, h2, .reading-eyebrow, .crystal-eyebrow, p) {
     width: 100%;
@@ -126,6 +131,10 @@ ritorno restano dov'erano. */
     width: 100%;
     text-align: left;
 }
+
+/* Cataloghi (minigiochi, carte): occhiello e titolo sono centrati dalla
+   testata, quindi anche l'introduzione segue lo stesso asse. */
+#ui #app .world-catalog-header .catalog-intro { text-align: center; }
 
 /* Impostazioni: il titolo di pagina e le intestazioni di sezione restano
    centrati come prima della revisione; i campi dei form restano a sinistra. */

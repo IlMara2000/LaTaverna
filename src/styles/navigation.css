@@ -150,7 +150,9 @@ body.taverna-menu-open #nav-home-btn { visibility: hidden; }
 @media (max-width: 760px) {
     #ui .dnd-hero > div:first-child { min-width: 0; width: 100%; }
     #ui .dnd-hero-die { position: absolute; width: 72px; right: 18px; bottom: 20px; }
-    #ui .dnd-hero > div:first-child > p:last-child { max-width: calc(100% - 72px); }
+    /* La nota legale ha una max-width propria (70ch) in entry-pages.css, quindi
+       serve la stessa specificità per lasciare spazio al d20 in basso a destra. */
+    #ui #app .dnd-hero .legal-inline-note { max-width: calc(100% - 84px); }
 }
 
 /* Curated music: distinguish the intended scene from the original recording. */
