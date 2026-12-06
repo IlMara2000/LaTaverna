@@ -1,27 +1,29 @@
 # La mente della Taverna
 
-Briefing del fondatore raccolto il 17 ottobre 2026. Documento di visione e pianificazione, non descrizione di funzionalità già pubblicate. Le decisioni del fondatore sono distinte dalle raccomandazioni da validare. Le indicazioni commerciali precedenti incompatibili con questa visione sono superate come direzione futura, non come descrizione tecnica dello stato attuale.
+Briefing del fondatore raccolto il 17 ottobre 2026, aggiornato alla direzione attuale del progetto. Documento di visione e pianificazione, non descrizione di funzionalità già pubblicate. Le decisioni del fondatore sono distinte dalle raccomandazioni da validare.
+
+Nota di allineamento: La Taverna è open source (GPL v3) e senza scopo di lucro, come dichiarato in `NOTICE.md` e nell'informativa privacy. Le ipotesi di merchandise, partner commerciali, sponsorizzazioni e cessione dell'asset presenti nelle versioni precedenti di questo documento sono superate e non fanno parte della direzione del progetto.
 
 ## Identità e risultato desiderato
 
 La Taverna è un luogo online gratuito in cui passare tempo da soli o insieme: giochi, carte, avventure, lettura e community. La Bottega è stata ritirata: il progetto è open source e senza scopo di lucro, quindi non c'è una sezione commerciale.
 
-Obiettivo del fondatore: costruire un asset che produca reddito e sia eventualmente cedibile, con gestione progressivamente delegata a persone e AI. L'indipendenza dal fondatore è un requisito operativo da misurare, non una conseguenza automatica dell'uso dell'AI.
+Obiettivo del fondatore: una piattaforma gratuita e sostenibile nei costi, con gestione progressivamente delegata a persone e AI. Non è prevista una cessione dell'asset né un'attività commerciale collegata al servizio. L'indipendenza dal fondatore resta un requisito operativo da misurare, non una conseguenza automatica dell'uso dell'AI.
 
-Posizionamento proposto: «Entra in Taverna: trovi sempre qualcosa da giocare e qualcuno con cui condividerlo». Brand di community, con estetica fantasy e prodotti utilizzabili anche fuori dalla piattaforma. La varietà da sola non dimostra un vantaggio competitivo.
+Posizionamento proposto: «Entra in Taverna: trovi sempre qualcosa da giocare e qualcuno con cui condividerlo». Brand di community, con estetica fantasy e materiali utilizzabili anche fuori dalla piattaforma. La varietà da sola non dimostra un vantaggio competitivo.
 
 ## Decisioni espresse dal fondatore
 
-- Accesso gratuito all'hub e ai giochi come principio; modelli premium ancora da discutere.
+- Accesso gratuito all'hub e ai giochi come principio; nessun piano premium previsto.
 - Ritirare la Bottega: l'offerta legata a bocchini e fumo esce dal progetto e non viene sostituita da un catalogo commerciale.
-- Prevedere brand partner, sponsorizzazioni e merchandise La Taverna: accessori gaming e giochi da tavolo, abbigliamento e gadget accessibili economicamente. Adeguare l'offerta agli interessi osservati nei giochi realmente utilizzati.
+- Ritirare le ipotesi commerciali: brand partner, sponsorizzazioni, merchandise e cessione dell'asset non fanno parte del progetto, coerentemente con la scelta open source e senza scopo di lucro.
 - Unificare le carte collezionabili sotto Carte: Magic/MTG, Pokémon, Yu-Gi-Oh! e One Piece.
 - Classificare le carte caricate per gioco; mostrare le proprie carte e filtri attivi solo per i giochi posseduti. I filtri senza carte restano riconoscibili ma disabilitati, con spiegazione e possibilità di caricare nuove carte.
 - Collocare anche Solitario, Scopa e Scala quaranta nella sezione Carte, distinguendo chiaramente giochi classici e collezioni.
 - Migliorare i minigiochi e ampliare Lettura.
 - Inserire D&D dentro Giochi di ruolo. Preparare campagne avviabili da soli con AI come master e compagni.
 - Creare L'Oracolo, assistente inizialmente richiesto su Grok/xAI, poi integrato con la chiave Groq fornita per carte, effetti, immagini, regolamenti e videogiochi, con ricerca quando servono informazioni aggiornate.
-- Costruire un sistema di misurazione dell'utenza, dell'economia e del valore trasferibile della piattaforma.
+- Costruire un sistema di misurazione dell'utenza e dei costi di gestione.
 
 ## Stato realizzato e limiti (19 ottobre 2026)
 
@@ -41,7 +43,7 @@ Pubblico iniziale consigliato: piccoli gruppi italiani e appassionati di carte e
 
 La home deve rispondere a tre intenzioni: gioco subito, trovo/invito compagnia, riprendo ciò che stavo facendo. Percorsi principali: Carte, Minigiochi, Giochi di ruolo, Lettura; l'Oracolo è trasversale. Eventi e community diventano una destinazione dedicata quando hanno attività sufficiente.
 
-Vantaggio proposto: continuità fra collezione, spiegazione di una carta, partita, gruppo, evento e accessorio pertinente, con un'identità unica. Da provare con comportamento degli utenti, non da dichiarare già acquisito. Board Game Arena offre già gioco gratuito e vantaggi Premium: la gratuità isolata non basta a distinguersi.
+Vantaggio proposto: continuità fra collezione, spiegazione di una carta, partita, gruppo, evento e contenuto pertinente, con un'identità unica. Da provare con comportamento degli utenti, non da dichiarare già acquisito. Board Game Arena offre già gioco gratuito e vantaggi Premium: la gratuità isolata non basta a distinguersi.
 
 Viralità utile: invito a una partita, ripresa di una campagna con amici, sfida condivisa, evento ricorrente. Premiare partecipazione reale; misurare quante persone invitate completano una prima attività e ritornano. Giveaway possono essere esperimenti di acquisizione, non il motore principale: valutare il costo per nuovo utente trattenuto.
 
@@ -49,26 +51,15 @@ Lettura: sperimentare guide originali ai giochi, racconti della community, diari
 
 Minigiochi candidati da confrontare: sfida logica giornaliera per il ritorno individuale, quiz cooperativo e gioco di disegno/indovinelli per inviti di gruppo. Scegliere un esperimento per volta in base a tempo necessario per iniziare, completamento, ritorno e costo di manutenzione.
 
-## Modello economico consigliato, non ancora approvato
+## Ipotesi commerciali superate
 
-| Canale | Proposta | Condizione per introdurlo |
-| --- | --- | --- |
-| Merchandise proprio | Pochi prodotti utili: tappetino, sacchetto dadi, maglietta; preordini o produzione su richiesta da confrontare | Domanda verificata, qualità e margine dopo resi e logistica |
-| Partner commerciali | Affiliazione o commissione su vendite attribuite | Tracciamento attendibile e accordo su responsabilità, resi e assistenza |
-| Sponsorizzazioni | Pacchetti evento o placement con periodo, pubblico e report definiti | Audience attiva dimostrabile; evitare promesse di vendite garantite |
-| Abbonamento fornitori | Strumenti, vetrina ed eventi ricorrenti; pubblicità come servizio distinto | Valore ricorrente per il partner e primi rinnovi verificati |
-| Membership utenti | Eventuale unico livello sostenitore, vantaggi estetici e comodità | Domanda reale; giochi base gratuiti |
-| AI ad uso intensivo | Quota gratuita sostenibile, eventuali crediti o piano con limiti chiari | Costo per sessione misurato e budget controllato |
+Le versioni precedenti di questo briefing proponevano un modello economico con merchandise proprio, partner commerciali, sponsorizzazioni, abbonamento fornitori, membership utenti e crediti AI, oltre alla preparazione di una possibile cessione dell'asset. Queste ipotesi sono superate e non vanno trattate come proposte in attesa di approvazione: La Taverna è open source e senza scopo di lucro, non vende prodotti, abbonamenti o pubblicità e non ha un valore di cessione da costruire (vedi `NOTICE.md` e `/privacy`).
 
-Sequenza consigliata: esperienza che genera ritorno → eventuali partner, solo se il progetto smetterà di essere senza scopo di lucro. Non partire con numerosi piani Pro/Plus/Premium né con un magazzino ampio.
+Restano validi solo gli obiettivi non commerciali: un'esperienza che genera ritorno, eventi con organizzatori e sedi ospiti quando ci sarà attività sufficiente, campagne originali e strumenti per collezionisti. Sono opzioni di prodotto, non impegni dell'attuale roadmap, e non devono introdurre prezzi, sponsor o ricavi.
 
-La «fumetteria online» è una buona immagine per community, incontri, tavoli ed esposizione di partner. Un magazzino proprio e uno spazio fisico sono attività aggiuntive, con lavoro e costi distinti. Valutarli dopo aver provato domanda e gestione delegata online. Eventi fisici iniziali preferibilmente con organizzatori e sedi partner.
+## Misurazione di utenza e costi
 
-Progetti futuri possibili: servizio eventi per negozi/associazioni, accessori proprietari, campagne originali, strumenti per collezionisti, spazi community per partner. Sono opzioni future, non impegni dell'attuale roadmap.
-
-## Misurazione di utenza, margine e valore
-
-Non assegnare un prezzo fisso a ogni iscritto. Registrazioni, pubblico attivo, acquirenti e utenti trattenuti sono grandezze diverse. Nessun dato attuale di traffico, ricavi o profitto è stato verificato per questo briefing.
+Registrazioni, pubblico attivo e utenti trattenuti sono grandezze diverse e vanno tenute separate. Nessun dato attuale di traffico o costo è stato verificato per questo briefing.
 
 Cruscotto mensile proposto:
 
@@ -77,27 +68,17 @@ Cruscotto mensile proposto:
 - Attivazione: quota dei nuovi utenti che completa la prima attività entro 7 giorni.
 - Ritorno per coorte: quota attiva nei giorni 7–13 e 28–34 dalla prima attività, calcolata solo per coorti mature. Mantenere identiche finestre nei confronti.
 - Sessioni concluse, gruppi che ritornano, inviti inviati/accettati e invitati poi attivati.
-- Acquirenti/MAU, ordini, valore medio ordine, riacquisto; visualizzazioni sponsor valide, clic e conversioni attribuite con finestra dichiarata.
-- Ricavi propri distinti dal GMV: quando si è intermediari, il valore totale venduto dai partner non coincide con il ricavo della Taverna.
-- Costi AI, hosting, pagamenti, assistenza, produzione, logistica, resi e acquisizione; costo del lavoro delegato e ore del fondatore.
-- Quota di operazioni risolte senza fondatore, interventi urgenti, incidenti e concentrazione dei ricavi sui principali partner.
+- Costi AI, hosting, assistenza e acquisizione organica; costo del lavoro delegato e ore del fondatore.
+- Quota di operazioni risolte senza fondatore, interventi urgenti e incidenti.
 
-Formule di gestione:
+Formula di gestione:
 
 ```
 attivi_finali = attivi_mantenuti + riattivati + nuovi_attivati
-ricavi_commerciali = margini/ricavi propri contabilizzati secondo il ruolo + commissioni + sponsorizzazioni + membership
-margine_contribuzione = ricavi - costi_variabili_attribuibili
-risultato_operativo_normalizzato = margine_contribuzione - costi_fissi - costo_di_sostituzione_del_lavoro_del_fondatore
-CAC = spesa_acquisizione_attribuita / nuovi_utenti_attivati_attribuiti
-valore_coorte_osservato_per_utente = margine_cumulato_della_coorte / utenti_iniziali_della_coorte
+costo_operativo_norm = costi_variabili + costi_fissi + costo_di_sostituzione_del_lavoro_del_fondatore
 ```
 
-L'ultima formula misura valore osservato, non un LTV futuro garantito. Per un LTV previsionale servono scenari di ritorno, acquisto e costo; non usare la formula da abbonamento per tutti gli utenti gratuiti.
-
-Esempio puramente illustrativo: 10.000 MAU × 2% acquirenti × 1 ordine/mese × 30 € = 6.000 € di vendite mensili. Se la commissione fosse 10%, il ricavo intermediato sarebbe 600 € prima dei propri costi. Se fosse merchandise proprio, si sottrarrebbero produzione, logistica, resi e altri costi. Audience elevata non implica automaticamente redditività.
-
-Per un'eventuale cessione preparare scenari prudente/base/espansione e un dossier con coorti, conti, contratti trasferibili, diritti sugli asset, documentazione tecnica e procedure operative. Una possibile analisi a regime è il risultato annuo normalizzato moltiplicato per un multiplo ricavato da transazioni effettivamente comparabili; nessun multiplo viene assunto qui. Il passaggio da valore operativo a prezzo delle quote richiede considerare anche cassa, debiti e condizioni della vendita. Prima della redditività, documentare domanda e asset senza inventare una valutazione certa.
+Il costo di sostituzione del lavoro del fondatore serve a capire quanto costerebbe la delega, non a stimare un prezzo di vendita. Le voci di ricavo, CAC e valore di coorte non si applicano a un progetto gratuito e senza attività commerciale.
 
 ## Specifiche essenziali da conservare
 
@@ -129,17 +110,17 @@ Test di accettazione: domanda su un effetto con fonte, immagine ambigua con rich
 2. **Carte:** consolidare Magic, creare modello multigioco e aggiungere progressivamente gli altri tre TCG; ricollocare Scopa e Solitario e implementare Scala quaranta. Risultato: caricamento, filtro e partita verificati sui flussi richiesti.
 3. **Oracolo:** consolidare il gateway FreeLLMAPI, chat contestuale e budget; la ricerca con fonti richiede un servizio di search dedicato. Risultato: assistente utilizzabile con qualità e costo misurati.
 4. **GDR:** riunire D&D nella sezione, pubblicare una campagna autonoma breve. Risultato: sessione completa e riprendibile senza intervento umano.
-5. **Ritorno e conversione:** eventi ricorrenti, un esperimento minigioco/lettura, piccolo assortimento e partner pilota. Risultato: dati su ritorno, conversione e margine per decidere cosa ampliare.
+5. **Ritorno:** eventi ricorrenti e un esperimento minigioco/lettura. Risultato: dati sul ritorno e sul costo di gestione per decidere cosa ampliare.
 6. **Delega:** procedure, ruoli, automazioni e responsabili. Risultato: operatività ordinaria sostenuta senza interventi quotidiani del fondatore.
 
-AI e automazioni possono assistere supporto, catalogazione, report e moderazione preliminare. Assegnare responsabilità umane per controversie, rimborsi, sicurezza e decisioni commerciali; registrare le azioni e prevedere escalation. Valutare con continuità i diritti su contenuti, l'adeguatezza per utenti minorenni e le condizioni di eventi/premi al momento di progettare le relative funzioni.
+AI e automazioni possono assistere supporto, catalogazione, report e moderazione preliminare. Assegnare responsabilità umane per controversie, sicurezza e decisioni di progetto; registrare le azioni e prevedere escalation. Valutare con continuità i diritti su contenuti, l'adeguatezza per utenti minorenni e le condizioni di eventi/premi al momento di progettare le relative funzioni.
 
 ## Domande ancora aperte
 
 - Quale pubblico deve trovare per primo un'esperienza completa: collezionisti TCG, gruppi GDR o giocatori occasionali?
 - Quale budget mensile e quale disponibilità del fondatore sono sostenibili fino alla copertura dei costi?
 - Per accesso gratuito si intende anche AI illimitata o è compatibile una quota gratuita con uso aggiuntivo a pagamento?
-- Esistono già partner e produttori interessati con condizioni verificabili?
+- Come si documenta la sostenibilità dei costi in assenza di ricavi?
 
 ## Fonti consultate il 17 ottobre 2026
 
