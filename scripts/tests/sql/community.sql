@@ -21,11 +21,6 @@ end $$;
 insert into public.community_activity(user_id,activity) values('a7b15ea0-953d-4cbb-a081-42b87c69b111','game_started');
 do $$ begin
  begin
- perform public.community_metrics(); raise exception 'nonmanager can read metrics';
- exception when raise_exception then
- if sqlerrm <> 'Accesso riservato alla gestione.' then raise; end if;
- end;
- begin
  insert into public.community_activity(user_id,day,activity) values('a7b15ea0-953d-4cbb-a081-42b87c69b111',current_date-2,'game_started');
  raise exception 'past activity allowed';
  exception when insufficient_privilege then null;

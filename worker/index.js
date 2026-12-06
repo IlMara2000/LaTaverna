@@ -19,12 +19,12 @@ const ROUTES = {
 };
 
 // Rotte che devono servire l'HTML della SPA invece di un 404: quelle pubbliche
-// dell'app, la radice (il binding degli asset non risolve più / su index.html:
-// vedi html_handling in wrangler.jsonc) e l'alias storico /bottega.
+// dell'app e la radice (il binding degli asset non risolve più / su index.html:
+// vedi html_handling in wrangler.jsonc).
 const SPA_ROUTES = new Set([...Object.values(PUBLIC_ROUTES), '/']);
 // I sottopercorsi di una sezione nota (/dnd/<sessione>, /scippo/<condivisione>)
 // servono anch'essi la SPA, come faceva `/x/:path*` su Vercel.
-const SPA_SECTIONS = new Set([...SPA_ROUTES, '/bottega'].map(route => `/${route.split('/')[1] || ''}`));
+const SPA_SECTIONS = new Set([...SPA_ROUTES].map(route => `/${route.split('/')[1] || ''}`));
 
 // Alias storici dei brani: gli URL in pagina non cambiano.
 const AUDIO_ALIASES = {
@@ -176,6 +176,10 @@ const legacyRedirects = (url) => {
     if (pathname === '/carte/scippo') return '/scippo';
     if (pathname === '/manuals' || pathname.startsWith('/manuals/')) return '/';
     if (pathname === '/manual-index' || pathname.startsWith('/manual-index/')) return '/';
+    // La Bottega non esiste più: i vecchi link condivisi tornano alla home
+    // invece di aprire la SPA su una rotta senza destinazione.
+    if (pathname === '/bottega' || pathname.startsWith('/bottega/')) return '/';
+    if (pathname === '/shop' || pathname.startsWith('/shop/')) return '/';
     return null;
 };
 

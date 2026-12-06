@@ -150,7 +150,7 @@ La lettura dei PDF scansionati usa Tesseract nel browser con asset serviti dal n
 
 Percorsi: `/carte`, `/giochi-di-ruolo`, `/oracolo`. La Bottega è stata ritirata dal progetto: rotte `/bottega*` e `/shop` reindirizzano alla home, e la migrazione `20261205190000_remove_shop_section.sql` elimina catalogo, ordini e ruolo di gestione. Visione e limiti attuali sono in [La mente della Taverna](docs/mente-della-taverna.md).
 
-Per un nuovo database applicare in ordine `20261017094519_community_foundation.sql` e `20261017095644_community_metrics.sql` dopo gli schemi esistenti. Le migrazioni sono già applicate al progetto LaTaverna. La chiave FreeLLMAPI va solo in `.env.local` oppure nelle variabili server Vercel, mai in una variabile `VITE_*`. Le function richiedono anche `SUPABASE_URL` e `SUPABASE_ANON_KEY` (o gli equivalenti `VITE_SUPABASE_*`).
+Per un nuovo database applicare le migrazioni in ordine di data, dopo gli schemi esistenti: `20261205190000_remove_shop_section.sql` chiude la sezione Bottega eliminando catalogo, ordini e metriche, quindi non va saltato. Le migrazioni sono già applicate al progetto LaTaverna. La chiave FreeLLMAPI va solo in `.env.local` oppure nelle variabili server Vercel, mai in una variabile `VITE_*`. Le function richiedono anche `SUPABASE_URL` e `SUPABASE_ANON_KEY` (o gli equivalenti `VITE_SUPABASE_*`).
 
 `npm run dev` serve anche gli endpoint AI locali; `npm run preview` serve soltanto il frontend compilato. Quota condivisa tra chat, board e scansioni: 5 richieste/giorno ospite, 30 registrato, massimo 300 globali (UTC). Impostare anche limiti di spesa presso il provider prima di un lancio pubblico esteso.
 

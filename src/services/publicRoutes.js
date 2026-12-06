@@ -1,5 +1,4 @@
 export const PUBLIC_ROUTES = Object.freeze({
-    management: '/gestione',
     multiplayer: '/multiplayer',
     mtcg: '/mtcg',
     proxyPrinter: '/mtcg/proxy-printer',

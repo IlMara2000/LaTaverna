@@ -121,10 +121,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/gestione/:path*",
-      "destination": "/index.html"
-    },
-    {
       "source": "/multiplayer",
       "destination": "/index.html"
     },

@@ -9,7 +9,7 @@ Original images generated with built-in image_gen, encoded as WebP quality 80:
 - `public/assets/entrance/interior.webp`: candlelit tavern interior, central aisle, fireplace, dark timber and amethyst accents; no text.
 - `public/assets/worlds/reading-nook.webp`: engraved reading nook, open book, candle, velvet chair, arched moonlit window and bookshelves. Detail weighted right for a readable left text overlay.
 
-The logo on the door is the existing brand asset. The Bottega emblem and eleven game motifs are original SVGs. Each minigame reuses its motif as a fading backdrop under the card text.
+The logo on the door is the existing brand asset. The eleven game motifs are original SVGs. Each minigame reuses its motif as a fading backdrop under the card text.
 
 ## Navigation and library
 

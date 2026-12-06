@@ -4,7 +4,7 @@ Briefing del fondatore raccolto il 17 ottobre 2026. Documento di visione e piani
 
 ## Identità e risultato desiderato
 
-La Taverna è un luogo online gratuito in cui passare tempo da soli o insieme: giochi, carte, avventure, lettura e community. La Bottega trasforma l'appartenenza e gli interessi in acquisti pertinenti.
+La Taverna è un luogo online gratuito in cui passare tempo da soli o insieme: giochi, carte, avventure, lettura e community. La Bottega è stata ritirata: il progetto è open source e senza scopo di lucro, quindi non c'è una sezione commerciale.
 
 Obiettivo del fondatore: costruire un asset che produca reddito e sia eventualmente cedibile, con gestione progressivamente delegata a persone e AI. L'indipendenza dal fondatore è un requisito operativo da misurare, non una conseguenza automatica dell'uso dell'AI.
 
@@ -13,7 +13,7 @@ Posizionamento proposto: «Entra in Taverna: trovi sempre qualcosa da giocare e 
 ## Decisioni espresse dal fondatore
 
 - Accesso gratuito all'hub e ai giochi come principio; modelli premium ancora da discutere.
-- Riorientare completamente la Bottega. Ritirare l'attuale offerta legata a bocchini e fumo; eventuale ritorno solo dopo un accordo specifico con il produttore. In implementazione conservare storico ordini e dati necessari, ritirando i prodotti dalla vendita.
+- Ritirare la Bottega: l'offerta legata a bocchini e fumo esce dal progetto e non viene sostituita da un catalogo commerciale.
 - Prevedere brand partner, sponsorizzazioni e merchandise La Taverna: accessori gaming e giochi da tavolo, abbigliamento e gadget accessibili economicamente. Adeguare l'offerta agli interessi osservati nei giochi realmente utilizzati.
 - Unificare le carte collezionabili sotto Carte: Magic/MTG, Pokémon, Yu-Gi-Oh! e One Piece.
 - Classificare le carte caricate per gioco; mostrare le proprie carte e filtri attivi solo per i giochi posseduti. I filtri senza carte restano riconoscibili ma disabilitati, con spiegazione e possibilità di caricare nuove carte.
@@ -31,15 +31,15 @@ Implementazione locale, con migrazioni già applicate al database LaTaverna; la 
 - Solitario e Scopa conservati; aggiunta Scala quaranta contro computer, singola smazzata. Nessun multiplayer Scala quaranta ancora.
 - Giochi di ruolo contiene D&D e due scenari originali pronti. L’Oracolo usa scena, iniziativa, token e chat; narra e interpreta un compagno. Schede, tiri, inventario e token restano gestiti dai controlli della board, non aggiornati automaticamente dall’AI. Le campagne sono riprendibili dalle sessioni D&D.
 - Il fondatore ha fornito una chiave **Groq**, servizio diverso da **Grok/xAI**. Dal 5 novembre 2026 l’integrazione effettiva passa dal gateway **FreeLLMAPI** (API OpenAI-compatibile con failover sui provider gratuiti), descritto in `docs/oracolo-freellmapi.md`. Chat dedicata, immagini, ricerca esplicita e Oracolo sulla board condividono autenticazione e quote server: 5 richieste giornaliere per ospite, 30 per registrato, 300 globali. Sono limiti di richieste, non un tetto monetario garantito; anche i tentativi falliti consumano quota. Le quote per ospite non impediscono creazione di nuovi account, mentre il tetto globale limita il consumo totale.
-- Ritirati i quattro vecchi prodotti legati al fumo, conservando lo storico. Bottega predisposta per accessori, abbigliamento e partner, senza inventare prodotti acquistabili. Gli ordini restano richieste da concordare, non un checkout automatizzato.
-- Gestione riservata ai gestori Bottega: account registrati/ospiti, partecipanti osservati a 7/30 giorni, richieste AI giornaliere, esportazione e simulatore commissioni. Eventi aggregati per account/attività/giorno; nessuna cronologia anteriore alla strumentazione. Gli account non equivalgono a persone uniche; bot, interni e prove non sono ancora esclusi. Il simulatore non è una valutazione aziendale né un rendiconto.
+- La Bottega è stata ritirata insieme ai quattro vecchi prodotti: catalogo, ordini e ruolo di gestione sono eliminati dalla migrazione `20261205190000_remove_shop_section.sql`, e il bucket delle immagini prodotto non esiste più.
+- Le metriche riservate ai gestori Bottega e la funzione `community_metrics` sono state rimosse con la sezione: non resta alcuna dashboard commerciale né simulatore di commissioni.
 - Lettura conserva la libreria PDF e ora registra l’apertura; guide, racconti, eventi e nuovi minigiochi non di carte restano in roadmap.
 
 ## Pubblico, esperienza e differenziazione da validare
 
 Pubblico iniziale consigliato: piccoli gruppi italiani e appassionati di carte e GDR, inclusi principianti che vogliono iniziare senza organizzazione complessa. Il pubblico potenziale può essere più ampio; acquisire tutti contemporaneamente disperderebbe lo sviluppo.
 
-La home deve rispondere a tre intenzioni: gioco subito, trovo/invito compagnia, riprendo ciò che stavo facendo. Percorsi principali: Carte, Minigiochi, Giochi di ruolo, Lettura; Bottega e Oracolo trasversali. Eventi e community diventano una destinazione dedicata quando hanno attività sufficiente.
+La home deve rispondere a tre intenzioni: gioco subito, trovo/invito compagnia, riprendo ciò che stavo facendo. Percorsi principali: Carte, Minigiochi, Giochi di ruolo, Lettura; l'Oracolo è trasversale. Eventi e community diventano una destinazione dedicata quando hanno attività sufficiente.
 
 Vantaggio proposto: continuità fra collezione, spiegazione di una carta, partita, gruppo, evento e accessorio pertinente, con un'identità unica. Da provare con comportamento degli utenti, non da dichiarare già acquisito. Board Game Arena offre già gioco gratuito e vantaggi Premium: la gratuità isolata non basta a distinguersi.
 
@@ -59,9 +59,8 @@ Minigiochi candidati da confrontare: sfida logica giornaliera per il ritorno ind
 | Abbonamento fornitori | Strumenti, vetrina ed eventi ricorrenti; pubblicità come servizio distinto | Valore ricorrente per il partner e primi rinnovi verificati |
 | Membership utenti | Eventuale unico livello sostenitore, vantaggi estetici e comodità | Domanda reale; giochi base gratuiti |
 | AI ad uso intensivo | Quota gratuita sostenibile, eventuali crediti o piano con limiti chiari | Costo per sessione misurato e budget controllato |
-| Abbonamento shop | Eventuale club con benefici sostenibili | Acquisti ripetuti e margini sufficienti; evitare sconti che cancellano il profitto |
 
-Sequenza consigliata: esperienza che genera ritorno → piccolo esperimento Bottega → partner pilota → ricavi ricorrenti. Non partire con numerosi piani Pro/Plus/Premium né con un magazzino ampio.
+Sequenza consigliata: esperienza che genera ritorno → eventuali partner, solo se il progetto smetterà di essere senza scopo di lucro. Non partire con numerosi piani Pro/Plus/Premium né con un magazzino ampio.
 
 La «fumetteria online» è una buona immagine per community, incontri, tavoli ed esposizione di partner. Un magazzino proprio e uno spazio fisico sono attività aggiuntive, con lavoro e costi distinti. Valutarli dopo aver provato domanda e gestione delegata online. Eventi fisici iniziali preferibilmente con organizzatori e sedi partner.
 
@@ -126,7 +125,7 @@ Test di accettazione: domanda su un effetto con fonte, immagine ambigua con rich
 
 ## Roadmap proposta per risultati, senza scadenze inventate
 
-1. **Fondamenta:** ritirare l'offerta fumo dalla Bottega, definire navigazione unificata e misurazione, collaudare i giochi esistenti. Risultato: percorsi coerenti e dati di riferimento affidabili.
+1. **Fondamenta:** ritirare la Bottega, definire navigazione unificata e misurazione, collaudare i giochi esistenti. Risultato: percorsi coerenti e dati di riferimento affidabili.
 2. **Carte:** consolidare Magic, creare modello multigioco e aggiungere progressivamente gli altri tre TCG; ricollocare Scopa e Solitario e implementare Scala quaranta. Risultato: caricamento, filtro e partita verificati sui flussi richiesti.
 3. **Oracolo:** consolidare il gateway FreeLLMAPI, chat contestuale e budget; la ricerca con fonti richiede un servizio di search dedicato. Risultato: assistente utilizzabile con qualità e costo misurati.
 4. **GDR:** riunire D&D nella sezione, pubblicare una campagna autonoma breve. Risultato: sessione completa e riprendibile senza intervento umano.

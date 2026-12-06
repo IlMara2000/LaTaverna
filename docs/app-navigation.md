@@ -7,7 +7,7 @@ Home e menu condividono quattro aree principali:
 - **Giochi di ruolo** (`/giochi-di-ruolo`): avventure pronte e accesso alle sessioni, personaggi e strumenti D&D.
 - **Lettura** (`/library`): biblioteca, bacheca e raccolte.
 
-Oracolo e Bottega sono servizi trasversali. Profilo, impostazioni e musica sono raggruppati nel menu sotto “Il tuo spazio”. Magic, segnapunti e D&D evidenziano l’area genitore nel menu. Il collegamento Riprendi usa il nome della destinazione effettiva.
+L’Oracolo è un servizio trasversale. Profilo, impostazioni e musica sono raggruppati nel menu sotto “Il tuo spazio”. Magic, segnapunti e D&D evidenziano l’area genitore nel menu. Il collegamento Riprendi usa il nome della destinazione effettiva.
 
 La home mantiene le illustrazioni esistenti: quattro colonne su desktop, due su tablet, una su telefono. Non aggiungere collegamenti duplicati alla home per ogni filtro o strumento.
 

@@ -75,6 +75,14 @@ test('i redirect storici usano lo status giusto', async () => {
     }
 });
 
+test('i vecchi link della Bottega tornano alla home', async () => {
+    for (const path of ['/bottega', '/bottega/qualcosa', '/shop', '/shop/prodotto']) {
+        const response = await call(path);
+        assert.equal(response.status, 307, `${path} dovrebbe reindirizzare`);
+        assert.equal(response.headers.get('location'), 'https://lataverna.xyz/');
+    }
+});
+
 test('www reindirizza in modo permanente sul dominio canonico', async () => {
     const response = await worker.fetch(new Request('https://www.lataverna.xyz/privacy?x=1'), env);
     assert.equal(response.status, 301);
