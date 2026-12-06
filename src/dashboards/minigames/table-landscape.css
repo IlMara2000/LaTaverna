@@ -94,7 +94,6 @@ html.table-compact .game-master-wrapper .game-master-wrapper > * {
 /* 2. Tavolo compatto (telefono ruotato o finestra bassa) ------------- */
 html.table-compact :is(.s40-panel, .scopa-dialog, .solitario-dialog) {
     max-height: calc(var(--stage-h) - 20px);
-    overflow: auto;
 }
 
 /* Il tavolo occupa esattamente l'altezza visibile: niente scroll di pagina,
