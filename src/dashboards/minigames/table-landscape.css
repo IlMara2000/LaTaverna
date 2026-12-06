@@ -136,6 +136,11 @@ html.table-compact .scopa-choices { max-height: 46px; flex-wrap: nowrap; overflo
    possono sparire finché la scelta è aperta. */
 html.table-compact .scopa-board:has(.scopa-choices:not(:empty)) .scopa-last-move,
 html.table-compact .scopa-board:has(.scopa-choices:not(:empty)) .scopa-player > p { display: none; }
+/* La riga SUL TAVOLO resta al minimo mentre la scelta è aperta: le carte
+   devono comunque starci intere, quindi l'etichetta si stringe. */
+html.table-compact .scopa-board:has(.scopa-choices:not(:empty)) .scopa-table-area { padding: 0; }
+html.table-compact .scopa-board:has(.scopa-choices:not(:empty)) .scopa-table-label { margin-bottom: 2px; }
+html.table-compact .scopa-board:has(.scopa-choices:not(:empty)) .scopa-table-cards { padding: 1px; }
 html.table-compact :is(.scopa-capture-choice, .scopa-cancel-choice) { min-height: 32px; padding: 5px 10px; font-size: .66rem; white-space: nowrap; }
 html.table-compact .scopa-player { gap: 4px; }
 html.table-compact .scopa-player-hand { gap: 12px; padding-top: 4px; min-height: calc(var(--scopa-card-height) + 4px); }
