@@ -320,7 +320,7 @@ const eseguiTutto = async (ms) => {
     console.log('\nNessun pulsante in mano acceso fuori dalla propria priorità, e «Rispondi» solo con mana aperto gli è stato concesso.');
 };
 
-const GIRO_MS = (process.env.GIRO_MS || DURATA_MS).split('s').join('');
+const GIRO_MS = String(process.env.GIRO_MS || DURATA_MS).split('s').join('');
 
 const riprovaCon = (ms) => {
     console.log(`\nRicampiono con ${Math.round(ms / 1000)}s per coprire un «Rispondi».`);
