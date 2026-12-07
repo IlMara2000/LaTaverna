@@ -160,11 +160,14 @@ html.table-compact .scopa-welcome-cards .scopa-card { --scopa-card-width: 58px; 
    390x844: il riquadro ci sta intero e leggibile, quindi non si compatta.
    Compattarlo solo perché il tavolo è ruotato era il residuo del vecchio
    tetto `--stage-h - 20px` (370px), che tagliava il contenuto.
-   In orizzontale (844x390) e nelle finestre basse, invece, l'altezza è
-   davvero poca: qui la tabella usa tutta la larghezza, le didascalie vanno di
-   fianco al punto e i comandi si affiancano. Niente si toglie, e il testo
-   resta sopra i 10px come chiede docs/game-design-taverna.md. */
-@media (max-height: 560px) {
+   In orizzontale (844x390) e nei telefoni bassi, invece, l'altezza è davvero
+   poca: qui la tabella usa tutta la larghezza, le didascalie vanno di fianco
+   al punto e i comandi si affiancano. Niente si toglie, e il testo resta
+   sopra i 10px come chiede docs/game-design-taverna.md.
+   La soglia è 740px perché il riquadro intero misura ~700px e il dialog ha
+   32px di margine: sotto 732 di viewport non ci sta, e un 375x667 (635px
+   utili) scorreva di nuovo. Sopra i 740 resta la tipografia base. */
+@media (max-height: 740px) {
     html.table-compact .scopa-dialog:has(.scopa-result-table) {
         width: min(720px, calc(100vw - 24px));
         padding: 8px 14px;

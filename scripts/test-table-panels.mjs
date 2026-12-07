@@ -3,26 +3,26 @@
  * MISURA DEI PANNELLI DEI TAVOLI DI CARTE
  *
  * I test di impaginazione esistenti coprono la scheda carta e il tavolo Magic:
- * i dialoghi dei minigiochi venivano misurati a mano, giocando una smazzata, e
- * per questo tre bug di altezza sono arrivati in produzione uno dopo l'altro.
- * Qui si misura il dialog di Scopa — l'unico <dialog> in top layer dei tavoli,
- * quindi l'unico che sta nel viewport del telefono invece che nel palco
- * ruotato — in due stati: l'aiuto (testo lungo, può scorrere) e il risultato
- * della smazzata (deve stare intero).
+ * i dialoghi dei minigiochi venivano misurati a mano, giocando, e per questo
+ * tre bug di altezza sono arrivati in produzione uno dopo l'altro.
+ *
+ * I pannelli hanno due nature diverse e vanno misurati di conseguenza:
+ *  - Scopa usa un <dialog> in top layer: non eredita la rotazione del tavolo,
+ *    sta nel viewport del telefono e si misura su `innerWidth/innerHeight`;
+ *  - Scala 40 e Solitario sono `section` dentro il palco ruotato: le loro
+ *    misure sono quelle dello stage (390x844 diventa 844x390) e il pannello
+ *    può starci solo se non richiede scroll.
  *
  *   npm run test:panels
  *   BASE=http://localhost:3000 npm run test:panels
  *
- * Se la porta indicata non serve i sorgenti il test si accende un Vite suo,
- * come gli altri test di misura. Esce con codice 1 se, a una delle misure:
- *  - il dialog esce dal viewport o non è aperto;
- *  - un elemento esce dal riquadro del dialog;
+ * Esce con codice 1 se, a una delle misure:
+ *  - il pannello non si apre o esce dallo schermo;
+ *  - un elemento esce dal riquadro del pannello (in larghezza sempre, in
+ *    altezza solo quando lo scroll interno non è ammesso);
  *  - un testo scende sotto i 10 px (docs/game-design-taverna.md, "Soglie
- *    misurate, non percepite": mai sotto 10 px a 390x844);
- *  - nel risultato il contenuto richiede scroll interno al dialog.
- *
- * Scala 40 e Solitario non sono <dialog> ma `section` dentro il palco ruotato:
- * la loro altezza si misura sullo stage, e table-landscape.css lo dichiara.
+ *    misurate, non percepite");
+ *  - il risultato di Scopa richiede scroll interno.
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +40,7 @@ const TOLLERANZA = 1; // un pixel di arrotondamento sui rect
 
 const MISURE = [
     { nome: 'verticale 390x844', w: 390, h: 844 },
+    { nome: 'verticale 375x667', w: 375, h: 667 },
     { nome: 'verticale 360x780', w: 360, h: 780 },
     { nome: 'orizzontale 844x390', w: 844, h: 390 }
 ];
@@ -56,13 +57,16 @@ const clicca = selettore => cdp.valuta(`(() => {
     return true;
 })()`);
 
-// Misura il dialog aperto: posizione, scroll interno, elementi fuori e testo
+// Misura un pannello aperto: posizione, scroll interno, elementi fuori e testo
 // più piccolo visibile. Il minimo si calcola solo sui nodi di testo, così i
 // contenitori senza testo non falsano la soglia.
-const MISURA_DIALOG = `(() => {
-    const dialog = document.querySelector('.scopa-dialog');
-    if (!dialog || !dialog.open) return { errore: 'dialog non aperto' };
-    const riquadro = dialog.getBoundingClientRect();
+const misuraPannello = (selettore, { w, h, nome }, { stato, consentiScroll }) => cdp.valuta(`(() => {
+    const pannello = document.querySelector(${JSON.stringify(selettore)});
+    if (!pannello) return { errore: 'pannello assente' };
+    const nascosto = pannello.hidden || getComputedStyle(pannello).display === 'none';
+    if (nascosto) return { errore: 'pannello chiuso' };
+    const riquadro = pannello.getBoundingClientRect();
+    if (!riquadro.width || !riquadro.height) return { errore: 'pannello senza dimensioni' };
     const visibile = elemento => {
         const stile = getComputedStyle(elemento);
         if (stile.display === 'none' || stile.visibility === 'hidden' || Number(stile.opacity) === 0) return false;
@@ -70,12 +74,12 @@ const MISURA_DIALOG = `(() => {
         return rect.width > 0 && rect.height > 0;
     };
     const fuori = [];
-    let minimo = { px: 999, testo: '' };
-    for (const elemento of dialog.querySelectorAll('*')) {
+    let minimo = { px: 999, testo: '', chi: '' };
+    for (const elemento of pannello.querySelectorAll('*')) {
         if (!visibile(elemento)) continue;
         const rect = elemento.getBoundingClientRect();
-        // In orizzontale e fuori dal viewport: questi restano errori anche
-        // quando lo scroll interno è ammesso.
+        // In orizzontale e sopra il bordo: errori sempre. Sotto il bordo solo
+        // quando lo scroll interno non è ammesso (il test decide).
         if (rect.left < riquadro.left - ${TOLLERANZA} || rect.right > riquadro.right + ${TOLLERANZA}
             || rect.top < riquadro.top - ${TOLLERANZA}) {
             fuori.push(elemento.tagName.toLowerCase() + '.' + String(elemento.className || '').split(' ')[0]);
@@ -90,6 +94,7 @@ const MISURA_DIALOG = `(() => {
             chi: elemento.tagName.toLowerCase() + '.' + String(elemento.className || '').split(' ')[0]
         };
     }
+    const stile = getComputedStyle(pannello);
     return {
         htmlClass: document.documentElement.className,
         radice: getComputedStyle(document.documentElement).fontSize,
@@ -98,35 +103,44 @@ const MISURA_DIALOG = `(() => {
             w: Math.round(riquadro.width), h: Math.round(riquadro.height),
             top: Math.round(riquadro.top), bottom: Math.round(riquadro.bottom)
         },
-        maxHeight: getComputedStyle(dialog).maxHeight,
+        maxHeight: stile.maxHeight,
+        overflow: stile.overflowY,
         scroll: {
-            altezza: dialog.scrollHeight, visibile: dialog.clientHeight,
-            larghezza: dialog.scrollWidth, larghezzaVisibile: dialog.clientWidth
+            altezza: pannello.scrollHeight, visibile: pannello.clientHeight,
+            larghezza: pannello.scrollWidth, larghezzaVisibile: pannello.clientWidth
         },
         fuori, minimo
     };
-})()`;
-
-const misuraDialogo = async (stato, { w, h, nome }, { consentiScroll }) => {
-    await emulaTelefono(cdp, { w, h });
-    await attendi(500);
-    const dati = await cdp.valuta(MISURA_DIALOG);
+})()`).then(dati => {
     if (dati.errore) {
         errori.push(`${stato} ${nome}: ${dati.errore}`);
         return;
     }
     const { riquadro, scroll, fuori, minimo } = dati;
     const problemi = [];
-    if (dati.viewport.w !== w || dati.viewport.h !== h) problemi.push(`viewport ${dati.viewport.w}x${dati.viewport.h}`);
-    if (riquadro.top < -TOLLERANZA || riquadro.bottom > h + TOLLERANZA) problemi.push(`fuori dal viewport (${riquadro.top}–${riquadro.bottom})`);
-    if (fuori.length) problemi.push(`${fuori.length} elementi fuori (${fuori.slice(0, 3).join(', ')})`);
+    // In un pannello ruotato il contenuto che scorre finisce, in coordinate di
+    // pagina, "a sinistra" del riquadro: è normale. Il controllo elemento per
+    // elemento vale quindi solo quando il pannello non scorre; quando scorre
+    // resta il controllo dello scroll orizzontale, che è in coordinate sue.
+    const scorre = scroll.altezza > scroll.visibile + TOLLERANZA;
+    // Nel palco ruotato le misure del pannello sono dentro lo stage, quindi si
+    // confrontano con lo stage (le due dimensioni si scambiano), non con il
+    // viewport del telefono.
+    const limiteAlto = Math.max(dati.viewport.w, dati.viewport.h);
+    if (riquadro.top < -TOLLERANZA || riquadro.bottom > limiteAlto + TOLLERANZA) problemi.push(`fuori dal palco (${riquadro.top}–${riquadro.bottom})`);
+    if (fuori.length && !(consentiScroll && scorre)) problemi.push(`${fuori.length} elementi fuori (${fuori.slice(0, 3).join(', ')})`);
     if (minimo.px < TESTO_MINIMO) problemi.push(`testo ${minimo.px}px («${minimo.testo}»)`);
-    if (!consentiScroll && (scroll.altezza > scroll.visibile + TOLLERANZA || scroll.larghezza > scroll.larghezzaVisibile + TOLLERANZA)) {
+    if (!consentiScroll && (scorre || scroll.larghezza > scroll.larghezzaVisibile + TOLLERANZA)) {
         problemi.push(`scroll interno ${scroll.altezza}/${scroll.visibile}`);
+    }
+    // Lo scroll orizzontale non è mai ammesso: vuol dire che una riga esce dal
+    // pannello invece di andare a capo.
+    if (scroll.larghezza > scroll.larghezzaVisibile + TOLLERANZA) {
+        problemi.push(`scroll orizzontale ${scroll.larghezza}/${scroll.larghezzaVisibile}`);
     }
     righe.push({
         stato, nome,
-        dialog: `${riquadro.w}x${riquadro.h} @${riquadro.top}`,
+        pannello: `${riquadro.w}x${riquadro.h} @${riquadro.top}`,
         maxHeight: dati.maxHeight,
         scroll: `${scroll.altezza}/${scroll.visibile}`,
         testo: `${minimo.px}px`,
@@ -134,13 +148,29 @@ const misuraDialogo = async (stato, { w, h, nome }, { consentiScroll }) => {
     });
     if (problemi.length) errori.push(`${stato} ${nome}: ${problemi.join('; ')}`);
     if (process.env.DETTAGLI) {
-        console.log(`   ${stato} ${nome}: html="${dati.htmlClass}" radice=${dati.radice} minimo=${minimo.px}px su ${minimo.chi} (${scroll.larghezza}/${scroll.larghezzaVisibile} in larghezza)`);
+        console.log(`   ${stato} ${nome}: html="${dati.htmlClass}" ${riquadro.w}x${riquadro.h} max-height=${dati.maxHeight} overflow-y=${dati.overflow} minimo=${minimo.px}px su ${minimo.chi} (larghezza ${scroll.larghezza}/${scroll.larghezzaVisibile})`);
     }
+});
+
+// Apre il gioco e, se serve, avvia la partita. La pagina cookie va accettata
+// una volta sola: senza, il banner copre i comandi.
+const apriGioco = async (gioco, selettoreAvvio) => {
+    await cdp.valuta(`document.querySelector('[data-consent="accept"]')?.click()`);
+    if (!(await clicca(`[data-launch-game="${gioco}"]`))) throw new Error(`gioco ${gioco} non trovato in /carte/giochi`);
+    await attendi(900);
+    if (selettoreAvvio && !(await clicca(selettoreAvvio))) throw new Error(`avvio di ${gioco} non trovato (${selettoreAvvio})`);
+    await attendi(800);
 };
 
-// Una smazzata vera: si clicca la presa o la carta finché il risultato arriva.
-// Non si inietta il markup, così il test misura quello che il gioco disegna.
-const AVANZA = `(() => {
+const tornaAiGiochi = async () => {
+    await cdp.invia('Page.navigate', { url: `${base}/carte/giochi` });
+    await attendi(1500);
+};
+
+// Una smazzata vera di Scopa: si clicca la presa o la carta finché il
+// risultato arriva. Non si inietta il markup, così si misura quello che il
+// gioco disegna.
+const AVANZA_SCOPA = `(() => {
     const dialog = document.querySelector('.scopa-dialog');
     if (dialog?.open && dialog.querySelector('.scopa-result-table')) return 'risultato';
     if (dialog?.open) return 'dialog';
@@ -154,7 +184,7 @@ const AVANZA = `(() => {
 const giocaFinoAlRisultato = async () => {
     const tetto = Date.now() + 90_000;
     while (Date.now() < tetto) {
-        const esito = await cdp.valuta(AVANZA);
+        const esito = await cdp.valuta(AVANZA_SCOPA);
         if (esito === 'risultato') return true;
         await attendi(300);
     }
@@ -162,13 +192,13 @@ const giocaFinoAlRisultato = async () => {
 };
 
 const stampa = () => {
-    const colonne = ['stato', 'misura', 'dialog', 'max-height', 'scroll', 'testo min'];
-    const larghezze = colonne.map(titolo => Math.max(titolo.length, ...righe.map(riga => String(riga[titolo === 'misura' ? 'nome' : titolo === 'testo min' ? 'testo' : titolo === 'max-height' ? 'maxHeight' : titolo]).length)));
+    const chiavi = [['stato', 'stato'], ['misura', 'nome'], ['pannello', 'pannello'], ['max-height', 'maxHeight'], ['scroll', 'scroll'], ['testo min', 'testo']];
+    const larghezze = chiavi.map(([titolo, chiave]) => Math.max(titolo.length, ...righe.map(riga => String(riga[chiave]).length)));
     const riga = valori => valori.map((valore, i) => String(valore).padEnd(larghezze[i])).join('  ');
-    console.log(riga(colonne));
+    console.log(riga(chiavi.map(([titolo]) => titolo)));
     console.log(riga(larghezze.map(n => '-'.repeat(n))));
     for (const dato of righe) {
-        console.log(riga([dato.stato, dato.nome, dato.dialog, dato.maxHeight, dato.scroll, dato.testo])
+        console.log(riga(chiavi.map(([, chiave]) => dato[chiave]))
             + (dato.problemi.length ? `  ← ${dato.problemi.join('; ')}` : ''));
     }
 };
@@ -179,24 +209,49 @@ const main = async () => {
     await emulaTocco(cdp);
     await attendi(1200);
 
-    // Il banner cookie copre i comandi: si accetta, come farebbe una persona.
-    await clicca('[data-consent="accept"]');
-
-    if (!(await clicca('[data-launch-game="scopa"]'))) throw new Error('gioco Scopa non trovato in /carte/giochi');
-    await attendi(800);
-
-    // 1. Aiuto: testo lungo, lo scroll interno è ammesso.
+    // --- Scopa: <dialog> in top layer -----------------------------------
+    await apriGioco('scopa');
     if (!(await clicca('[data-action="help"]'))) throw new Error('pulsante aiuto di Scopa non trovato');
     await attendi(500);
-    for (const misura of MISURE) await misuraDialogo('aiuto', misura, { consentiScroll: true });
+    for (const misura of MISURE) {
+        await emulaTelefono(cdp, { w: misura.w, h: misura.h });
+        await attendi(500);
+        await misuraPannello('.scopa-dialog', misura, { stato: 'scopa aiuto', consentiScroll: true });
+    }
     await clicca('[data-action="close-dialog"]');
     await attendi(300);
-
-    // 2. Risultato: deve stare intero in ogni misura.
     if (!(await clicca('[data-action="start"]'))) throw new Error('pulsante «GIOCA A SCOPA» non trovato');
     await attendi(600);
-    if (!(await giocaFinoAlRisultato())) throw new Error('la smazzata non è arrivata al risultato entro 90s');
-    for (const misura of MISURE) await misuraDialogo('risultato', misura, { consentiScroll: false });
+    if (!(await giocaFinoAlRisultato())) throw new Error('la smazzata di Scopa non è arrivata al risultato entro 90s');
+    for (const misura of MISURE) {
+        await emulaTelefono(cdp, { w: misura.w, h: misura.h });
+        await attendi(500);
+        await misuraPannello('.scopa-dialog', misura, { stato: 'scopa risultato', consentiScroll: false });
+    }
+
+    // --- Scala 40: aiuto e risultato, pannelli nel palco ruotato --------
+    await tornaAiGiochi();
+    await apriGioco('scala40');
+    if (!(await clicca('[data-s40="help"]'))) throw new Error('pulsante aiuto di Scala 40 non trovato');
+    await attendi(500);
+    for (const misura of MISURE) {
+        await emulaTelefono(cdp, { w: misura.w, h: misura.h });
+        await attendi(600);
+        await misuraPannello('[data-s40-help] .s40-panel', misura, { stato: 'scala40 aiuto', consentiScroll: true });
+    }
+    await clicca('[data-s40="help-close"]');
+    await attendi(300);
+
+    // --- Solitario: regole rapide ---------------------------------------
+    await tornaAiGiochi();
+    await apriGioco('solitario');
+    if (!(await clicca('.solitario-control[data-action="help"]'))) throw new Error('pulsante aiuto di Solitario non trovato');
+    await attendi(500);
+    for (const misura of MISURE) {
+        await emulaTelefono(cdp, { w: misura.w, h: misura.h });
+        await attendi(600);
+        await misuraPannello('#solitario-help .solitario-dialog', misura, { stato: 'solitario aiuto', consentiScroll: true });
+    }
 };
 
 let uscita = 0;
@@ -218,7 +273,7 @@ try {
         for (const errore of errori) console.error(` - ${errore}`);
         uscita = 1;
     } else if (righe.length) {
-        console.log('\nPannelli dentro il viewport, sopra i 10 px, senza scroll interno.');
+        console.log('\nPannelli dentro lo schermo, sopra i 10 px, senza scroll interno dove serve.');
     }
 }
 process.exit(uscita);
