@@ -1156,7 +1156,11 @@ export function showMagicDashboard(container, options = {}) {
         // non si scarica nulla se l'utente non lo apre.
         if (tab === 'packs') {
             const mount = container.querySelector('#magic-packs-mount');
-            if (mount) packsCleanup = mountMagicPacks(mount, { account: cloudUserId ? { userId: cloudUserId, collectionId: collectionIdForPack } : null, onCardsAdded: () => { void hydrateCollection(); } });
+            // onCardsAdded NON triggera un re-render completo: hydrateCollection()
+            // rifarebbe render() e azzererebbe il DOM del pannello pack (il reveal
+            // delle carte appena aperte sparirebbe). La collezione si allinea al
+            // prossimo cambio tab o reload.
+            if (mount) packsCleanup = mountMagicPacks(mount, { account: cloudUserId ? { userId: cloudUserId, collectionId: collectionIdForPack } : null });
         }
         container.querySelector('#mv-file')?.addEventListener('change', event => { const file = event.target.files?.[0]; if (file) void importFile(file); event.target.value = ''; });
         container.querySelector('#mv-photos')?.addEventListener('change', event => { const files = [...(event.target.files || [])]; event.target.value = ''; if (files.length) void importPhotos(files); });

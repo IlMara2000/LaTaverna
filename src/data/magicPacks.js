@@ -20,12 +20,13 @@ const SCRYFALL = 'https://api.scryfall.com/cards/search';
 const UA = 'LaTaverna/1.0 (collectible pack loop)';
 
 // Paginazione: Scryfall non ha order:random, quindi peschiamo una pagina dal
-// pool e mescoliamo internamente. I due pool:
-//  - Pauper: format:"Pauper" unique:prints  (~34k carte, solo common)
-//  - Commander: legal:commander unique:prints (~107k, filtriamo legendarie)
+// pool e mescoliamo internamente. I due pool (unique=cards viene aggiunto dal
+// fetch come parametro URL, così ogni carta appare una volta sola per nome):
+//  - Pauper: format:"Pauper" (~11k carte uniche, solo common)
+//  - Commander: legal:commander (~107k, filtriamo legendarie)
 const POOLS = {
-    pauper: { query: 'format:"Pauper" unique:prints', pages: 198, filter: c => c.rarity === 'common' },
-    commander: { query: 'legal:commander unique:prints', pages: 610, filter: c => /legendary/i.test(c.type_line || '') && c.image_uris?.normal },
+    pauper: { query: 'format:"Pauper"', pages: 63, filter: c => c.rarity === 'common' },
+    commander: { query: 'legal:commander', pages: 187, filter: c => /legendary/i.test(c.type_line || '') && c.image_uris?.normal },
 };
 
 function todayKey() {
