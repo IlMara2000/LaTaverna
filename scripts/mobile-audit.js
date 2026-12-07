@@ -215,6 +215,14 @@
         };
         const corpo = el => (el ? { clientH: el.clientHeight, scrollH: el.scrollHeight } : null);
 
+        // Il banner cookie è un prompt una tantum: per misurare la scheda carta in
+        // stato stazionario lo chiudo, altrimenti copre maniglia e freccia di
+        // sfoglio e riserva spazio (--tv-consent-space) che falsa il centraggio.
+        try { localStorage.setItem('taverna-consent', JSON.stringify({ v: 1, analytics: false, marketing: false, ts: Date.now() })); } catch { /* storage bloccato */ }
+        document.querySelector('section.tv-consent')?.remove();
+        document.documentElement.style.removeProperty('--tv-consent-space');
+        document.body?.classList.remove('tv-consent-open');
+
         preparaMagic();
         const radice = document.getElementById('app') || document.getElementById('ui') || document.body;
         radice.innerHTML = '';

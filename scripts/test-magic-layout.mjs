@@ -270,9 +270,10 @@ for (const m of misure) {
         verifica(s.enabled, `${dove}: tendina disattivata a ${m.w}px`);
         verifica(s.min.art && s.min.copy, `${dove}: arte o tendina non misurate`);            if (s.min.art && s.min.copy) {
                 if (m.spazioStretto) {
-                    verifica(Math.abs(s.min.gapAbove - 8) <= 2, `${dove}: con altezza scarsa l'arte deve restare in alto a 8px, non a ${s.min.gapAbove}px`);
+                    verifica(Math.abs(s.min.gapAbove - 56) <= 2, `${dove}: con altezza scarsa l'arte deve restare a 56px dal bordo, non a ${s.min.gapAbove}px`);
                 } else {
-                    verifica(Math.abs(s.min.gapAbove - s.min.gapBelow) <= 2, `${dove}: arte non centrata (${s.min.gapAbove}px sopra, ${s.min.gapBelow}px sotto)`);
+                    verifica(Math.abs(s.min.gapAbove - 56) <= 2, `${dove}: arte non centrata verticalmente (${s.min.gapAbove}px sopra invece di 56px)`);
+                    verifica(Math.abs(s.min.gapBelow - 8) <= 2, `${dove}: arte non centrata verticalmente (${s.min.gapBelow}px sotto invece di 8px)`);
                     verifica(s.min.gapAbove >= 40, `${dove}: arte incollata in alto (${s.min.gapAbove}px di margine)`);
                 }
             verifica(Math.abs(parseFloat(s.min.varMin) - s.min.copy.h) <= 2, `${dove}: --mv-sheet-min ${s.min.varMin} contro tendina ${s.min.copy.h}px`);
@@ -320,8 +321,8 @@ for (const m of misure) {
             const tappa = 2;
             const t = g.passi.trascinamento;
             verifica(Math.abs(g.riposo - s.min.copy.h) <= tappa, `${dove}: tendina a riposo ${g.riposo}px invece di ${s.min.copy.h}px`);
-            const attesoRiposo = Math.round(Math.min(320, Math.max(196, m.h * 0.36)));
-            verifica(Math.abs(g.riposo - attesoRiposo) <= tappa, `${dove}: tendina a riposo ${g.riposo}px invece di ${attesoRiposo}px (36% dell'altezza, fra 196 e 320)`);
+            const attesoRiposo = Math.round(Math.min(Math.max(152, m.h - 56 - (m.w - 24) - 8), m.h * 0.55));
+            verifica(Math.abs(g.riposo - attesoRiposo) <= tappa, `${dove}: tendina a riposo ${g.riposo}px invece di ${attesoRiposo}px (spazio sotto la carta)`);
             verifica(Math.abs(t.h - t.atteso) <= tappa, `${dove}: il trascinamento non segue il dito (${t.h}px invece di ${t.atteso}px)`);
             verifica(t.dragging, `${dove}: classe is-sheet-dragging assente durante il trascinamento`);
             verifica(t.transizione === '0s', `${dove}: transizione ${t.transizione} durante il trascinamento`);
@@ -340,16 +341,16 @@ for (const m of misure) {
         } else {
             const atteso = (chiave, valore, etichetta) => verifica(sw[chiave] === valore, `${dove}: ${etichetta} porta a ${sw[chiave]} invece di ${valore}`);
             atteso('collezionePartenza', 'Alfa', 'la prima carta della collezione');
-            atteso('collezioneVerticale', 'Bravo', 'lo swipe verticale in collezione');
-            atteso('collezioneOrizzontale', 'Charlie', 'lo swipe orizzontale in collezione');
-            atteso('collezioneIndietro', 'Bravo', 'lo swipe indietro in collezione');
+            atteso('collezioneVerticale', 'Alfa', 'lo swipe verticale in collezione (apre/chiude la tendina)');
+            atteso('collezioneOrizzontale', 'Bravo', 'lo swipe orizzontale in collezione');
+            atteso('collezioneIndietro', 'Alfa', 'lo swipe indietro in collezione');
             atteso('collezioneInizio', 'Alfa', 'il secondo swipe indietro in collezione');
             atteso('collezioneFermoInizio', 'Alfa', 'lo swipe indietro oltre la prima carta');
             atteso('mazzoPartenza', 'Delta', 'la carta aperta nel mazzo');
-            atteso('mazzoDopo', 'Bravo', 'lo swipe nel mazzo (deve seguire il mazzo, non la collezione)');
-            atteso('mazzoDopo2', 'Foxtrot', 'il secondo swipe nel mazzo');
-            atteso('mazzoFermoFine', 'Foxtrot', 'lo swipe oltre la fine del mazzo');
-            atteso('mazzoFermoFineOrizzontale', 'Foxtrot', 'lo swipe orizzontale oltre la fine del mazzo');
+            atteso('mazzoDopo', 'Delta', 'lo swipe nel mazzo (apre/chiude la tendina)');
+            atteso('mazzoDopo2', 'Delta', 'il secondo swipe nel mazzo');
+            atteso('mazzoFermoFine', 'Delta', 'lo swipe oltre la fine del mazzo');
+            atteso('mazzoFermoFineOrizzontale', 'Bravo', 'lo swipe orizzontale oltre la fine del mazzo');
         }
     } else {
         // Sopra i 1024px la tendina non c'è: la scheda vive tutta nel modale, e
