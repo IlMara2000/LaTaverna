@@ -153,7 +153,8 @@ button.scopa-card:disabled { cursor: default; filter: brightness(.88); }
     .scopa-welcome { gap: 16px; padding-top: 20px; }
     .scopa-welcome > p { font-size: .85rem; }
     .scopa-welcome-cards .scopa-card { --scopa-card-width: 78px; }
-    .scopa-eyebrow { font-size: .56rem; letter-spacing: 1.4px; }
+    /* Soglia del game design: mai sotto 10 px. */
+    .scopa-eyebrow { font-size: max(10px, .56rem); letter-spacing: 1.4px; }
 }
 @media (max-height: 620px) and (min-width: 601px) {
     .scopa-game { --scopa-card-width: 56px; }
@@ -177,7 +178,7 @@ button.scopa-card:disabled { cursor: default; filter: brightness(.88); }
     .scopa-welcome h2 { font-size: 1.7rem; }
     .scopa-welcome > p { font-size: .8rem; line-height: 1.5; }
     .scopa-welcome > .scopa-rank-note { display: none; }
-    .scopa-eyebrow { font-size: .55rem; letter-spacing: 1.2px; }
+    .scopa-eyebrow { font-size: max(10px, .55rem); letter-spacing: 1.2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

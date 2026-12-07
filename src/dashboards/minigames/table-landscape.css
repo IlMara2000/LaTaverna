@@ -92,7 +92,12 @@ html.table-compact .game-master-wrapper .game-master-wrapper > * {
 }
 
 /* 2. Tavolo compatto (telefono ruotato o finestra bassa) ------------- */
-html.table-compact :is(.s40-panel, .scopa-dialog, .solitario-dialog) {
+/* Solo i pannelli che vivono DENTRO il palco ruotato si misurano sullo stage:
+   Scala 40 e Solitario sono `section` nel tavolo. Il dialog di Scopa è un
+   <dialog> in top layer, non eredita la rotazione e sta nel viewport del
+   telefono: legarlo a --stage-h gli dava 370px su 812 disponibili a 390x844.
+   Qui resta la regola di scopa.css (`100dvh - 32px`), che è la misura giusta. */
+html.table-compact :is(.s40-panel, .solitario-dialog) {
     max-height: calc(var(--stage-h) - 20px);
 }
 
@@ -150,31 +155,37 @@ html.table-compact .scopa-welcome h2 { font-size: 1.7rem; }
 html.table-compact .scopa-welcome > p { max-width: 520px; font-size: .8rem; }
 html.table-compact .scopa-welcome-cards { margin-bottom: 0; }
 html.table-compact .scopa-welcome-cards .scopa-card { --scopa-card-width: 58px; }
-/* Il riquadro risultato è alto ~660px: titolo, tabella a sette righe con
-   didascalie, due note e due comandi impilati. In un tavolo alto 390 ci
-   stava solo scorrendo. Qui la tabella usa la larghezza del tavolo (in
-   orizzontale ce n'è), le didascalie vanno di fianco al punto invece che
-   sotto e i comandi si affiancano: niente si toglie, il testo resta sopra
-   i 10px. Vale solo per il risultato, l'aiuto resta com'è. */
-html.table-compact .scopa-dialog:has(.scopa-result-table) {
-    width: min(720px, calc(100vw - 24px));
-    padding: 8px 14px;
-    border-radius: 16px;
+/* Il riquadro risultato è alto ~700px con la tipografia base. Nel telefono
+   in verticale il dialog è in top layer e ha `100dvh - 32px`, cioè ~812px a
+   390x844: il riquadro ci sta intero e leggibile, quindi non si compatta.
+   Compattarlo solo perché il tavolo è ruotato era il residuo del vecchio
+   tetto `--stage-h - 20px` (370px), che tagliava il contenuto.
+   In orizzontale (844x390) e nelle finestre basse, invece, l'altezza è
+   davvero poca: qui la tabella usa tutta la larghezza, le didascalie vanno di
+   fianco al punto e i comandi si affiancano. Niente si toglie, e il testo
+   resta sopra i 10px come chiede docs/game-design-taverna.md. */
+@media (max-height: 560px) {
+    html.table-compact .scopa-dialog:has(.scopa-result-table) {
+        width: min(720px, calc(100vw - 24px));
+        padding: 8px 14px;
+        border-radius: 16px;
+    }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) h2 { margin: 0 0 5px; font-size: 1.15rem; line-height: 1.1; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-dialog-copy { font-size: .74rem; line-height: 1.32; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-dialog-copy p { margin: 4px 0; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table { font-size: .76rem; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table th,
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table td { padding: 3px 7px; }
+    /* 10,2px: il minimo sotto il quale il test dei pannelli falla. */
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table thead th { font-size: .64rem; letter-spacing: .4px; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table small { display: inline; font-size: .64rem; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table small::before { content: "· " ; color: #a08dae; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-note { font-size: .68rem; }
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-dialog-actions { flex-direction: row; gap: 8px; margin-top: 8px; }
+    /* I due comandi restano su una riga sola: impilati rubavano ~50px e a 360px
+       di larghezza il testo andava a capo di nuovo. */
+    html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-button { flex: 1 1 0; min-height: 34px; padding: 6px 8px; font-size: .68rem; letter-spacing: 0; white-space: nowrap; }
 }
-html.table-compact .scopa-dialog:has(.scopa-result-table) h2 { margin: 0 0 5px; font-size: 1.15rem; line-height: 1.1; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-dialog-copy { font-size: .74rem; line-height: 1.32; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-dialog-copy p { margin: 4px 0; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table { font-size: .76rem; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table th,
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table td { padding: 3px 7px; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table thead th { font-size: .58rem; letter-spacing: .4px; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table small { display: inline; font-size: .64rem; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-table small::before { content: "· " ; color: #a08dae; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-result-note { font-size: .68rem; }
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-dialog-actions { flex-direction: row; gap: 8px; margin-top: 8px; }
-/* I due comandi restano su una riga sola: impilati rubavano ~50px e a 360px
-   di larghezza il testo andava a capo di nuovo. */
-html.table-compact .scopa-dialog:has(.scopa-result-table) .scopa-button { flex: 1 1 0; min-height: 34px; padding: 6px 8px; font-size: .68rem; letter-spacing: 0; white-space: nowrap; }
 
 /* --- Scala 40 ------------------------------------------------------- */
 /* Misure tarate per stare in 375 px senza table-fit: a carta 46 px la mano
