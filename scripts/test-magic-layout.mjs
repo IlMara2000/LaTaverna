@@ -341,13 +341,23 @@ for (const m of misure) {
         } else {
             const atteso = (chiave, valore, etichetta) => verifica(sw[chiave] === valore, `${dove}: ${etichetta} porta a ${sw[chiave]} invece di ${valore}`);
             atteso('collezionePartenza', 'Alfa', 'la prima carta della collezione');
-            atteso('collezioneVerticale', 'Alfa', 'lo swipe verticale in collezione (apre/chiude la tendina)');
+            atteso('collezioneVerticale', 'Alfa', 'lo swipe verticale in collezione non sfoglia (apre/chiude la tendina)');
+            // Il gesto verticale deve davvero aprire/chiudere la tendina: verifico
+            // l'altezza della tendina, non solo che la carta resti la stessa.
+            const attesoAltezza = (chiave, valore, etichetta) => verifica(Math.abs((sw[chiave] ?? 0) - valore) <= 2, `${dove}: ${etichetta} misura ${sw[chiave]}px invece di ${valore}px`);
+            const altezzaAperta = m.h - 56;
+            const altezzaRiposo = Math.round(Math.min(Math.max(152, m.h - 56 - (m.w - 24) - 8), m.h * 0.55));
+            attesoAltezza('collezioneVerticaleAltezza', altezzaAperta, 'swipe verticale in basso apre la tendina');
+            attesoAltezza('collezioneVerticaleChiusuraAltezza', altezzaRiposo, 'swipe verticale in alto chiude la tendina');
             atteso('collezioneOrizzontale', 'Bravo', 'lo swipe orizzontale in collezione');
             atteso('collezioneIndietro', 'Alfa', 'lo swipe indietro in collezione');
             atteso('collezioneInizio', 'Alfa', 'il secondo swipe indietro in collezione');
             atteso('collezioneFermoInizio', 'Alfa', 'lo swipe indietro oltre la prima carta');
             atteso('mazzoPartenza', 'Delta', 'la carta aperta nel mazzo');
-            atteso('mazzoDopo', 'Delta', 'lo swipe nel mazzo (apre/chiude la tendina)');
+            atteso('mazzoDopo', 'Delta', 'lo swipe verticale nel mazzo non sfoglia (apre/chiude la tendina)');
+            attesoAltezza('mazzoAperturaAltezza', altezzaAperta, 'swipe verticale in basso apre la tendina nel mazzo');
+            attesoAltezza('mazzoChiusuraAltezza', altezzaRiposo, 'swipe verticale in alto chiude la tendina nel mazzo');
+            attesoAltezza('mazzoFermoFineAltezza', altezzaRiposo, 'swipe verticale in alto tiene chiusa la tendina nel mazzo');
             atteso('mazzoDopo2', 'Delta', 'il secondo swipe nel mazzo');
             atteso('mazzoFermoFine', 'Delta', 'lo swipe oltre la fine del mazzo');
             atteso('mazzoFermoFineOrizzontale', 'Bravo', 'lo swipe orizzontale oltre la fine del mazzo');

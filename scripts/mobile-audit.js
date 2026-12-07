@@ -425,10 +425,17 @@
             invia('pointerup', x + dx, y + dy);
             return true;
         };
+        const altezzaTendina = () => tondo(radice.querySelector('.mv-modal-copy')?.getBoundingClientRect().height || 0);
         const swipes = { collezionePartenza: titolo() };
-        striscia(0, -80);
+        // Swipe verticale in basso: apre la tendina (altezza massima).
+        striscia(0, 80);
         await dormi(250);
         swipes.collezioneVerticale = titolo();
+        swipes.collezioneVerticaleAltezza = altezzaTendina();
+        // Swipe verticale in alto: richiude (altezza a riposo).
+        striscia(0, -80);
+        await dormi(250);
+        swipes.collezioneVerticaleChiusuraAltezza = altezzaTendina();
         striscia(-80, 0);
         await dormi(250);
         swipes.collezioneOrizzontale = titolo();
@@ -450,12 +457,19 @@
         const apertaNelMazzo = await attendi(() => radice.querySelector('.mv-modal'), 2000);
         swipes.mazzoPartenza = apertaNelMazzo ? titolo() : null;
         if (apertaNelMazzo) {
+            // Swipe verticale in basso: apre la tendina (altezza massima).
+            striscia(0, 80);
+            await dormi(250);
+            swipes.mazzoAperturaAltezza = altezzaTendina();
+            // Swipe verticale in alto: richiude (altezza a riposo).
             striscia(0, -80);
             await dormi(250);
             swipes.mazzoDopo = titolo();
+            swipes.mazzoChiusuraAltezza = altezzaTendina();
             striscia(0, -80);
             await dormi(250);
             swipes.mazzoDopo2 = titolo();
+            swipes.mazzoFermoFineAltezza = altezzaTendina();
             striscia(0, -80);
             await dormi(250);
             swipes.mazzoFermoFine = titolo();
