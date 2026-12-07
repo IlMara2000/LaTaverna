@@ -85,6 +85,13 @@ jobs:
       - name: Safe-area del segnapunti
         run: npm run test:safe-area
 
+      # Pannelli dei tavoli: aiuto e risultato di Scopa sono <dialog> in top
+      # layer, quindi si misurano sul viewport del telefono e non sullo stage
+      # ruotato. Devono stare dentro lo schermo, sopra i 10 px e senza scroll
+      # interno: è la classe di bug che tre volte è arrivata in produzione.
+      - name: Pannelli dei tavoli
+        run: npm run test:panels
+
       - name: Log del test
         if: failure()
         run: |
