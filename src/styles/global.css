@@ -9388,3 +9388,24 @@ body.manual-page-modal-open .floating-trigger {
         overflow-x: visible;
     }
 }
+
+/* Le carte in mano di SOLO sono pulsanti (tastiera e screen reader): senza
+   questo reset il browser aggiunge bordo, sfondo e padding attorno alla carta,
+   che invece deve restare identica. */
+.solo-hand-card {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: 0;
+    cursor: pointer;
+}
+
+.solo-hand-card:disabled { cursor: default; opacity: 1; }
+
+.solo-hand-card:focus-visible {
+    outline: 2px solid #c77dff;
+    outline-offset: 4px;
+    border-radius: 14px;
+}

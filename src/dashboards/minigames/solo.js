@@ -20,11 +20,21 @@ const getHex = (color) => {
     return hex[color] || '#ffffff';
 };
 
-// Icone ed Emoji per le carte speciali
-const getIcon = (val) => {
-    const symbols = { 'SKIP': '🚫', 'REV': '🔄', 'WILD': '🌈' };
-    return symbols[val] || val;
+// Icone disegnate, non emoji: un'emoji dentro una carta cambia forma su ogni
+// sistema (e a 0,9rem non si distingue più). Numeri e +2/+4 restano testo,
+// quindi i valori si leggono anche senza un font di emoji.
+const GLYPHS = {
+    SKIP: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5.6 18.4 18.4 5.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    REV: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path d="M6 9h9a3.5 3.5 0 0 1 0 7H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="m9 5.5-3.5 3.5L9 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m12 12.5 3.5 3.5L12 19.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    WILD: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 3a9 9 0 0 1 9 9h-9z" fill="currentColor"/><path d="M12 21a9 9 0 0 1-9-9h9z" fill="currentColor" opacity=".55"/></svg>'
 };
+const getIcon = val => GLYPHS[val] || val;
+
+// Nomi leggibili per le carte in mano: colore e valore arrivano anche a chi usa
+// uno screen reader, non solo a chi vede la carta.
+const COLOR_NAMES = { red: 'rosso', blue: 'blu', green: 'verde', yellow: 'giallo', wild: 'jolly' };
+const VALUE_NAMES = { SKIP: 'salta turno', REV: 'inverti senso', '+2': 'pesca due', WILD: 'jolly', '+4': 'jolly pesca quattro' };
+const cardLabel = card => `${VALUE_NAMES[card.val] || card.val}, ${COLOR_NAMES[card.color] || card.color}`;
 
 export function initSoloGame(container) {
     if (!container) return;
@@ -190,7 +200,7 @@ function createCardElement(card, isBack = false) {
     el.style.boxShadow = `0 4px 15px ${hex}30`;
 
     el.innerHTML = `
-        <div style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+        <div aria-hidden="true" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
             <div style="align-self: flex-start; font-size: 0.9rem; line-height: 1; text-shadow: 0 0 5px ${hex};">${icon}</div>
             <div class="solo-card-symbol" style="align-self: center; filter: drop-shadow(0 0 10px ${hex});">
                 ${isDrawNumber ? `<span class="solo-card-draw-label">${icon}</span>` : icon}
@@ -570,12 +580,21 @@ function updateUI(state, container) {
     const overlap = `-${Math.min(maxOverlap, Math.max(isCompact ? 10 : 15, neededOverlap))}px`;
 
     state.players[0].forEach((c, i) => {
-        const el = createCardElement(c);
-        el.setAttribute('data-idx', i);
-        el.style.marginRight = overlap;
-
         const canPlay = c.color === 'wild' || c.color === state.currentColor || c.val === state.currentVal;
-        if (isPlayer && canPlay) {
+        const giocabile = isPlayer && canPlay;
+        // Ogni carta in mano è un <button>: raggiungibile con Tab, attivabile
+        // con Invio o Spazio e annunciata con colore e valore. Prima era un div
+        // con onclick, invisibile alla tastiera e a uno screen reader.
+        const bottone = document.createElement('button');
+        bottone.type = 'button';
+        bottone.className = 'solo-hand-card';
+        bottone.dataset.idx = String(i);
+        bottone.disabled = !giocabile;
+        bottone.setAttribute('aria-label', cardLabel(c) + (giocabile ? '' : ' — non giocabile'));
+
+        const el = createCardElement(c);
+        el.style.marginRight = overlap;
+        if (giocabile) {
             // FIX: Ora la traslazione in Y avviene in sicurezza grazie allo spazio extra nel container
             el.style.transform = 'translateY(-15px)';
             el.style.boxShadow = `0 10px 25px ${getHex(c.color)}80`;
@@ -583,9 +602,10 @@ function updateUI(state, container) {
             el.style.opacity = '0.5';
         }
 
-        el.onclick = () => {
-            if(isPlayer && !state.isAnimating) playCard(0, i, state, container);
+        bottone.onclick = () => {
+            if (giocabile && !state.isAnimating) playCard(0, i, state, container);
         };
-        pArea.appendChild(el);
+        bottone.appendChild(el);
+        pArea.appendChild(bottone);
     });
 }
