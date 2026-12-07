@@ -84,13 +84,11 @@
     },
     {
       "source": "/bottega/:path*",
-      "destination": "/",
-      "permanent": false
+      "destination": "/"
     },
     {
       "source": "/bottega",
-      "destination": "/",
-      "permanent": false
+      "destination": "/"
     },
     {
       "source": "/minigames/:path*",
