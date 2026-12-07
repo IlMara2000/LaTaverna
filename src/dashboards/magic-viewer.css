@@ -290,6 +290,30 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-chat-body :is(ul,ol) { margin:0 0 6px 18px; }
 #ui .mv-chat-body pre { overflow:auto; padding:10px 12px; border-radius:10px; background:#2a1b36; color:#f3e9fb; font-size:12px; line-height:1.5; }
 #ui .mv-chat-import { justify-self:start; margin-top:6px; min-height:34px; padding:0 12px; border:1px solid #b98cd6; border-radius:10px; color:#4c2a66; background:linear-gradient(145deg,#fff,#f6eefb); font-size:12px; font-weight:700; cursor:pointer; }
+/* Selettore specialisti Oracolo (Carl/Trisha/Jake/Oracolo) e pack giornalieri. */
+#ui .mv-chat-specialists { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+#ui .mv-chat-specialist { display:grid; gap:1px; padding:7px 12px; border:1px solid #e0cde9; border-radius:12px; background:#fff; color:#5b3a73; cursor:pointer; text-align:left; }
+#ui .mv-chat-specialist strong { font-size:13px; }
+#ui .mv-chat-specialist small { font-size:11px; color:#8a6d9e; }
+#ui .mv-chat-specialist.is-active { border-color:#8a4fb8; background:linear-gradient(145deg,#f6eefb,#efe0f7); box-shadow:0 0 0 2px rgba(138,79,184,.18); }
+#ui .magic-packs { display:grid; gap:12px; }
+#ui .magic-packs-head h3 { margin:0; font-size:16px; color:#38204b; }
+#ui .magic-packs-sub { margin:2px 0 0; font-size:13px; color:#6b5678; }
+#ui .magic-packs-actions { display:flex; flex-wrap:wrap; gap:10px; }
+#ui .pack-open-btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid #8a4fb8; border-radius:12px; color:#fff; background:linear-gradient(145deg,#7a3fa8,#5b2a86); font-size:14px; font-weight:700; cursor:pointer; }
+#ui .pack-open-btn:disabled { opacity:.5; cursor:not-allowed; }
+#ui .pack-open-glyph { font-size:18px; }
+#ui .magic-packs-status { margin:0; font-size:13px; color:#6b5678; }
+#ui .pack-reveal-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+#ui .pack-card { display:grid; gap:6px; padding:8px; border:1px solid #e8dcef; border-radius:14px; background:#fff; }
+#ui .pack-card-img { width:100%; aspect-ratio:481/680; object-fit:cover; border-radius:10px; background:#f3e9fb; }
+#ui .pack-card-img-empty { display:grid; place-items:center; font-size:28px; color:#b98cd6; }
+#ui .pack-card-body { display:grid; gap:2px; }
+#ui .pack-card-name { font-size:13px; color:#38204b; }
+#ui .pack-card-type { font-size:11px; color:#8a6d9e; }
+#ui .pack-card-mana { font-size:12px; color:#5b3a73; font-weight:700; }
+#ui .pack-card-rarity { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:#a58bb8; }
+#ui .pack-loading { font-size:13px; color:#8a6d9e; }
 #ui .mv-chat-empty { margin:0; color:#7a6b85; font-size:14px; }
 #ui .mv-chat-suggest { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
 #ui .mv-chat-suggest button { min-height:34px; padding:0 11px; border:1px dashed #cdb4e0; border-radius:10px; color:#5a3d70; background:#faf6fd; font-size:12px; cursor:pointer; }

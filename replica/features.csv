@@ -1,0 +1,20 @@
+feature,area,priority,original,clone,notes
+Apertura 2 pack gratuiti al giorno (reset giornaliero),collect,must,no,,cuore del loop; pool Pauper common di default
+Reveal carte con animazione CSS-only (niente asset pesanti),collect,should,no,,flip/rise leggero + immagini Scryfall
+Mappatura rarità Scryfall -> stelle 1-4★,collect,must,no,,estende cardDetails.js esistente
+Vista binder collezione con filtri (formato/colore/rarità/set),collect,must,partial,,cardCollection.js esiste; manca UI binder
+Tracking duplicati e copie in collezione,collect,must,partial,,quantity già in magic_collection_cards
+Deck builder Commander (100 carte, color identity),deck,must,partial,,magicBuild.js esiste; manca validazione live
+Deck builder Pauper (60 carte, solo common + banlist),deck,must,no,,banlist statica ~33 carte (MTG Wiki giu 2024)
+Validazione Pauper Commander (ibrido),deck,could,no,,formato casual esistente; pool common + comandante
+Deck predefiniti/comunità (theme/rental),deck,should,partial,,4 demo decks esistono; serve机制 "prova e salva"
+Missions giornaliere leggere (apri pack, Vinci con X colori),deck,could,no,,progresso locale + reward = pack extra
+Battaglia casual con deck salvato,play,must,partial,,magicPlay.js + engine esistono; manca selettore deck
+Modalità auto-battle,play,could,no,,engine esiste; solo UI di auto-play
+Ricompense battle (pack extra su vittoria),play,should,no,,leggero, niente economia
+Trade/scambio carte tra utenti taverna,social,could,no,,facoltativo; Supabase + stato proposta
+Showcase/binder pubblico,social,could,no,,facoltativo; board collezione
+Ranked matchmaking online,play,skip,no,,rete/backend pesanti; appesantisce LaTaverna
+Carte immersive 3D,visual,skip,no,,asset pesanti + estetica Pokémon; via Scryfall art + CSS
+Shop/IAP e gacha a pagamento,monetization,skip,no,,LaTaverna resta gratuita
+Contenuto/nomi/arte Pokémon,content,skip,no,,vincolo esplicito + IP The Pokémon Company

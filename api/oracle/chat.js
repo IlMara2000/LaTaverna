@@ -1,5 +1,5 @@
 import {callOracle,validImage} from '../_lib/oracle.js';
-import {callMagicDeckChat} from '../_lib/llm.js';
+import {callMagicDeckChat,callMagicSpecialist,MAGIC_SPECIALISTS} from '../_lib/llm.js';
 import {authorizeOracle} from '../_lib/oracleAccess.js';
 import {sanitizeMagicDeckContext} from '../_lib/magicDeckContext.js';
 import {crossOriginForbidden,isSameOriginRequest,methodNotAllowed,publicErrorMessage,readJsonBody,sendJson,sanitizeText} from '../_lib/http.js';
@@ -19,8 +19,11 @@ export default async function handler(request,response){
         const quota=await authorizeOracle(request);
         if(magic){
             // Il contesto si ripulisce qui, la storia dentro callMagicDeckChat.
-            const result=await callMagicDeckChat({prompt,history:body.history,context:sanitizeMagicDeckContext(body.context)});
-            return sendJson(response,200,{ok:true,reply:result.reply,provider:'nvidia',model:result.model,...quota});
+            const specialist=body.specialist && MAGIC_SPECIALISTS[body.specialist] ? body.specialist : null;
+            const result=specialist
+                ? await callMagicSpecialist({prompt,history:body.history,context:sanitizeMagicDeckContext(body.context),specialist})
+                : await callMagicDeckChat({prompt,history:body.history,context:sanitizeMagicDeckContext(body.context)});
+            return sendJson(response,200,{ok:true,reply:result.reply,provider:'nvidia',model:result.model,specialist:result.specialist||null,...quota});
         }
         const result=await callOracle({prompt,image:body.image,history:body.history,mode:body.mode==='scan'?'scan':'chat'});
         return sendJson(response,200,{ok:true,...result,...quota});

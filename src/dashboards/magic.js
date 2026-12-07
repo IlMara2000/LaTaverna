@@ -9,6 +9,8 @@ import { creaWorkerOcr, parseMagicCardList, scanMagicCardPhotos, scanMagicDocume
 import { getMagicAccount, loadMagicLibrary, loadPublicMagicShare, saveMagicLibrary } from '../services/magicLibrary.js';
 import { cardKey, fetchCommanderSuggestions, fetchDeckBuild, fetchNamedCard } from './magicBuild.js';
 import { MAGIC_DEMO_DECKS } from '../data/magicDemoDecks.js';
+import { mountMagicPacks } from './magicPacksUI.js';
+import { validatePauperDeck, validatePauperCommanderDeck } from '../data/pauperValidator.js';
 import './magic-viewer.css';
 
 // Foto per volta dall'import in galleria: un mazzo intero sta largamente qui dentro.
@@ -101,10 +103,11 @@ export function showMagicDashboard(container, options = {}) {
     window.__magicCleanup?.(); updateSidebarContext('magic'); rememberDestination('magic', options);
 
     let cards = read(COLLECTION_KEY), decks = read(DECKS_KEY).map(deck => ({ ...deck, commanders: deck.commanders || [] })), wantlist = read(WANTLIST_KEY);
-    let tab = ['collezione','mazzi','wantlist','oracolo'].includes(options.tab) ? options.tab : 'collezione';
+    let tab = ['collezione','mazzi','wantlist','oracolo','packs'].includes(options.tab) ? options.tab : 'collezione';
     let activeDeckId = decks[0]?.id || '';
     let exportFormat = 'txt';
     let filter = '', cardFilter = '', notice = '', pending = [], busy = false, cloudUserId = null, disposed = false, modalCard = null;
+    let collectionIdForPack = null, packsCleanup = null;
     let hideDeckCards = localStorage.getItem(HIDE_DECK_KEY) === '1';
     // Consigli di build del mazzo selezionato: il piano è legato al mazzo e ai
     // suoi comandanti, quindi si azzera quando cambiano (buildPlanKey).
@@ -113,6 +116,7 @@ export function showMagicDashboard(container, options = {}) {
     // Mini chat Magic: deck building con il mazzo aperto come contesto. I
     // messaggi restano in memoria finché si cambia sezione; non toccano i dati.
     let chatMessages = [], chatBusy = false, chatError = '';
+    let chatSpecialist = 'carl';
     const chatName = card => card?.printedName || card?.name || '';
     // Un comandante legale (creatura o planeswalker leggendario, o carta che lo
     // dichiara) non si conta tra le 99 carte del mazzo.
@@ -145,12 +149,21 @@ export function showMagicDashboard(container, options = {}) {
     };
     const chatLogHtml = () => chatMessages.map((message, index) => {
         const list = message.list || [];
-        return `<article class="mv-chat-msg is-${message.role}"><span class="mv-chat-role">${message.role === 'user' ? 'Tu' : 'Oracolo'}</span><div class="mv-chat-body">${message.role === 'user' ? esc(message.content) : renderOracleMarkdown(message.content)}</div>${list.length ? `<button type="button" class="mv-chat-import" data-chat-import="${index}">Importa ${list.length} carte nel mazzo</button>` : ''}</article>`;
+        const who = message.role === 'user' ? 'Tu' : (message.specialist ? esc(message.specialist) : 'Oracolo');
+        return `<article class="mv-chat-msg is-${message.role}"><span class="mv-chat-role">${who}</span><div class="mv-chat-body">${message.role === 'user' ? esc(message.content) : renderOracleMarkdown(message.content)}</div>${list.length ? `<button type="button" class="mv-chat-import" data-chat-import="${index}">Importa ${list.length} carte nel mazzo</button>` : ''}</article>`;
     }).join('') || '<p class="mv-chat-empty">Nessun messaggio. Chiedi un mazzo nuovo o una revisione di quello aperto.</p>';
+    const SPECIALISTS = [
+        { id: 'carl', label: 'Carl', role: 'costruisce mazzi' },
+        { id: 'trisha', label: 'Trisha', role: 'risponde alle regole' },
+        { id: 'jake', label: 'Jake', role: 'racconta la lore' },
+        { id: '', label: 'Oracolo', role: 'deck building generale' }
+    ];
+    const specialistPickerHtml = () => `<div class="mv-chat-specialists" role="radiogroup" aria-label="Chi risponde">${SPECIALISTS.map(s => `<button type="button" role="radio" aria-checked="${chatSpecialist === s.id}" data-chat-specialist="${s.id}" class="mv-chat-specialist ${chatSpecialist === s.id ? 'is-active' : ''}"><strong>${esc(s.label)}</strong><small>${esc(s.role)}</small></button>`).join('')}</div>`;
     const chatSection = () => {
         const deck = decks.find(item => item.id === activeDeckId) || decks[0];
         return `<section class="mv-panel mv-oracle-chat">
-            <div class="mv-panel-heading"><div><h2>Oracolo Magic</h2><p>Deck building su misura: chiedi un mazzo da zero, una revisione o cosa comprare. L’Oracolo vede ${deck ? `«${esc(deck.name)}», ${deck.cards.length} carte` : 'la tua collezione'}.</p></div></div>
+            <div class="mv-panel-heading"><div><h2>Oracolo Magic</h2><p>Scegli chi risponde: Carl costruisce mazzi, Trisha cita le regole, Jake racconta la lore. L’Oracolo vede ${deck ? `«${esc(deck.name)}», ${deck.cards.length} carte` : 'la tua collezione'}.</p></div></div>
+            ${specialistPickerHtml()}
             <div class="mv-chat-log" id="mv-chat-log" aria-live="polite">${chatLogHtml()}</div>
             <p class="mv-build-note" id="mv-chat-error" role="status" ${chatError ? '' : 'hidden'}>${esc(chatError)}</p>
             <div class="mv-chat-suggest">${['Costruisci un mazzo da zero', 'Rivedi il mazzo aperto', 'Cosa comprare per completarlo'].map(text => `<button type="button" data-chat-suggest="${esc(text)}">${esc(text)}</button>`).join('')}</div>
@@ -178,8 +191,8 @@ export function showMagicDashboard(container, options = {}) {
         if (field) field.value = '';
         renderChat();
         try {
-            const data = await postOracle('/api/oracle/chat', { mode: 'magic', prompt: text, history, context: chatContext() });
-            chatMessages.push({ role: 'assistant', content: data.reply, list: suggestedDecklist(data.reply) });
+            const data = await postOracle('/api/oracle/chat', { mode: 'magic', prompt: text, history, context: chatContext(), specialist: chatSpecialist || undefined });
+            chatMessages.push({ role: 'assistant', content: data.reply, list: suggestedDecklist(data.reply), specialist: data.specialist || null });
         } catch (error) {
             chatError = `L’Oracolo non ha risposto: ${error.message}`;
         } finally {
@@ -595,6 +608,19 @@ export function showMagicDashboard(container, options = {}) {
         const commanderAlert = activeDeck && !commanderCards.length
             ? '<p class="mv-commander-alert" role="alert"><span>Questo mazzo non ha ancora un comandante: senza comandante non è giocabile in Commander.</span><button type="button" id="mv-set-commanders">Imposta il comandante</button></p>'
             : '';
+        // Validazione Pauper: se il mazzo è Pauper (60 common) o Pauper Commander
+        // (100 singleton, comandante common), mostro i problemi di legalità.
+        const deckFormat = String(activeDeck?.format || 'commander').toLowerCase();
+        const pauperAlert = activeDeck && (deckFormat === 'pauper' || deckFormat === 'pauper-commander')
+            ? (() => {
+                const problems = deckFormat === 'pauper'
+                    ? validatePauperDeck(deckCards)
+                    : validatePauperCommanderDeck(deckCards, activeDeck.commanders || []);
+                return problems.length
+                    ? `<p class="mv-commander-alert" role="alert"><span>Problemi di legalità Pauper: ${problems.slice(0, 4).map(esc).join(' · ')}${problems.length > 4 ? ` · e altri ${problems.length - 4}` : ''}.</span></p>`
+                    : '';
+            })()
+            : '';
         const commanderSection = activeDeck ? `<section class="mv-commanders"><div class="mv-panel-heading"><div><h3>Comandanti del mazzo <span>${commanderCards.length}/2</span></h3><p>Imposta il comandante, o la coppia di comandanti, del mazzo selezionato.</p></div></div><div class="mv-commander-list">${commanderCards.map(card => `<div class="mv-deck-card">${cardTile(card,'deck')}<div class="mv-quantity-tools"><button class="mv-text-button" type="button" data-remove-commander="${esc(card.id)}">Rimuovi</button></div></div>`).join('') || '<p class="mv-empty">Nessun comandante impostato: cerca una creatura leggendaria qui sotto.</p>'}</div>${commanderCards.length >= 2 ? '' : '<label class="mv-search"><span>⌕</span><input id="mv-commander-search" type="search" placeholder="Cerca un comandante…"></label>'}<div id="mv-commander-results" class="mv-search-results">${commanderSearchResults.map(card => `<button type="button" data-add-commander="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>+ Aggiungi</small></button>`).join('')}</div></section>` : '';
         container.innerHTML = `<main class="magic-page magic-viewer">
           <div class="mv-platform-tools"><button type="button" data-mtcg-tool="mtcg">← MTCG</button><button type="button" data-mtcg-tool="cardCounter">Segnapunti</button><button type="button" data-mtcg-tool="proxyPrinter">MTG Proxy Printer</button></div><header class="mv-heading"><div><span class="mv-eyebrow">La Taverna · Archivio Magic</span><h1>Le tue carte</h1><p>Cerca, consulta e organizza la tua raccolta.</p><p class="legal-inline-note">Magic: The Gathering è un marchio di Wizards of the Coast. Dati e immagini da Scryfall; nessuna affiliazione.</p></div></header>
@@ -603,10 +629,11 @@ export function showMagicDashboard(container, options = {}) {
             <button type="button" data-tab="mazzi" aria-selected="${tab==='mazzi'}">Mazzi <span>${decks.length}</span></button>
             <button type="button" data-tab="wantlist" aria-selected="${tab==='wantlist'}">Wantlist <span>${wantlist.length}</span></button>
             <button type="button" data-tab="oracolo" aria-selected="${tab==='oracolo'}">Oracolo <span>✦</span></button>
+            <button type="button" data-tab="packs" aria-selected="${tab==='packs'}">Pack <span>🂠</span></button>
           </nav>
           <p id="magic-viewer-notice" class="mv-notice" aria-live="polite">${esc(notice)}</p>
           <p id="magic-gallery-progress" class="mv-notice mv-gallery-progress"${galleryState.count || galleryState.message ? '' : ' hidden'} aria-live="off">${galleryProgressHtml()}</p>
-          ${tab === 'oracolo' ? chatSection() : tab === 'collezione' ? `<section class="mv-panel">
+          ${tab === 'packs' ? `<section class="mv-panel" id="magic-packs-panel" aria-label="Pack giornalieri Magic"><div class="mv-panel-heading"><div><h2>Pack giornalieri</h2><p>Apri i tuoi 2 pack al giorno: carte Pauper (solo common) o Commander, gratis. Le carte finiscono in collezione.</p></div></div><div id="magic-packs-mount"></div></section>` : tab === 'oracolo' ? chatSection() : tab === 'collezione' ? `<section class="mv-panel">
             <div class="mv-panel-heading"><div><h2>Collezione</h2><p>Apri una carta per leggere l’effetto. Il simbolo ◇ la aggiunge alla wantlist.</p></div><strong>${cards.reduce((sum,card)=>sum+(Number(card.quantity)||1),0)} carte</strong></div>
             <div class="mv-import"><div><h3>Aggiungi carte</h3><p>Carica una lista PDF, TXT o DOCX, fotografa una carta o prendi fino a ${MAX_FOTO} foto dalla galleria: si legge solo il nome.</p></div><div class="mv-import-actions"><label class="mv-file">Scegli file<input id="mv-file" type="file" accept=".pdf,.txt,.docx,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><span class="mv-import-photos"><button type="button" class="mv-file" id="mv-camera" aria-label="Fotografa una carta e leggine il nome"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h2.6l1.5-2.3h7.8L17.4 8H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.4" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Fotocamera</button><label class="mv-file" id="mv-gallery"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v13h-17z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m5.5 16 4.2-4.6 3 3.2 2.4-2.5 4.4 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9.3" r="1.4" fill="currentColor"/></svg>Galleria<input id="mv-photos" type="file" accept="image/*" multiple></label></span></div></div>
             <div class="mv-filter-row">
@@ -626,7 +653,7 @@ export function showMagicDashboard(container, options = {}) {
             <div class="mv-grid">${visible.map(card=>cardTile(card,'collection')).join('') || `<p class="mv-empty">${cards.length ? (hideDeckCards ? (filter ? 'Nessuna copia libera corrisponde alla ricerca: le copie di queste carte sono tutte nei mazzi.' : 'Tutte le copie sono impegnate nei mazzi. Libera una carta da un mazzo o disattiva il filtro per rivedere la collezione.') : 'Nessuna carta corrisponde alla ricerca.') : 'La collezione è vuota. Importa un PDF, TXT o DOCX per iniziare.'}</p>`}</div>
           </section>` : tab === 'mazzi' ? `<section class="mv-panel">
             <div class="mv-panel-heading"><div><h2>I tuoi mazzi</h2><p>Crea un mazzo dalle carte della collezione e gestiscine le copie.</p></div><div class="mv-panel-actions mv-deck-actions"><button type="button" class="mv-button" id="mv-new-deck">Nuovo mazzo</button><label class="mv-deck-filter"><span aria-hidden="true">⌕</span><input id="mv-deck-filter" type="search" value="${esc(deckFilter)}" placeholder="Cerca nel mazzo…" aria-label="Cerca una carta nel mazzo selezionato" autocomplete="off"></label></div></div>
-            ${decks.length ? `<div class="mv-deck-layout"><aside class="mv-deck-list">${decks.map(deck=>`<button type="button" data-select-deck="${esc(deck.id)}" aria-current="${deck.id===activeDeck?.id}"><strong>${esc(deck.name)}</strong><small>${deck.cards.reduce((sum,item)=>sum+(Number(item.quantity)||1),0)} carte</small></button>`).join('')}</aside><div class="mv-deck-content"><div class="mv-deck-tools"><h3>${esc(activeDeck?.name||'')}</h3>${playControl}<button class="mv-text-button" id="mv-print-deck" type="button">Stampa proxy</button><button class="mv-text-button" id="mv-rename-deck" type="button">Rinomina</button><button class="mv-text-button" id="mv-delete-deck" type="button">Elimina</button></div>${commanderAlert}${commanderSection}${buildPanel()}<label class="mv-search"><span>⌕</span><input id="mv-deck-search" type="search" placeholder="Aggiungi una carta…"></label><div id="mv-search-results" class="mv-search-results">${searchResults.map(card=>`<button type="button" data-add-deck-card="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>+ Aggiungi</small></button>`).join('')}</div><p class="mv-empty" id="mv-deck-filter-empty" ${deckFilterQuery && deckCards.length && !deckCards.some(deckMatchesFilter) ? '' : 'hidden'}>Nessuna carta di questo mazzo corrisponde alla ricerca.</p><div class="mv-deck-groups" id="mv-deck-groups">${[['Creature','Creature'],['Instant','Istantanei'],['Sorcery','Stregonerie'],['Artifact','Artefatti'],['Enchantment','Incantesimi'],['Planeswalker','Planeswalker'],['Battle','Battaglie'],['Land','Terre'],['Other','Altre carte']].map(([type,title])=>{const group=deckCards.filter(deckMatchesFilter).filter(c=>{const primary=['Land','Creature','Planeswalker','Battle','Artifact','Enchantment','Instant','Sorcery'].find(t=>c.typeLine?.includes(t))||'Other';return primary===type;});return group.length?`<section class="mv-deck-group"><h4>${title} <span>${group.reduce((sum,c)=>sum+c.quantity,0)}</span></h4><div class="mv-grid">${group.map(card=>`<div class="mv-deck-card" data-card-name="${esc(card.name)}">${cardTile(card,'deck')}<div class="mv-quantity-tools"><button data-deck-quantity="${esc(card.id)}" data-delta="-1" aria-label="Riduci copie di ${esc(card.name)}">−</button><span>${card.quantity}</span><button data-deck-quantity="${esc(card.id)}" data-delta="1" aria-label="Aumenta copie di ${esc(card.name)}">+</button></div></div>`).join('')}</div></section>`:'';}).join('')||(deckCards.length ? '' : '<p class="mv-empty">Questo mazzo è vuoto. Cerca una carta qui sopra.</p>')}</div></div></div>` : '<p class="mv-empty">Non hai ancora creato mazzi.</p>'}
+            ${decks.length ? `<div class="mv-deck-layout"><aside class="mv-deck-list">${decks.map(deck=>`<button type="button" data-select-deck="${esc(deck.id)}" aria-current="${deck.id===activeDeck?.id}"><strong>${esc(deck.name)}</strong><small>${deck.cards.reduce((sum,item)=>sum+(Number(item.quantity)||1),0)} carte</small></button>`).join('')}</aside><div class="mv-deck-content"><div class="mv-deck-tools"><h3>${esc(activeDeck?.name||'')}</h3>${playControl}<button class="mv-text-button" id="mv-print-deck" type="button">Stampa proxy</button><button class="mv-text-button" id="mv-rename-deck" type="button">Rinomina</button><button class="mv-text-button" id="mv-delete-deck" type="button">Elimina</button></div>${commanderAlert}${pauperAlert}${commanderSection}${buildPanel()}<label class="mv-search"><span>⌕</span><input id="mv-deck-search" type="search" placeholder="Aggiungi una carta…"></label><div id="mv-search-results" class="mv-search-results">${searchResults.map(card=>`<button type="button" data-add-deck-card="${esc(card.id)}"><img src="${esc(face(card))}" alt=""><span>${esc(card.name)}</span><small>+ Aggiungi</small></button>`).join('')}</div><p class="mv-empty" id="mv-deck-filter-empty" ${deckFilterQuery && deckCards.length && !deckCards.some(deckMatchesFilter) ? '' : 'hidden'}>Nessuna carta di questo mazzo corrisponde alla ricerca.</p><div class="mv-deck-groups" id="mv-deck-groups">${[['Creature','Creature'],['Instant','Istantanei'],['Sorcery','Stregonerie'],['Artifact','Artefatti'],['Enchantment','Incantesimi'],['Planeswalker','Planeswalker'],['Battle','Battaglie'],['Land','Terre'],['Other','Altre carte']].map(([type,title])=>{const group=deckCards.filter(deckMatchesFilter).filter(c=>{const primary=['Land','Creature','Planeswalker','Battle','Artifact','Enchantment','Instant','Sorcery'].find(t=>c.typeLine?.includes(t))||'Other';return primary===type;});return group.length?`<section class="mv-deck-group"><h4>${title} <span>${group.reduce((sum,c)=>sum+c.quantity,0)}</span></h4><div class="mv-grid">${group.map(card=>`<div class="mv-deck-card" data-card-name="${esc(card.name)}">${cardTile(card,'deck')}<div class="mv-quantity-tools"><button data-deck-quantity="${esc(card.id)}" data-delta="-1" aria-label="Riduci copie di ${esc(card.name)}">−</button><span>${card.quantity}</span><button data-deck-quantity="${esc(card.id)}" data-delta="1" aria-label="Aumenta copie di ${esc(card.name)}">+</button></div></div>`).join('')}</div></section>`:'';}).join('')||(deckCards.length ? '' : '<p class="mv-empty">Questo mazzo è vuoto. Cerca una carta qui sopra.</p>')}</div></div></div>` : '<p class="mv-empty">Non hai ancora creato mazzi.</p>'}
           </section>` : `<section class="mv-panel"><div class="mv-panel-heading"><div><h2>Wantlist</h2><p>Le carte che vuoi trovare, pronte da esportare con i nomi inglesi originali.</p></div><strong>${wantlist.length} carte</strong></div><label class="mv-search"><span>⌕</span><input id="mv-filter" type="search" placeholder="Filtra la wantlist…" value="${esc(filter)}"></label><div class="mv-export"><label>Formato<select id="mv-export-format"><option value="txt" ${exportFormat === 'txt' ? 'selected' : ''}>TXT · lista</option><option value="csv" ${exportFormat === 'csv' ? 'selected' : ''}>CSV</option><option value="json" ${exportFormat === 'json' ? 'selected' : ''}>JSON</option><option value="pdf" ${exportFormat === 'pdf' ? 'selected' : ''}>PDF · lista</option></select></label><button type="button" class="mv-button" id="mv-export" ${wanted.length ? '' : 'disabled'}>Esporta ${wanted.length} carte</button><small>Esporta le carte mostrate con il nome inglese originale: le stampe italiane vengono tradotte. Funziona anche offline.</small></div><div class="mv-grid">${wanted.map(card=>cardTile(card,'wantlist')).join('') || '<p class="mv-empty">La wantlist è vuota. Nella collezione tocca il simbolo ◇ su una carta per aggiungerla.</p>'}</div></section>`}
           ${modalCard ? cardModalHtml() : ''}
         </main>`;
@@ -1125,6 +1152,12 @@ export function showMagicDashboard(container, options = {}) {
         const printDeck=container.querySelector('#mv-print-deck');
         if(printDeck)printDeck.onclick=()=>{const deck=decks.find(d=>d.id===activeDeckId)||decks[0],map=byId();const decklist=(deck?.cards||[]).map(e=>{const card=map.get(String(e.cardId));return card?`${e.quantity} ${card.name}`:'';}).filter(Boolean).join('\n');void navigateTo('proxyPrinter',container,{decklist});};
         container.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { tab = button.dataset.tab; filter = ''; cardFilter = ''; deckFilter = ''; searchResults = []; commanderSearchResults = []; selecting = false; selected.clear(); clearPress(); render(); }));
+        // Il pannello pack si monta solo quando la tab "packs" è attiva, così
+        // non si scarica nulla se l'utente non lo apre.
+        if (tab === 'packs') {
+            const mount = container.querySelector('#magic-packs-mount');
+            if (mount) packsCleanup = mountMagicPacks(mount, { account: cloudUserId ? { userId: cloudUserId, collectionId: collectionIdForPack } : null, onCardsAdded: () => { void hydrateCollection(); } });
+        }
         container.querySelector('#mv-file')?.addEventListener('change', event => { const file = event.target.files?.[0]; if (file) void importFile(file); event.target.value = ''; });
         container.querySelector('#mv-photos')?.addEventListener('change', event => { const files = [...(event.target.files || [])]; event.target.value = ''; if (files.length) void importPhotos(files); });
         container.querySelector('#mv-filter')?.addEventListener('input', event => { filter = event.target.value; const start=event.target.selectionStart; render(); const input=container.querySelector('#mv-filter'); input?.focus(); try { input?.setSelectionRange(start,start); } catch { /* search inputs may not support selection */ } });
@@ -1249,6 +1282,10 @@ export function showMagicDashboard(container, options = {}) {
             void sendChat(container.querySelector('#mv-chat-input')?.value);
         });
         container.querySelectorAll('[data-chat-suggest]').forEach(button => button.addEventListener('click', () => { void sendChat(button.dataset.chatSuggest); }));
+        container.querySelectorAll('[data-chat-specialist]').forEach(button => button.addEventListener('click', () => {
+            chatSpecialist = button.dataset.chatSpecialist;
+            render();
+        }));
         // Delega: renderChat() ricrea i pulsanti della lista, quindi i listener
         // sul singolo bottone sparirebbero a ogni risposta dell'Oracolo.
         container.querySelector('#mv-chat-log')?.addEventListener('click', event => {
@@ -1271,7 +1308,7 @@ export function showMagicDashboard(container, options = {}) {
         });
     }
 
-    window.__magicCleanup = () => { disposed = true; clearPress(); cameraStop?.(); window.removeEventListener('resize', onSheetResize); };
+    window.__magicCleanup = () => { disposed = true; clearPress(); cameraStop?.(); packsCleanup?.(); window.removeEventListener('resize', onSheetResize); };
     render();
     // Anche offline: le copie in collezione devono coprire i mazzi di esempio.
     if (topUpDemoDecks()) render();
@@ -1283,6 +1320,7 @@ export function showMagicDashboard(container, options = {}) {
             if(!cloudUserId){await seedDemoDecks();return;}
             const remote=await loadMagicLibrary(cloudUserId);
             if(disposed)return;
+            collectionIdForPack=remote.collectionId||null;
             if(remote.hasCloudData){cards=remote.cards||[];decks=(remote.decks||[]).map(deck=>({...deck,commanders:deck.commanders||[]}));wantlist=remote.wantlist||[];activeDeckId=decks[0]?.id||'';save(COLLECTION_KEY,cards);save(DECKS_KEY,decks);save(WANTLIST_KEY,wantlist);render();}
             else persist();
             // Ripara le quantità delle carte già presenti nei mazzi di esempio.
