@@ -83,6 +83,42 @@
       "destination": "/index.html"
     },
     {
+      "source": "/carte",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/carte/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/giochi-di-ruolo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/giochi-di-ruolo/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/library",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/library/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profilo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/scopa",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/briscola",
+      "destination": "/index.html"
+    },
+    {
       "source": "/bottega/:path*",
       "destination": "/"
     },
