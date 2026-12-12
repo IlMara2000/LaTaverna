@@ -38,10 +38,12 @@ test('la precisione dei bot sale a ogni livello e si ferma al massimo', () => {
     }
 });
 
-test('la partita nuova ha quattro posti con carte e bui al posto giusto', () => {
+test('la partita nuova ha cinque posti con carte e bui al posto giusto', () => {
     const match = createPokerMatch(3, mulberry32(9));
     assert.equal(match.seats, POKER_SEATS);
     assert.equal(match.stacks.length, POKER_SEATS);
+    assert.equal(POKER_SEATS, 5, 'tu e quattro bot');
+    assert.equal(match.stacks.length, 5);
     assert.equal(match.level, 3);
     // Il bottone parte dall'ultimo posto e gira al primo.
     assert.equal(match.button, 0);
@@ -77,14 +79,15 @@ test('la chiamata costa la differenza con la puntata più alta', () => {
 
 test('il giro si chiude solo quando tutti hanno pareggiato, poi arriva il flop', () => {
     let match = createPokerMatch(1, mulberry32(21));
-    for (let step = 0; step < 3; step += 1) {
+    const bigSeat = 2;
+    while (match.hand.toAct !== bigSeat) {
         match = actionFor(match, match.hand.toAct, 'call');
+        assert.equal(match.hand.street, 'preflop', 'la grande bui deve ancora parlare');
     }
-    assert.equal(match.hand.street, 'preflop', 'manca ancora la grande bui');
-    match = actionFor(match, match.hand.toAct, 'check');
+    match = actionFor(match, bigSeat, 'check');
     assert.equal(match.hand.street, 'flop');
     assert.equal(match.hand.board.length, 3, 'tre carte comuni');
-    assert.equal(pokerPotTotal(match.hand), BIG_BLIND * 4, 'quattro bui nel piatto');
+    assert.equal(pokerPotTotal(match.hand), BIG_BLIND * 5, 'cinque bui nel piatto');
     assert.equal(match.hand.toAct, 1, 'dopo il flop parla il primo posto dopo il bottone');
 });
 
@@ -218,10 +221,18 @@ test('la vittoria sblocca il livello dopo e la sconfitta non scrive il record', 
     assert.deepEqual(pokerSettlement(4, false), { outcome: 'loss', score: null, nextLevel: 4 });
 });
 
-test('i posti hanno nomi fissi: tu e tre avversari', () => {
+test('i posti hanno nomi fissi: tu e quattro avversari', () => {
     assert.equal(pokerSeatName(0), 'TU');
     assert.equal(pokerSeatName(1), 'L’OSTE');
     assert.equal(pokerSeatName(2), 'LA SORA');
     assert.equal(pokerSeatName(3), 'IL BARO');
-    assert.equal(pokerSeatName(4), 'L’OSTE', 'i nomi girano se i posti sono più di quattro');
+    assert.equal(pokerSeatName(4), 'IL CONTE');
+    assert.equal(pokerSeatName(5), 'L’OSTE', 'i nomi girano se i posti sono più di cinque');
+});
+
+test('il motore regge da due a sei posti: online il numero lo decide la stanza', () => {
+    assert.equal(createPokerMatch(1, mulberry32(2), 2).stacks.length, 2);
+    assert.equal(createPokerMatch(1, mulberry32(2), 3).stacks.length, 3);
+    assert.equal(createPokerMatch(1, mulberry32(2), 6).stacks.length, 6);
+    assert.equal(createPokerMatch(1, mulberry32(2), 12).stacks.length, 6, 'nessun tavolo oltre sei posti');
 });

@@ -1,10 +1,10 @@
 /**
  * Motore del Poker: Texas Hold'em a più posti.
  *
- * Il tavolo normale ha quattro posti: tu e tre avversari con un carattere
- * diverso (uno prudente, una aggressiva, un bluffatore). Il motore è però
- * generico: regge da due posti in su, e la modalità online usa due posti
- * (tu contro una persona) come gli altri giochi di carte.
+ * Il tavolo normale ha cinque posti: tu e quattro avversari con un carattere
+ * diverso (uno prudente, una aggressiva, un bluffatore, uno calmo). Il motore
+ * è però generico: regge da due a sei posti, e la modalità online usa un posto
+ * per ogni persona collegata (fino a cinque).
  *
  * Il motore è puro: `applyPokerAction` restituisce una nuova partita e non
  * tocca il DOM. Il livello di difficoltà non vive qui: il tavolo passa la
@@ -28,13 +28,14 @@ export const POKER_RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 export const SMALL_BLIND = 10;
 export const BIG_BLIND = 20;
 export const STARTING_STACK = 1000;
-export const POKER_SEATS = 4;
+export const POKER_SEATS = 5;
 
-/** I tre bot del tavolo, in ordine di posto (1, 2, 3). */
+/** I quattro bot del tavolo, in ordine di posto (1, 2, 3, 4). */
 export const POKER_BOTS = [
     { name: 'L’OSTE', tightness: 0.55, aggression: 0.5, bluff: 0.15, style: 'prudente' },
     { name: 'LA SORA', tightness: 0.38, aggression: 0.68, bluff: 0.3, style: 'aggressiva' },
-    { name: 'IL BARO', tightness: 0.62, aggression: 0.42, bluff: 0.42, style: 'bluffa spesso' }
+    { name: 'IL BARO', tightness: 0.62, aggression: 0.42, bluff: 0.42, style: 'bluffa spesso' },
+    { name: 'IL CONTE', tightness: 0.3, aggression: 0.55, bluff: 0.2, style: 'calmo' }
 ];
 
 export const pokerSeatName = seat => {

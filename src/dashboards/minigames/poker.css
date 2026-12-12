@@ -152,7 +152,7 @@ body:has(.poker-game) #nav-home-btn { display: none !important; }
     .pk-center { padding: 12px 10px; border-radius: 18px; }
     .pk-board { gap: 5px; }
     .pk-seat-player { justify-content: center; }
-    .pk-opponents { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .pk-opponents { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
     .pk-seat-opponent { padding: 7px 5px; border-radius: 13px; }
     .pk-seat-opponent .pk-seat-copy b { font-size: max(9px, .55rem); letter-spacing: 1px; }
     .pk-seat-opponent .pk-seat-copy small { font-size: max(9px, .5rem); }

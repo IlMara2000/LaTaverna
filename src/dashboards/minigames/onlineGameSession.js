@@ -1,8 +1,10 @@
 import { getRoomParticipants, getMinigameClientId, getMinigameRoomByCode, updateMinigameRoomData, watchMinigameRoom, isMinigameRoomConnected } from '../../services/minigameMultiplayer.js';
 import { onlineSeat, enterMatch, changeMatch, isPresent } from './onlineMatchProtocol.js';
 
-export function connectOnlineGame(container, state, { gameId, room, read, apply, maxPlayers = 2, mode = 'turns', allowInputWhileSyncing = false, onStatus = () => {} }) {
-    const seat = onlineSeat(room, getMinigameClientId());
+export function connectOnlineGame(container, state, { gameId, room, read, apply, maxPlayers = 2, mode = 'turns', allowInputWhileSyncing = false, onStatus = () => {}, clientId = getMinigameClientId() }) {
+    // `clientId` si può fissare all'inizio della partita: il resto del gioco non
+    // deve rileggere l'identità a ogni passo.
+    const seat = onlineSeat(room, clientId);
     const roster = getRoomParticipants(room).slice(0, maxPlayers);
     if (seat >= roster.length) throw new Error(`Questo gioco ammette ${maxPlayers} giocatori. Crea una stanza dedicata.`);
     state.onlineSeat = seat;

@@ -3,6 +3,7 @@ import { updateSidebarContext } from '../../components/layout/Sidebar.js';
 import { getUnlockedLevel, renderLevelLadder, unlockNextLevel } from '../../services/levels.js';
 import { recordMinigameResult, renderMinigameRecordLine } from '../../services/minigameRecords.js';
 import { loadPokerMatch, savePokerMatch, clearPokerMatch } from '../../services/pokerMatchSave.js';
+import { getRoomParticipants, getMinigameClientId, getMinigameRoomByCode, updateMinigameRoomData } from '../../services/minigameMultiplayer.js';
 import { bindOnlineModeButton } from './onlineModeButton.js';
 import { connectOnlineGame } from './onlineGameSession.js';
 import {
@@ -15,10 +16,13 @@ import './poker.css';
 
 const STREET_LABELS = { preflop: 'PREFLOP', flop: 'FLOP', turn: 'TURN', river: 'RIVER', showdown: 'SHOWDOWN' };
 const BOT_DELAY = 700;
-const ONLINE_SEATS = 2;
+// Online il tavolo ha un posto per ogni persona che preme ONLINE, fino a cinque.
+const ONLINE_SEATS = 5;
+// Un attimo prima di dare le carte: chi preme ONLINE nello stesso momento entra.
+const LOBBY_DELAY = 800;
 
 const RULES = `
-    <p>Texas Hold’em a <b>quattro posti</b>: tu contro tre avversari, tutti con <b>1000 gettoni</b>. Resti in gioco finché hai gettoni: vince chi prende tutto.</p>
+    <p>Texas Hold’em a <b>cinque posti</b>: tu contro quattro avversari, tutti con <b>1000 gettoni</b>. Resti in gioco finché hai gettoni: vince chi prende tutto.</p>
     <ol>
         <li><b>Bui</b>: a ogni mano il primo posto dopo il bottone mette 10 gettoni (piccola), il secondo 20 (grande). Il bottone gira a ogni mano.</li>
         <li><b>Due carte coperte</b> per ciascuno, poi cinque carte comuni scoperte in tre giri: flop (3), turn (1) e river (1).</li>
@@ -44,25 +48,27 @@ function cardFace(card, { tag = 'div', attrs = '', extra = '' } = {}) {
 const cardBack = extra => `<span class="pk-card pk-back${extra ? ` ${extra}` : ''}" aria-hidden="true"></span>`;
 
 /**
- * La partita online si gioca in due: si vede il tavolo dal proprio posto.
- * Con due posti basta scambiare indice 0 e indice 1.
+ * Gira il tavolo: ogni client deve vedere le proprie carte al posto 0.
+ * `seat` è il proprio posto nella stanza; per tornare al tavolo comune si
+ * gira di `posti - seat`.
  */
-function flipMatch(source) {
-    if (!source) return source;
-    const swap = list => (Array.isArray(list) ? [list[1], list[0]] : list);
-    const other = seat => (Number.isInteger(seat) ? 1 - seat : seat);
+function rotateMatch(source, seat) {
+    const count = source?.stacks?.length || 0;
+    if (!source || !count || !seat) return source;
+    const map = index => (Number.isInteger(index) ? ((index - seat) % count + count) % count : index);
+    const rotate = list => (Array.isArray(list) ? Array.from({ length: count }, (_, index) => list[map(index)]) : list);
     const next = structuredClone(source);
-    next.stacks = swap(next.stacks);
-    next.button = other(next.button);
-    next.winner = other(next.winner);
+    next.stacks = rotate(next.stacks);
+    next.button = map(next.button);
+    next.winner = map(next.winner);
     const hand = next.hand;
     if (hand) {
-        for (const key of ['hole', 'bets', 'paid', 'folded', 'acted', 'evaluations']) hand[key] = swap(hand[key]);
-        hand.toAct = other(hand.toAct);
-        hand.winner = other(hand.winner);
-        hand.awards = (hand.awards || []).map(award => ({ ...award, seat: other(award.seat) }));
-        if (Array.isArray(hand.winners)) hand.winners = hand.winners.map(other);
-        if (hand.lastAction) hand.lastAction = { ...hand.lastAction, seat: other(hand.lastAction.seat) };
+        for (const key of ['hole', 'bets', 'paid', 'folded', 'acted', 'evaluations']) hand[key] = rotate(hand[key]);
+        hand.toAct = map(hand.toAct);
+        hand.winner = map(hand.winner);
+        hand.awards = (hand.awards || []).map(award => ({ ...award, seat: map(award.seat) }));
+        if (Array.isArray(hand.winners)) hand.winners = hand.winners.map(map);
+        if (hand.lastAction) hand.lastAction = { ...hand.lastAction, seat: map(hand.lastAction.seat) };
     }
     return next;
 }
@@ -92,10 +98,10 @@ export function initPoker(container) {
                     </div>
                     <span class="pk-eyebrow">TEXAS HOLD’EM · TAVOLO DA QUATTRO</span>
                     <h2>Il piatto è sul tavolo.</h2>
-                    <p>Tre avversari con un carattere diverso: uno prudente, una aggressiva, un bluffatore. Vinci i loro gettoni. Ogni partita vinta sblocca un livello più difficile.</p>
+                    <p>Quattro avversari con un carattere diverso: uno prudente, una aggressiva, un bluffatore, uno calmo. Vinci i loro gettoni. Ogni partita vinta sblocca un livello più difficile.</p>
                     <div class="pk-levels" id="poker-levels" aria-label="Livelli di difficoltà"></div>
                     <button type="button" class="pk-button pk-primary" data-action="start">GIOCA A POKER</button>
-                    <button type="button" class="pk-button pk-online-button" id="poker-online-mode">ONLINE · GIOCA CON UNA PERSONA</button>
+                    <button type="button" class="pk-button pk-online-button" id="poker-online-mode">ONLINE · DA 2 A 5 PERSONE</button>
                     <p class="pk-online-status" id="poker-online-status" aria-live="polite"></p>
                     <p class="pk-note">1000 gettoni a testa · piccola 10 · grande 20</p>
                 </section>
@@ -234,10 +240,12 @@ export function initPoker(container) {
         if (!onlineState.onlineSync) return;
         onlineState.isAnimating = true;
         void onlineState.onlineSync.commit(current => {
-            const mine = seat === 1 ? flipMatch(current) : current;
+            const count = current?.stacks?.length || 0;
+            const mine = rotateMatch(current, seat);
             if (!mine?.hand || mine.over || mine.hand.over || mine.hand.toAct !== 0) return current;
             const next = applyPokerAction(mine, 0, action);
-            return seat === 1 ? flipMatch(next) : next;
+            // Il tavolo comune resta visto dal posto di chi ospita.
+            return rotateMatch(next, count - seat);
         }).finally(() => {
             onlineState.isAnimating = false;
             render();
@@ -284,8 +292,10 @@ export function initPoker(container) {
         if (outcome === 'win') unlockNextLevel('poker', match.level);
     }
 
-    // In due online il posto 1 è una persona, non un bot: niente nomi dell'Oste.
-    const seatLabel = seat => (seat === 0 ? 'Tu' : isOnline() ? 'L’altro giocatore' : pokerSeatName(seat));
+    // Online i posti sono persone, non bot: niente nomi dell'Oste.
+    const seatLabel = seat => (seat === 0
+        ? 'Tu'
+        : isOnline() ? (match && match.stacks.length === 2 ? 'L’altro giocatore' : `GIOCATORE ${seat + 1}`) : pokerSeatName(seat));
 
     function handResultText() {
         const hand = match.hand;
@@ -391,10 +401,11 @@ export function initPoker(container) {
     function resultText() {
         if (isOnline()) {
             const won = match.winner === 0;
+            const alone = match.stacks.length === 2;
             return {
-                title: won ? 'Hai preso il tavolo!' : 'L’altro giocatore ha vinto',
-                copy: won ? 'Partita online conclusa: hai tutti i gettoni.' : 'Partita online conclusa: resta il tavolo dell’altro giocatore.',
-                button: online.seat === 0 ? 'NUOVA PARTITA' : 'ATTENDI L’ALTRO GIOCATORE'
+                title: won ? 'Hai preso il tavolo!' : (alone ? 'L’altro giocatore ha vinto' : 'Ha vinto un altro giocatore'),
+                copy: won ? 'Partita online conclusa: hai tutti i gettoni.' : 'Partita online conclusa: il tavolo è andato a un altro posto.',
+                button: online.seat === 0 ? 'NUOVA PARTITA' : 'ATTENDI CHI OSPITA'
             };
         }
         const won = match.winner === 0;
@@ -464,30 +475,116 @@ export function initPoker(container) {
         });
     }
 
+    const onlineNote = text => {
+        const inside = bind('status');
+        if (inside) inside.textContent = text;
+        const outside = query('#poker-online-status');
+        if (outside) outside.textContent = text;
+    };
+
+    /** I clienti della stanza che hanno premuto ONLINE, nell'ordine di arrivo. */
+    function lobbyPlayers(room) {
+        const participants = getRoomParticipants(room);
+        const list = Array.isArray(room?.data?.pokerLobby) ? room.data.pokerLobby : [];
+        return list.filter(id => participants.includes(id)).slice(0, ONLINE_SEATS);
+    }
+
+    /**
+     * Un posto spetta solo a chi preme ONLINE. Nella stanza possono stare
+     * persone ferme: se contassero, il tavolo aspetterebbe il loro turno e
+     * bloccherebbe tutti.
+     */
     function startOnline(room) {
-        online = { seat: 0, stop: null };
+        online = { seat: 0, stop: null, cancelled: false, left: false, clientId: getMinigameClientId() };
+        const handle = online;
         recorded = true;
         level = 1;
-        match = createPokerMatch(1, Math.random, ONLINE_SEATS);
         bind('help').hidden = true;
-        render();
+        onlineNote('Cerco gli altri giocatori che hanno premuto ONLINE…');
+        void joinOnlineLobby(room, handle);
+        return () => leaveOnlineLobby(room, handle);
+    }
+
+    /** Esce dalla lista: chi non preme ONLINE non deve avere un posto. */
+    function leaveOnlineLobby(room, handle) {
+        if (handle.left) return;
+        handle.left = true;
+        handle.cancelled = true;
+        handle.stop?.();
+        void updateMinigameRoomData(room.code, data => ({
+            ...data,
+            pokerLobby: (data.pokerLobby || []).filter(id => id !== handle.clientId)
+        })).catch(() => {});
+    }
+
+    async function joinOnlineLobby(room, handle) {
+        let latest = room;
+        try {
+            // La lista sta nella stanza, così ogni client conta gli stessi posti.
+            const result = await updateMinigameRoomData(room.code, data => ({
+                ...data,
+                pokerLobby: [...new Set([...(data.pokerLobby || []), handle.clientId])]
+            }));
+            if (result?.room) latest = result.room;
+            if (result?.error) onlineNote('Connessione non disponibile. Riprovo…');
+        } catch { onlineNote('Connessione non disponibile. Riprovo…'); }
+
+        let previous = '';
+        while (!handle.cancelled) {
+            const running = latest?.data?.onlineMatch?.gameId === 'poker' ? latest.data.onlineMatch : null;
+            if (running && !running.roster.includes(handle.clientId)) {
+                onlineNote('Il tavolo è già partito con altri giocatori. Riprova quando si chiude.');
+                return;
+            }
+            const players = (running ? running.roster : lobbyPlayers(latest)).slice(0, ONLINE_SEATS);
+            if (players.length >= 2 && players.join() === previous) {
+                openOnlineTable(latest, players, handle);
+                return;
+            }
+            previous = players.length >= 2 ? players.join() : '';
+            onlineNote(players.length < 2
+                ? 'Un posto solo per chi preme ONLINE: servono almeno due giocatori.'
+                : `Online: ${players.length} giocatori pronti. Il tavolo parte fra un istante…`);
+            await new Promise(resolve => setTimeout(resolve, LOBBY_DELAY));
+            if (handle.cancelled) return;
+            try {
+                const result = await getMinigameRoomByCode(room.code);
+                if (result?.room) latest = result.room;
+            } catch { /* riprovo al giro dopo */ }
+        }
+    }
+
+    function openOnlineTable(room, players, handle) {
+        // La partita vede solo chi gioca: gli altri non entrano in nessun turno.
+        const seatRoom = {
+            ...room,
+            hostClientId: players[0],
+            guestClientId: players[1],
+            data: { ...room.data, participants: players }
+        };
+        match = createPokerMatch(1, Math.random, players.length);
         const stop = connectOnlineGame(container, onlineState, {
             gameId: 'poker',
-            room,
+            room: seatRoom,
             maxPlayers: ONLINE_SEATS,
-            read: () => (online?.seat === 1 ? flipMatch(match) : match),
+            clientId: handle.clientId,
+            read: () => {
+                const count = match?.stacks?.length || 0;
+                const seat = online?.seat || 0;
+                return seat ? rotateMatch(match, count - seat) : match;
+            },
             apply: (state, seat) => {
                 if (online) online.seat = seat;
-                match = seat === 1 ? flipMatch(state) : state;
+                match = rotateMatch(state, seat);
                 render();
             },
             onStatus: ready => {
-                if (!ready) bind('status').textContent = 'In attesa dell’altro giocatore…';
+                if (!ready) onlineNote('In attesa che gli altri giocatori siano collegati…');
                 else render();
             }
         });
-        online.stop = stop;
-        return stop;
+        handle.stop = stop;
+        if (handle.cancelled) stop();
     }
 
     function onClick(event) {
@@ -507,7 +604,8 @@ export function initPoker(container) {
         if (action === 'next-match') {
             if (isOnline()) {
                 if (online.seat !== 0 || !onlineState.onlineSync) return;
-                void onlineState.onlineSync.commit(() => createPokerMatch(1, Math.random, ONLINE_SEATS));
+                const seats = match?.stacks?.length || ONLINE_SEATS;
+                void onlineState.onlineSync.commit(() => createPokerMatch(1, Math.random, seats));
                 return;
             }
             const won = match?.winner === 0;
@@ -537,13 +635,13 @@ export function initPoker(container) {
 
     root.addEventListener('click', onClick);
     renderLevelLadder('poker', query('#poker-levels'), selected => startGame(selected), false, { windowSize: 3, step: POKER_SKILL_STEP });
-    bindOnlineModeButton(container, {
-        gameId: 'poker',
-        gameName: 'Poker',
-        minPlayers: ONLINE_SEATS,
-        maxPlayers: ONLINE_SEATS,
-        onConnected: room => startOnline(room)
-    });
+        bindOnlineModeButton(container, {
+            gameId: 'poker',
+            gameName: 'Poker',
+            minPlayers: 2,
+            maxPlayers: ONLINE_SEATS,
+            onConnected: room => startOnline(room)
+        });
 
     // La lettura va fatta prima del primo `render()`: con la partita a null quel
     // render cancellerebbe la copia salvata.

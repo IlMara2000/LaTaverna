@@ -10,8 +10,8 @@
  * salva) sia l'elenco Carte (che vuole sapere se c'è una partita da riaprire).
  */
 export const POKER_MATCH_KEY = 'taverna:poker:match:v1';
-// Versione 2: il tavolo ha più posti e ogni posto ha le sue carte.
-export const POKER_MATCH_VERSION = 2;
+// Versione 3: il tavolo ha cinque posti (tu e quattro bot).
+export const POKER_MATCH_VERSION = 3;
 
 /** Lo storage del dispositivo, o null se il browser lo nega. */
 function safeStorage() {

@@ -121,8 +121,9 @@ test('poker: dal livello si siede al tavolo con due carte e i comandi, e la prim
         assert.equal(container.querySelector('.pk-table').hidden, false, 'il tavolo prende il suo posto');
 
         assert.equal(container.querySelectorAll('.pk-player-cards .pk-card').length, 2, 'due carte in mano');
-        assert.equal(container.querySelectorAll('.pk-seat-opponent').length, 3, 'tre avversari al tavolo');
-        assert.equal(container.querySelectorAll('.pk-opponent-hand .pk-card').length, 6, 'due carte coperte per avversario');
+        assert.equal(container.querySelectorAll('.pk-seat-opponent').length, 4, 'quattro avversari al tavolo');
+        assert.equal(container.querySelectorAll('.pk-opponent-hand .pk-card').length, 8, 'due carte coperte per avversario');
+        assert.deepEqual([...container.querySelectorAll('.pk-seat-opponent .pk-seat-copy b')].map(node => node.textContent), ['L’OSTE', 'LA SORA', 'IL BARO', 'IL CONTE']);
         assert.equal(container.querySelectorAll('.pk-board .pk-card').length, 0, 'nessuna carta comune prima del flop');
         assert.match(container.querySelector('[data-bind="pot"]').textContent, /^\d+ gettoni$/, 'il piatto mostra i gettoni');
         assert.match(container.querySelector('[data-bind="your-hand"]').textContent, /./, 'la mano è nominata');
