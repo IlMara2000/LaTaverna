@@ -49,6 +49,18 @@ export const pokerSuit = id => POKER_SUITS.find(suit => suit.id === id) || POKER
 export const pokerCardName = card => `${pokerRankLabel(card.rank)} di ${pokerSuit(card.suit).name}`;
 export const pokerCardLabel = card => `${pokerRankLabel(card.rank)}${pokerSuit(card.suit).symbol}`;
 
+/**
+ * Cosa succede quando la partita finisce. La vittoria sblocca il livello dopo
+ * e lascia il suo numero al record; la sconfitta lascia il livello dov'è e non
+ * scrive nessun punteggio, altrimenti il record direbbe un livello mai vinto.
+ */
+export function pokerSettlement(level, won) {
+    const played = Math.max(1, Math.floor(Number(level)) || 1);
+    return won
+        ? { outcome: 'win', score: played, nextLevel: played + 1 }
+        : { outcome: 'loss', score: null, nextLevel: played };
+}
+
 const padFive = list => [list[0] || 0, list[1] || 0, list[2] || 0, list[3] || 0, list[4] || 0];
 const clampStrength = value => Math.min(1, Math.max(0, value));
 

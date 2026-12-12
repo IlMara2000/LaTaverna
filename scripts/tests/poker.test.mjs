@@ -10,9 +10,10 @@ import {
     POKER_SUITS, POKER_RANKS, SMALL_BLIND, BIG_BLIND, STARTING_STACK,
     createPokerDeck, evaluatePokerHand, comparePokerHands, bestPokerHand,
     pokerHandStrength, pokerLegalActions, createPokerMatch, startPokerHand,
-    applyPokerAction, choosePokerAction,
+    applyPokerAction, choosePokerAction, pokerSettlement,
     pokerSkillForLevel, POKER_SKILL_START, POKER_SKILL_TOP, POKER_SKILL_LEVELS, POKER_SKILL_STEP
 } from '../../src/dashboards/minigames/pokerEngine.js';
+import { recordMinigameResult } from '../../src/services/minigameRecords.js';
 
 const card = (rank, suit = 'spades') => ({ id: `${suit}-${rank}`, suit, rank });
 const TOTAL = STARTING_STACK * 2;
@@ -336,4 +337,32 @@ test('con l’Oste in all-in il rilancio non è offerto, solo chiamata o ritiro'
     assert.equal(legal.canCheck, false);
     // Il motore resta severo: chi prova comunque a rilanciare riceve l'errore.
     assert.throws(() => applyPokerAction(match, 0, { type: 'raise', to: 500 }), /all-in/);
+});
+
+test('vittoria → livello successivo, sconfitta → stesso livello: il record conta solo i livelli vinti', () => {
+    assert.deepEqual(pokerSettlement(3, true), { outcome: 'win', score: 3, nextLevel: 4 });
+    assert.deepEqual(pokerSettlement(3, false), { outcome: 'loss', score: null, nextLevel: 3 });
+    assert.equal(pokerSettlement(0, false).nextLevel, 1, 'un livello non valido riparte da 1');
+    assert.equal(pokerSettlement(12, true).nextLevel, 13);
+
+    // Come li usa il tavolo: vittoria al livello 3, poi sconfitta al livello 7
+    // (che non hai mai vinto). Il record deve restare al 3.
+    const store = new Map();
+    const storage = {
+        getItem: key => (store.has(key) ? store.get(key) : null),
+        setItem: (key, value) => { store.set(key, String(value)); }
+    };
+    const settle = (level, won) => {
+        const { outcome, score } = pokerSettlement(level, won);
+        return recordMinigameResult('poker', outcome, score === null ? { storage } : { score, storage });
+    };
+
+    const afterWin = settle(3, true);
+    assert.equal(afterWin.bestScore, 3, 'la vittoria scrive il livello vinto');
+    assert.equal(afterWin.wins, 1);
+
+    const afterLoss = settle(7, false);
+    assert.equal(afterLoss.bestScore, 3, 'la sconfitta non alza il record a un livello mai vinto');
+    assert.equal(afterLoss.losses, 1);
+    assert.equal(afterLoss.wins, 1);
 });

@@ -5,7 +5,7 @@ import { recordMinigameResult, renderMinigameRecordLine } from '../../services/m
 import {
     pokerSuit, pokerRankLabel, pokerCardName, createPokerMatch, startPokerHand,
     applyPokerAction, choosePokerAction, pokerLegalActions, pokerHandLabel,
-    pokerSkillForLevel, POKER_SKILL_STEP, POKER_SKILL_TOP
+    pokerSkillForLevel, pokerSettlement, POKER_SKILL_STEP, POKER_SKILL_TOP
 } from './pokerEngine.js';
 import './poker.css';
 
@@ -201,8 +201,11 @@ export function initPoker(container) {
     function settleMatch() {
         if (!match?.over || recorded) return;
         recorded = true;
-        recordMinigameResult('poker', match.winner === 0 ? 'win' : 'loss', { score: match.level });
-        if (match.winner === 0) unlockNextLevel('poker', match.level);
+        const { outcome, score } = pokerSettlement(match.level, match.winner === 0);
+        // `score` è null sulla sconfitta: il record non deve dire un livello che
+        // non hai vinto.
+        recordMinigameResult('poker', outcome, score === null ? {} : { score });
+        if (outcome === 'win') unlockNextLevel('poker', match.level);
     }
 
     function handResultText() {
@@ -318,7 +321,9 @@ export function initPoker(container) {
         if (action === 'next-hand') { nextHand(); return; }
         // Una sconfitta rigioca lo stesso livello: non si scende mai.
         if (action === 'next-match') {
-            startGame(match?.winner === 0 ? Math.max(match.level + 1, getUnlockedLevel('poker')) : match.level);
+            const won = match?.winner === 0;
+            const next = match ? pokerSettlement(match.level, won).nextLevel : topLevel();
+            startGame(won ? Math.max(next, getUnlockedLevel('poker')) : next);
             return;
         }
         if (action === 'fold') { act({ type: 'fold' }); return; }
