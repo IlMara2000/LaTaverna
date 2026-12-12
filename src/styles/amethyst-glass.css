@@ -291,7 +291,7 @@ html[data-theme="amethyst"] :is(.reading-dialog[open], .manual-page-modal.active
     #ui .scene-link { margin-top: 12px; padding-top: 10px; }
     #ui .taverna-home-dock, #ui .taverna-home-dock:has(.is-resume) { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 24px; }
     #ui .taverna-home-dock button { min-height: 47px; }
-    html[data-theme="amethyst"] .minigames-lobby-wrapper { padding-bottom: 100px; }
+    html[data-theme="amethyst"] .minigames-lobby-wrapper { padding-bottom: 130px; }
     #ui .minigames-lobby-wrapper { padding: 22px 16px 100px; }
     #ui .minigames-lobby-wrapper .grid-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     #ui .minigames-lobby-wrapper .minigame-multiplayer-panel { grid-template-columns: 1fr; gap: 12px; padding: 15px; }
