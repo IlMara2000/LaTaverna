@@ -221,6 +221,7 @@ test('poker: la vittoria porta al livello successivo e il record lo segna', asyn
         const nextButton = container.querySelector('[data-bind="result"] [data-action="next-match"]');
         assert.match(nextButton.textContent, /GIOCA IL LIVELLO 2/, 'offre il livello successivo');
         assert.match(container.querySelector('[data-bind="record"]').textContent, /record 1/, 'il record segna il livello vinto');
+        assert.equal(localStorage.getItem('taverna:poker:match:v1'), null, 'a partita finita la copia si cancella');
 
         nextButton.click();
         assert.equal(container.querySelector('[data-bind="level"]').textContent, '2', 'la partita riparte dal livello 2');
@@ -261,5 +262,63 @@ test('poker: la sconfitta rigioca lo stesso livello e non alza il record', async
     } finally {
         restore();
         window.close();
+    }
+});
+
+test('poker: la partita in corso riprende dopo un ricaricamento della pagina', async () => {
+    const first = await mountPoker();
+    const restore = withSeed(first.window, 1);
+    let saved;
+    let before;
+    try {
+        first.container.querySelector('#poker-levels .game-level-button').click();
+        // Qualche gesto, non tutta la partita: si deve salvare mentre si gioca.
+        for (let step = 0; step < 6; step += 1) {
+            const move = first.container.querySelector('.pk-dock [data-action="check"]')
+                || first.container.querySelector('.pk-dock [data-action="call"]');
+            if (!move) break;
+            move.click();
+            first.clock.run();
+        }
+
+        saved = localStorage.getItem('taverna:poker:match:v1');
+        assert.ok(saved, 'la partita in corso è salvata sul dispositivo');
+        before = {
+            level: first.container.querySelector('[data-bind="level"]').textContent,
+            hand: first.container.querySelector('[data-bind="hand-number"]').textContent,
+            stack: first.container.querySelector('[data-bind="player-stack"]').textContent,
+            pot: first.container.querySelector('[data-bind="pot"]').textContent,
+            cards: first.container.querySelectorAll('.pk-player-cards .pk-card').length
+        };
+        assert.equal(first.container.querySelector('.pk-table').hidden, false, 'si sta giocando');
+    } finally {
+        restore();
+        first.window.close();
+    }
+
+    // Pagina ricaricata: finestra nuova, stesso storage del dispositivo.
+    const second = await mountPoker(() => localStorage.setItem('taverna:poker:match:v1', saved));
+    try {
+        assert.equal(second.container.querySelector('.pk-start').hidden, true, 'la schermata iniziale non torna');
+        assert.equal(second.container.querySelector('.pk-table').hidden, false, 'il tavolo è di nuovo in piedi');
+        assert.equal(second.container.querySelector('[data-bind="level"]').textContent, before.level);
+        assert.equal(second.container.querySelector('[data-bind="hand-number"]').textContent, before.hand);
+        assert.equal(second.container.querySelector('[data-bind="player-stack"]').textContent, before.stack);
+        assert.equal(second.container.querySelector('[data-bind="pot"]').textContent, before.pot);
+        assert.equal(second.container.querySelectorAll('.pk-player-cards .pk-card').length, before.cards, 'le carte in mano sono le stesse');
+        assert.match(second.container.querySelector('[data-bind="status"]').textContent, /Partita ripresa/);
+        assert.ok(localStorage.getItem('taverna:poker:match:v1'), 'la copia resta finché la partita non finisce');
+    } finally {
+        second.window.close();
+    }
+});
+
+test('poker: una copia rotta o finita non blocca l’ingresso al tavolo', async () => {
+    const broken = await mountPoker(() => localStorage.setItem('taverna:poker:match:v1', '{non-json'));
+    try {
+        assert.equal(broken.container.querySelector('.pk-start').hidden, false, 'si parte dalla schermata iniziale');
+        assert.equal(localStorage.getItem('taverna:poker:match:v1'), null, 'la copia rotta viene buttata');
+    } finally {
+        broken.window.close();
     }
 });

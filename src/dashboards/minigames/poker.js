@@ -11,6 +11,12 @@ import './poker.css';
 
 const STREET_LABELS = { preflop: 'PREFLOP', flop: 'FLOP', turn: 'TURN', river: 'RIVER', showdown: 'SHOWDOWN' };
 
+// La partita in corso vive anche sul dispositivo: se la pagina si ricarica o il
+// telefono chiude la scheda, si riprende da dove era. Finita la partita la copia
+// si cancella, così un nuovo ingresso parte dalla schermata iniziale.
+const MATCH_KEY = 'taverna:poker:match:v1';
+const MATCH_VERSION = 1;
+
 const RULES = `
     <p>Texas Hold’em testa a testa: tu contro l’Oste, con <b>1000 gettoni</b> a testa. Vinci tutti i suoi gettoni per chiudere la partita.</p>
     <ol>
@@ -129,6 +135,42 @@ export function initPoker(container) {
         window.clearTimeout(timer);
         timer = null;
     };
+
+    function persistMatch() {
+        try {
+            if (!match || match.over) {
+                localStorage.removeItem(MATCH_KEY);
+                return;
+            }
+            localStorage.setItem(MATCH_KEY, JSON.stringify({ version: MATCH_VERSION, savedAt: Date.now(), match }));
+        } catch {
+            // Storage pieno o negato: si continua senza copia.
+        }
+    }
+
+    // La copia può essere vecchia, corrotta o di un'altra versione del motore:
+    // in quei casi si scarta e si riparte dalla schermata iniziale.
+    function loadSavedMatch() {
+        const discard = () => {
+            try { localStorage.removeItem(MATCH_KEY); } catch { /* Storage negato. */ }
+            return null;
+        };
+        try {
+            const raw = localStorage.getItem(MATCH_KEY);
+            if (!raw) return null;
+            const saved = JSON.parse(raw);
+            if (!saved || saved.version !== MATCH_VERSION) return discard();
+            const resumed = saved.match;
+            if (!resumed || resumed.over || !resumed.hand) return discard();
+            if (!Array.isArray(resumed.stacks) || resumed.stacks.length !== 2) return discard();
+            if (!resumed.stacks.every(Number.isFinite)) return discard();
+            if (!Array.isArray(resumed.hand.hole) || !Array.isArray(resumed.hand.board)) return discard();
+            if (!Number.isFinite(Number(resumed.level))) return discard();
+            return resumed;
+        } catch {
+            return discard();
+        }
+    }
 
     // «GIOCA A POKER» riparte dal livello più alto sbloccato: la scala dei
     // livelli segna come attivo il massimo, quindi si legge da lì (e dalla
@@ -267,6 +309,7 @@ export function initPoker(container) {
         if (!playing) return;
 
         settleMatch();
+        persistMatch();
         const hand = match.hand;
         const legal = pokerLegalActions(match, 0);
         bind('opponent-stack').textContent = `${match.stacks[1]} gettoni`;
@@ -347,7 +390,19 @@ export function initPoker(container) {
 
     root.addEventListener('click', onClick);
     renderLevelLadder('poker', query('#poker-levels'), selected => startGame(selected), false, { windowSize: 3, step: POKER_SKILL_STEP });
+
+    // La lettura va fatta prima del primo `render()`: con la partita a null quel
+    // render cancellerebbe la copia salvata.
+    const resumedMatch = loadSavedMatch();
+    if (resumedMatch) {
+        match = resumedMatch;
+        level = Math.max(1, Math.floor(Number(match.level)) || 1);
+    }
     render();
+    if (resumedMatch) {
+        bind('status').textContent = `Partita ripresa: livello ${match.level}, mano ${match.hand.number}.`;
+        scheduleBot();
+    }
 
     return () => {
         disposed = true;
