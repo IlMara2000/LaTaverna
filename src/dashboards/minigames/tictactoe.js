@@ -87,7 +87,7 @@ function renderLayout(container, state) {
     container.innerHTML = `
         <div class="game-master-wrapper tictactoe-wrapper fade-in">
             <div id="start-screen" class="game-master-wrapper tictactoe-start-screen">
-                <img src="/assets/logo.png" class="pulse-logo" alt="">
+                <img src="/assets/logo.webp" class="pulse-logo" alt="">
                 <h1 class="main-title">Tic Tac Toe</h1>
 
                 <section class="tictactoe-mode-panel" aria-label="Modalità Tic Tac Toe">

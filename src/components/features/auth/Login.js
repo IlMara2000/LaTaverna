@@ -41,7 +41,7 @@ function renderLoginMethods(container) {
     container.innerHTML = `
         <section class="auth-page tavern-auth-page" aria-label="Accedi alla Taverna">
             <div class="auth-panel" tabindex="-1">
-                <img src="/assets/logo.png" class="auth-logo" width="512" height="512" alt="La Taverna" fetchpriority="high" decoding="async">
+                <img src="/assets/logo.webp" class="auth-logo" width="512" height="512" alt="La Taverna" fetchpriority="high" decoding="async">
                 <p class="auth-intro">Il tuo posto al tavolo ti aspetta.</p>
                 <form id="email-login-form" class="auth-form">
                     <label for="login-email">Email</label>

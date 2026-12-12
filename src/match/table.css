@@ -1684,7 +1684,7 @@ body.magic-table-active .floating-trigger { display: none !important; }
   z-index: 0;
   background:
     linear-gradient(180deg, rgb(7 10 14 / 28%) 0%, rgb(6 9 13 / 44%) 46%, rgb(4 6 9 / 72%) 100%),
-    url('/assets/magic/table-silk.jpg') center 34% / cover no-repeat;
+    url('/assets/magic/table-silk.webp') center 34% / cover no-repeat;
   pointer-events: none;
 }
 

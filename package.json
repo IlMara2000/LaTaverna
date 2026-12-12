@@ -29,7 +29,10 @@
     "tunnel": "ngrok http 127.0.0.1:31415 --traffic-policy-file scripts/ngrok-policy.json --inspect=false --log stdout",
     "watch:gateway": "node --env-file-if-exists=.env.local scripts/gateway-watch.mjs",
     "lint": "node scripts/lint-syntax.mjs",
-    "magic:coverage": "node scripts/magic-coverage.mjs"
+    "magic:coverage": "node scripts/magic-coverage.mjs",
+    "compress:assets": "node scripts/compress-assets.mjs",
+    "ambience:generate": "node scripts/generate-tavern-ambience.mjs",
+    "test:ambience": "node --experimental-test-module-mocks --test --test-force-exit scripts/tests/tavern-ambience.mock.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.0",
@@ -42,6 +45,7 @@
   "devDependencies": {
     "jsdom": "^31.0.0",
     "playwright": "^1.65.2",
+    "sharp": "^0.35.5",
     "terser": "^5.31.0",
     "vite": "^6.4.4",
     "wrangler": "^4.165.0"

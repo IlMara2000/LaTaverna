@@ -32,35 +32,35 @@
   "rewrites": [
     {
       "source": "/audio/tavern.mp3",
-      "destination": "/audio/old-tower-inn.mp3"
+      "destination": "/audio/old-tower-inn.m4a"
     },
     {
       "source": "/audio/common-room.mp3",
-      "destination": "/audio/bards-tale.mp3"
+      "destination": "/audio/bards-tale.m4a"
     },
     {
       "source": "/audio/dungeon.mp3",
-      "destination": "/audio/cave-theme.mp3"
+      "destination": "/audio/cave-theme.m4a"
     },
     {
       "source": "/audio/battle.mp3",
-      "destination": "/audio/battle-theme.mp3"
+      "destination": "/audio/battle-theme.m4a"
     },
     {
       "source": "/audio/arcane.mp3",
-      "destination": "/audio/ancient-power-of-serpents.mp3"
+      "destination": "/audio/ancient-power-of-serpents.m4a"
     },
     {
       "source": "/audio/cards.mp3",
-      "destination": "/audio/warm-fireplace.mp3"
+      "destination": "/audio/warm-fireplace.m4a"
     },
     {
       "source": "/audio/chess.mp3",
-      "destination": "/audio/vaporware.mp3"
+      "destination": "/audio/vaporware.m4a"
     },
     {
       "source": "/audio/challenge.mp3",
-      "destination": "/audio/determined-pursuit.mp3"
+      "destination": "/audio/determined-pursuit.m4a"
     },
     {
       "source": "/privacy",
@@ -177,35 +177,47 @@
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/assets/js/(.*)",
       "headers": [
         {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scrYfall.com; media-src 'self' blob: https://*.lataverna.xyz; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"
-        },
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/css/(.*)",
+      "headers": [
         {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=31536000; includeSubDomains"
-        },
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/audio/(.*)",
+      "headers": [
         {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/images/(.*)",
+      "headers": [
         {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
         {
-          "key": "Referrer-Policy",
-          "value": "no-referrer"
-        },
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-        },
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
         }
       ]
     }

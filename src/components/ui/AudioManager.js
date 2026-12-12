@@ -21,7 +21,11 @@ const player = createMusicPlayer({ onState: state => {
 } });
 let oracleSpeaking = false;
 let cancelOracleSpeech = () => {};
-const applyVolume = () => player.setVolume(currentVolume * (oracleSpeaking ? 0.18 : 1));
+const applyVolume = () => {
+    const duck = oracleSpeaking ? 0.18 : 1;
+    player.setVolume(currentVolume * duck);
+    ambiencePlayer.setVolume(currentVolume * AMBIENCE_VOLUME_FACTOR * duck);
+};
 let currentTrackIndex = 0;
 let currentPlaylistKey = 'tavern';
 let currentTrackName = 'Nessuna traccia';
@@ -29,6 +33,25 @@ let isMusicEnabled = getCachedAppPreference('music.enabled', true);
 let currentVolume = Number(getCachedAppPreference('music.volume', 0.5));
 let isPlaylistActive = false;
 let preferencesHydration = null;
+
+// Ambience di base: loop leggero da taverna (camino, brusio, bicchieri),
+// separato dalla libreria situazionale. Parte al primo gesto dell'utente
+// (policy autoplay dei browser) se la musica è attiva; scegliere una traccia
+// della libreria la stoppa, stop o ritorno al default la fanno ripartire.
+const AMBIENCE_URL = '/audio/tavern-ambience.m4a';
+const AMBIENCE_VOLUME_FACTOR = 0.4;
+const ambiencePlayer = createMusicPlayer();
+let librarySelected = false;
+let userGestured = false;
+function startAmbience() {
+    if (!isMusicEnabled || librarySelected || !userGestured) return;
+    if (ambiencePlayer.hasSource()) ambiencePlayer.resume();
+    else ambiencePlayer.select(AMBIENCE_URL, { loop: true });
+    applyVolume();
+}
+function stopAmbience() {
+    ambiencePlayer.dispose();
+}
 
 const getPlaylist = (key = currentPlaylistKey) => PLAYLISTS[key] || PLAYLISTS.tavern;
 
@@ -156,6 +179,9 @@ export const AudioManager = {
     // Riproduzione universale
     play: (url, isPlaylist = false, meta = {}) => {
         preferenceRevision++;
+        // La libreria è situazionale: la sua scelta stoppa l'ambience di base.
+        librarySelected = true;
+        stopAmbience();
         isPlaylistActive = isPlaylist;
         currentPlaylistKey = PLAYLISTS[meta.playlistKey] ? meta.playlistKey : currentPlaylistKey;
         currentTrackName = meta.trackName || currentTrackName;
@@ -171,14 +197,17 @@ export const AudioManager = {
 
     stop: () => {
         isPlaylistActive = false;
+        librarySelected = false;
         player.stop();
+        // Ritorno al default: riparte l'ambience di base, se la musica è attiva.
+        startAmbience();
     },
     resume: () => {
-        if (player.hasSource()) player.resume();
-        else {
+        if (librarySelected && player.hasSource()) player.resume();
+        else if (librarySelected) {
             const track = getPlaylist().tracks[currentTrackIndex] || getPlaylist().tracks[0];
             AudioManager.play(track.url, true, { trackName: track.name, playlistKey: currentPlaylistKey });
-        }
+        } else startAmbience();
     },
 
     playNext: () => {
@@ -196,7 +225,7 @@ export const AudioManager = {
         preferenceRevision++;
         isMusicEnabled = Boolean(enabled);
         if (isMusicEnabled) AudioManager.resume();
-        else player.pause();
+        else { player.pause(); ambiencePlayer.pause(); }
         void updateAppPreferences({ 'music.enabled': isMusicEnabled }).catch(console.warn);
     },
 
@@ -251,12 +280,12 @@ export const AudioManager = {
 
                 <details class="music-credits glass-box">
                     <summary>Brani, autori e download gratuiti</summary>
-                    <p>Registrazioni complete di autori diversi, disponibili con licenze libere. Volume uniformato e conversione MP3; melodie e tempi originali.</p>
+                    <p>Registrazioni complete di autori diversi, disponibili con licenze libere. Volume uniformato e conversione audio compressa; melodie e tempi originali. L'ambience di base della taverna è generata proceduralmente dall'app, senza campioni esterni.</p>
                     <ul>${Object.values(PLAYLISTS).flatMap(playlist => playlist.tracks).map(track => `
                         <li><strong>${track.title}</strong> — ${track.artist}<br>
                             <a href="${track.source}" target="_blank" rel="noopener noreferrer">Fonte e autore</a> ·
                             <a href="${track.licenseUrl}" target="_blank" rel="noopener noreferrer">${track.license}</a> ·
-                            <a href="${track.url}" download>Scarica MP3</a>
+                            <a href="${track.url}" download>Scarica audio</a>
                         </li>`).join('')}</ul>
                     <p>Vaporware: The Cynic Project · <a href="https://cynicmusic.com" target="_blank" rel="noopener noreferrer">cynicmusic.com</a> · <a href="https://pixelsphere.org" target="_blank" rel="noopener noreferrer">pixelsphere.org</a>.</p>
                 </details>
@@ -354,7 +383,7 @@ window.addEventListener('appPreferencesChanged', e => {
     if ('music.enabled' in patch && Boolean(patch['music.enabled']) !== isMusicEnabled) {
         isMusicEnabled = Boolean(patch['music.enabled']);
         if (isMusicEnabled) AudioManager.resume();
-        else player.pause();
+        else { player.pause(); ambiencePlayer.pause(); }
     }
     if ('music.volume' in patch) {
         currentVolume = Math.min(1, Math.max(0, Number(patch['music.volume']) || 0));
@@ -366,8 +395,19 @@ window.addEventListener('appPreferencesLoaded', e => {
     isMusicEnabled = e.detail['music.enabled'];
     currentVolume = e.detail['music.volume'];
     applyVolume();
+    if (isMusicEnabled) startAmbience();
+    else ambiencePlayer.pause();
 });
 window.addEventListener('musicUploaded', e => {
     AudioManager.play(e.detail.url, false, { playlistKey: 'tavern', trackName: e.detail.name || 'Traccia caricata' });
 });
-if (import.meta.hot) import.meta.hot.dispose(() => player.dispose());
+// Ambience al primo gesto: mai audio forzato prima di un'interazione.
+// Piccolo ritardo così un click diretto su una traccia della libreria
+// non fa partire l'ambience per un istante.
+const onFirstGesture = () => {
+    userGestured = true;
+    setTimeout(startAmbience, 300);
+};
+window.addEventListener('pointerdown', onFirstGesture, { once: true });
+window.addEventListener('keydown', onFirstGesture, { once: true });
+if (import.meta.hot) import.meta.hot.dispose(() => { player.dispose(); ambiencePlayer.dispose(); });

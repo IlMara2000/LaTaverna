@@ -9,7 +9,7 @@ export function initResetPassword(container) {
     container.innerHTML = `
         <section class="auth-page tavern-auth-page" aria-label="Imposta una nuova password">
             <div class="auth-panel" tabindex="-1">
-                <img src="/assets/logo.png" class="auth-logo" width="512" height="512" alt="La Taverna" decoding="async">
+                <img src="/assets/logo.webp" class="auth-logo" width="512" height="512" alt="La Taverna" decoding="async">
                 <p class="auth-intro">Scegli la nuova parola d’ordine del tuo posto al tavolo.</p>
                 <form id="reset-form" class="auth-form">
                     <label for="reset-password">Nuova password</label>

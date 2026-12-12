@@ -10,7 +10,7 @@ export function renderTavernEntrance(container, onEnter) {
                     <img class="tavern-door-interior" src="/assets/entrance/interior.webp" alt="" aria-hidden="true" decoding="async">
                     <div class="tavern-door-leaf">
                         <div class="tavern-door-window">
-                            <img src="/assets/logo.png" alt="La Taverna" class="tavern-glass-logo" width="512" height="512" fetchpriority="high">
+                            <img src="/assets/logo.webp" alt="La Taverna" class="tavern-glass-logo" width="512" height="512" fetchpriority="high">
                         </div>
                         <span class="tavern-door-hinge hinge-top" aria-hidden="true"></span>
                         <span class="tavern-door-hinge hinge-bottom" aria-hidden="true"></span>
