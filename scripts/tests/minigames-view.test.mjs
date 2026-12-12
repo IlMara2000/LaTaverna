@@ -138,3 +138,128 @@ test('poker: dal livello si siede al tavolo con due carte e i comandi, e la prim
         window.close();
     }
 });
+
+/**
+ * Il poker ha un bot che aspetta 750 ms prima di rispondere: qui il timer è
+ * manuale, così una partita intera si gioca in un attimo e senza attese vere.
+ */
+function manualClock(window) {
+    const pending = new Map();
+    let next = 0;
+    window.setTimeout = handler => { pending.set(++next, handler); return next; };
+    window.clearTimeout = handle => { if (handle) pending.delete(handle); };
+    return {
+        run() {
+            let ran = 0;
+            while (pending.size && ran < 50) {
+                const [handle, handler] = pending.entries().next().value;
+                pending.delete(handle);
+                handler();
+                ran += 1;
+            }
+            return ran;
+        }
+    };
+}
+
+// Il mazzo e le scelte del bot vengono da Math.random: un seme fisso rende la
+// partita sempre uguale. Semi scelti con la stessa politica del test: 1 porta a
+// una vittoria, 2 a una sconfitta.
+const mulberry32 = seed => () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+
+function withSeed(window, seed) {
+    const real = Math.random;
+    Math.random = mulberry32(seed);
+    return () => { Math.random = real; };
+}
+
+async function mountPoker(beforeInit) {
+    const window = useDom();
+    document.body.innerHTML = '<div id="app"></div>';
+    const container = document.getElementById('app');
+    const clock = manualClock(window);
+    if (beforeInit) beforeInit();
+    const module = await import('../../src/dashboards/minigames/poker.js');
+    module.initPoker(container);
+    return { window, container, clock };
+}
+
+/** Il bottone della scala che porta al livello indicato. */
+const levelButton = (container, level) => [...container.querySelectorAll('#poker-levels .game-level-button')]
+    .find(button => button.querySelector('.game-level-number')?.textContent === String(level));
+
+/** Gioca chiamando o passando finché la partita non finisce. */
+function playMatch(container, clock) {
+    const result = container.querySelector('[data-bind="result"]');
+    for (let step = 0; step < 4000; step += 1) {
+        if (result && !result.hidden) return;
+        const nextHand = container.querySelector('.pk-dock [data-action="next-hand"]');
+        if (nextHand) { nextHand.click(); clock.run(); continue; }
+        const move = container.querySelector('.pk-dock [data-action="check"]')
+            || container.querySelector('.pk-dock [data-action="call"]');
+        if (move) { move.click(); clock.run(); continue; }
+        if (!clock.run()) throw new Error('tavolo fermo: nessun comando e nessun timer');
+    }
+    throw new Error('la partita non è finita');
+}
+
+test('poker: la vittoria porta al livello successivo e il record lo segna', async () => {
+    const { window, container, clock } = await mountPoker();
+    const restore = withSeed(window, 1);
+    try {
+        container.querySelector('#poker-levels .game-level-button').click();
+        playMatch(container, clock);
+
+        const result = container.querySelector('[data-bind="result"]');
+        assert.equal(result.hidden, false, 'il pannello finale si apre');
+        assert.equal(container.querySelector('[data-bind="result-title"]').textContent, 'Hai svuotato il tavolo!');
+        const nextButton = container.querySelector('[data-bind="result"] [data-action="next-match"]');
+        assert.match(nextButton.textContent, /GIOCA IL LIVELLO 2/, 'offre il livello successivo');
+        assert.match(container.querySelector('[data-bind="record"]').textContent, /record 1/, 'il record segna il livello vinto');
+
+        nextButton.click();
+        assert.equal(container.querySelector('[data-bind="level"]').textContent, '2', 'la partita riparte dal livello 2');
+        assert.equal(container.querySelector('[data-bind="result"]').hidden, true, 'il pannello si chiude');
+    } finally {
+        restore();
+        window.close();
+    }
+});
+
+test('poker: la sconfitta rigioca lo stesso livello e non alza il record', async () => {
+    // Livello 5 sbloccato e una vittoria al 3 già in archivio: se la sconfitta
+    // scrivesse il suo livello, il record salirebbe a 5 e il test lo vedrebbe.
+    const { recordMinigameResult } = await import('../../src/services/minigameRecords.js');
+    const { window, container, clock } = await mountPoker(() => {
+        localStorage.setItem('taverna:levels:v1', JSON.stringify({ poker: 5 }));
+        recordMinigameResult('poker', 'win', { score: 3 });
+    });
+
+    const restore = withSeed(window, 2);
+    try {
+        const fifth = levelButton(container, 5);
+        assert.ok(fifth, 'il livello 5 è sulla scala');
+        fifth.click();
+        playMatch(container, clock);
+
+        const result = container.querySelector('[data-bind="result"]');
+        assert.equal(result.hidden, false, 'il pannello finale si apre');
+        assert.equal(container.querySelector('[data-bind="result-title"]').textContent, 'L’Oste ti ha battuto');
+        const retry = container.querySelector('[data-bind="result"] [data-action="next-match"]');
+        assert.match(retry.textContent, /RIPROVA/, 'offre di rigiocare');
+        const recordLine = container.querySelector('[data-bind="record"]').textContent;
+        assert.match(recordLine, /record 3/, 'il record resta quello vinto prima');
+        assert.ok(!/record 5/.test(recordLine), 'la sconfitta al livello 5 non entra nel record');
+
+        retry.click();
+        assert.equal(container.querySelector('[data-bind="level"]').textContent, '5', 'si rigioca lo stesso livello');
+    } finally {
+        restore();
+        window.close();
+    }
+});
