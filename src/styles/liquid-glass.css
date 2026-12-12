@@ -81,6 +81,9 @@
                        0 0 36px rgb(201 184 228 / 18%);
     --lg-radius: 18px;
     --lg-radius-sm: 12px;
+    /* Luce speculare: coordinate del puntatore dentro la superficie. */
+    --lg-light-x: 22%;
+    --lg-light-y: 0%;
     --lg-motion: 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -380,16 +383,13 @@ html[data-theme="amethyst"] #ui a:is(
    arriva vuota e `url(#...)` non piega lo sfondo, sposta solo l'intera
    superficie di `scale/2` con frange RGB costanti. Il materiale resta tinta,
    saturazione e luce di bordo. */
-html[data-theme="amethyst"] {
-    --lg-filter-card: var(--lg-filter);
-}
-
 html[data-theme="amethyst"] :is(
     .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
     .profile-glass-card, .settings-profile-preview, .settings-group,
     .settings-device-info, .settings-form, .music-playlist, .music-note,
     .music-player, .minigame-multiplayer-panel, .config-card, .game-setup-card,
     .dnd-hero, .dnd-panel, .dnd-list-card, .dnd-empty, .dnd-card,
+    .catalog-game-card,
     .manual-library, .manual-section-browser, .manual-search-result,
     .manual-complete-section, .manual-book-reader, .dnd-tools-heading,
     .dnd-tool-card, .dnd-tool-view, .dnd-reference-controls,
@@ -402,8 +402,8 @@ html[data-theme="amethyst"] :is(
 ) {
     position: relative;
     overflow: hidden;
-    backdrop-filter: var(--lg-filter-card);
-    -webkit-backdrop-filter: var(--lg-filter-card);
+    backdrop-filter: var(--lg-filter);
+    -webkit-backdrop-filter: var(--lg-filter);
     background: var(--lg-surface), rgb(20 15 27 / 56%);
     border: 1px solid var(--lg-border);
     border-radius: var(--lg-radius);
@@ -428,9 +428,6 @@ html[data-theme="amethyst"] :is(
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse 120% 80% at 18% 0%,
-        rgb(255 255 255 / 16%) 0%,
-        transparent 55%);
     pointer-events: none;
     z-index: 0;
     mix-blend-mode: screen;
@@ -444,9 +441,6 @@ html[data-theme="amethyst"] .catalog-game-card::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse 120% 80% at 18% 0%,
-        rgb(255 255 255 / 16%) 0%,
-        transparent 55%);
     pointer-events: none;
     z-index: 1;
     mix-blend-mode: screen;
@@ -497,9 +491,10 @@ html[data-theme="amethyst"] :is(
    Gli stessi controlli primari a volte sono <a href> invece di <button>:
    senza questa regola restano sul gradiente oro di apple-base, perché il
    suo selettore `html[data-theme] #ui :is(...)` (1,2,1) pareggia.
-   Il primario `(1,2,1)` vince solo per ordine di import.
-   Con `:is(a, button)` davanti si sale a (1,2,2): vince comunque. */
-html[data-theme="amethyst"] #ui :is(a, button):is(
+   Il primario dei link qui sopra vale (1,2,1) e vince solo per ordine di
+   import; `a:is(...)` sale a (1,2,2) e vince comunque. I bottoni sono già
+   coperti dalla regola dei primari qui sopra: niente duplicato. */
+html[data-theme="amethyst"] #ui a:is(
     .btn-primary, .reading-primary,
     .minigame-multiplayer-main, .app-cta
 ):not(:where(.dnd-table-area *)) {
@@ -512,7 +507,7 @@ html[data-theme="amethyst"] #ui :is(a, button):is(
     box-shadow: var(--lg-shadow-primary) !important;
 }
 
-html[data-theme="amethyst"] #ui :is(a, button):is(
+html[data-theme="amethyst"] #ui a:is(
     .btn-primary, .reading-primary,
     .minigame-multiplayer-main, .app-cta
 ):hover:not(:where(.dnd-table-area *)) {
@@ -547,12 +542,6 @@ html[data-theme="amethyst"] #ui .dnd-table-topbar :is(.dnd-session-primary-contr
    dettagli: la luce di bordo che segue il puntatore e il vetro dei dialoghi
    sopra il velo scuro. Nessun filtro SVG: vedi la nota nell'elenco delle card.
    ──────────────────────────────────────────────────────────────────────────── */
-html[data-theme="amethyst"] {
-    /* Luce speculare: coordinate del puntatore dentro la superficie. */
-    --lg-light-x: 22%;
-    --lg-light-y: 0%;
-}
-
 /* Dialoghi: stesso vetro, filtro un filo più chiuso perché stanno sopra un
    velo scuro. I pannelli di lettura (PDF, manuali) restano pieni: lì il
    contrasto serve più della trasparenza. */
@@ -563,9 +552,7 @@ html[data-theme="amethyst"] :is(
     -webkit-backdrop-filter: saturate(1.7) brightness(0.92);
 }
 
-/* La caustica angolare diventa una luce che segue il puntatore. Stessi
-   elementi della regola ::after qui sopra: una sola dichiarazione vince,
-   la seconda sostituisce il gradiente fisso con quello reattivo. */
+/* La luce di bordo segue il puntatore (coordinate in --lg-light-x/y). */
 html[data-theme="amethyst"] :is(
     .glass-box, .glass-card, .action-card, .login-auth-card,
     .profile-glass-card, .settings-group, .dnd-panel,

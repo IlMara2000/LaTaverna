@@ -50,9 +50,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select) {
     border-radius: 12px !important; background-color: #0e0f12 !important;
 }
-#ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) {
-    border-radius: 3px; background: #0e0f12; border-color: var(--fantasy-line);
-}
 /* Qui c'era `backdrop-filter: none` su card e pannelli: con la (1,1,0) di
    #ui batteva il materiale di liquid-glass e lo spegneva. Il backdrop-filter
    ora lo dichiara solo liquid-glass.css, che è l'unico strato del vetro. */
@@ -61,9 +58,8 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 /* The ten percent: heraldic rules and restrained engraved corner marks. */
 /* .profile-glass-card è fuori da questa lista: il profilo usa il materiale
    di liquid-glass (bordo chiaro, ombra del vetro), non la riga dei mondi. */
-#ui :is(.dnd-panel, .catalog-game-card, .settings-group, .reading-shelf, .music-playlist) {
-    border-top: 1px solid #4b2a7b77; box-shadow: inset 0 3px 0 #0e0f12, inset 0 4px 0 #4b2a7b33 !important;
-}
+/* Il bordo in cima alle card è quello del vetro (liquid-glass.css): qui
+   non si ridichiara, così non ci sono due valori da tenere allineati. */
 #ui :is(button, a, input, textarea, select, [tabindex="0"]):focus-visible {
     outline: 2px solid #e4daf3 !important; outline-offset: 4px;
 }
@@ -105,16 +101,16 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 /* Catalog: library of engraved folios rather than playful tiles. */
 #ui .world-catalog-header { border-block: 1px solid var(--fantasy-line); padding: 26px 12px; background: linear-gradient(90deg, transparent, #191b2044, transparent); }
 #ui .world-catalog-header .main-title { font-size: clamp(48px, 6vw, 72px); margin: 12px 0; }
-#ui .catalog-game-card { min-height: 145px; gap: 18px; padding: 24px; border-radius: 12px !important; background: var(--crystal-glass) !important; }
+#ui .catalog-game-card { min-height: 145px; gap: 18px; padding: 24px; }
 #ui .catalog-game-icon { display: grid; place-items: center; width: 58px; height: 70px; flex-shrink: 0; border: 3px double #c9b8e475; border-radius: 1px; color: #c9b8e4; background: #191b20; font-size: 27px; }
 #ui .catalog-game-copy h3 { color: #e4d8c8; font-size: 24px; line-height: 1.2; }
 #ui .world-game-description { margin: 10px 0 0; color: var(--fantasy-muted); font-size: 14px; font-weight: 400; line-height: 1.55; }
 #ui .catalog-game-arrow { color: #c9b8e4; }
 
 /* RPG dashboard and the deeper session share parchment-colored type and iron. */
-#ui .dnd-app .dnd-hero { background: linear-gradient(90deg, #0e0f12f7, #191b20d9), url('/assets/worlds/handwritten-triptych.webp') right 30% / cover !important; border: 1px solid #4b2a7b66; border-radius: 12px !important; box-shadow: inset 0 0 0 7px #0e0f1299, inset 0 0 0 8px #4b2a7b33 !important; }
+#ui .dnd-app .dnd-hero { background: linear-gradient(90deg, #0e0f12f7, #191b20d9), url('/assets/worlds/handwritten-triptych.webp') right 30% / cover !important; border-radius: 12px !important; box-shadow: inset 0 0 0 7px #0e0f1299, inset 0 0 0 8px #4b2a7b33 !important; }
 #ui .dnd-app .dnd-hero :is(h1, h1 span) { font-family: var(--fantasy-display) !important; font-size: clamp(38px, 5vw, 67px); font-weight: 400; line-height: 1.12; letter-spacing: .01em; }
-#ui .dnd-app .dnd-panel { border-radius: 12px !important; border-color: #4b2a7b66; }
+#ui .dnd-app .dnd-panel { border-radius: 12px !important; }
 #ui .dnd-app .dnd-panel > strong { font-family: var(--fantasy-serif) !important; font-size: 23px; text-transform: none; }
 #ui .dnd-hero-die { opacity: .45; }
 #ui .dnd-hero-props { display: none; }
@@ -124,11 +120,11 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 
 /* Reading: a quiet monastic library. The PDF itself is deliberately untouched. */
 #ui .reading-page .reading-heading h1 { font-family: var(--fantasy-display) !important; font-size: clamp(52px, 7vw, 78px); }
-#ui .reading-page .reading-welcome { position: relative; border: 3px double #4b2a7b60; padding: 28px; border-radius: 16px !important; background: #0e0f12 !important; }
+#ui .reading-page .reading-welcome { position: relative; padding: 28px; }
 #ui .reading-page .reading-welcome-note { font-family: var(--fantasy-serif) !important; color: #c9b8e4; font-size: 13px; letter-spacing: .12em; }
 #ui .reading-page .reading-spine { border: 3px double #4b2a7b55; border-radius: 1px; background: #191b20; }
 #ui .reading-page .reading-shelf { border-radius: 16px !important; }
-#ui .reading-page .reading-empty { border: 1px solid #4b2a7b4d; border-radius: 0; background: #0e0f12; }
+#ui .reading-page .reading-empty { background: #0e0f12; }
 #ui .ebook-reader :is(.ebook-tools, .ebook-footer) { border-color: #4b2a7b66; }
 
 
@@ -141,7 +137,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.game-score-widget, .game-turn-indicator, .blocks-hud, .tictactoe-scoreboard) { border-radius: 3px; border-color: #4b2a7b55; }
 
 /* Account, settings, music and navigation carry the same iron-and-ink finish. */
-#ui :is(.sidebar-glass, .music-player, .music-playlist, .settings-group, .settings-form, .settings-device-info) { background: var(--crystal-glass) !important; border-color: var(--fantasy-line); border-radius: 14px !important; }
+#ui :is(.sidebar-glass, .music-player, .music-playlist, .settings-group, .settings-form, .settings-device-info) { box-shadow: -18px 0 60px #0005; }
 #ui .sidebar-header h2 { font-family: var(--fantasy-serif) !important; color: var(--fantasy-ivory); }
 #ui :is(.sidebar-nav-item, .sidebar-toggle, .side-music-toggle, .nav-user-trigger) { border-radius: 14px !important; }
 #ui .sidebar-divider { background: var(--fantasy-line) !important; }
@@ -200,13 +196,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.taverna-wordmark > span, .crystal-eyebrow, .reading-eyebrow, .dnd-kicker) { letter-spacing: .15em; }
 #ui :is(.taverna-home, .minigames-lobby-wrapper, .reading-page, .dnd-app, .settings-page, .music-center) { line-height: 1.6; }
 #ui :is(.settings-title, .music-title, .world-catalog-header .main-title) { font-size: clamp(34px, 4.5vw, 56px); letter-spacing: -.035em; }
-#ui :is(.settings-group, .reading-shelf, .music-playlist, .dnd-panel, .catalog-game-card) {
-    /* Bordo chiaro del vetro: con #c9b8e429 (16%) i pannelli si leggevano
-       come rettangoli piatti. Il valore è quello di --lg-border. */
-    border: 1px solid rgb(255 255 255 / 34%); box-shadow: 0 8px 28px #0002, inset 0 1px 0 #e4daf308 !important;
-}
-#ui :is(.settings-form, .settings-device-info, .reading-empty, .reading-search > div) { border-radius: 14px; }
-#ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) { padding: 6px; gap: 6px; border-radius: 12px; background: #0e0f12; }
 #ui :is(.session-tool-switcher button, .dnd-tabs button, .settings-nav button, .reading-tabs button) { border-radius: 8px !important; border-color: transparent; min-height: 42px; font-size: 13px; }
 #ui :is(.session-tool-switcher button.active, .dnd-tabs button.active, .reading-tabs button.active) { box-shadow: inset 0 1px 0 #e4daf325, 0 3px 8px #0003; }
 #ui :is(.settings-form label, .settings-form label > span, .settings-row, .music-track strong, .music-track small, .dnd-panel p, .reading-shelf p) { text-align: left; }
@@ -215,7 +204,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.music-track, .dnd-panel):hover { border-color: #c9b8e477; background-color: #191b20; }
 #ui .app-back-button { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; background: transparent; border-color: #4b2a7b33; }
 #ui .sidebar-nav-item { text-align: left; padding: 14px 18px !important; font-weight: 600; }
-#ui .sidebar-glass { box-shadow: -18px 0 60px #0005; }
 #ui .floating-trigger { border-color: #c9b8e466; box-shadow: 0 6px 24px #0006; }
 
 #ui .taverna-home-header { padding-bottom: 20px; }
@@ -249,7 +237,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .world-catalog-header :is(h1, p, span) { text-align: left; }
 #ui #minigame-catalog .grid-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 #ui #minigame-catalog .subtitle { text-align: left; margin-bottom: 18px !important; font-size: 11px !important; letter-spacing: .12em !important; }
-#ui .catalog-game-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; gap: 0; overflow: hidden; border-radius: 16px !important; transition: translate 180ms, border-color 180ms; }
 #ui .catalog-game-art { display: grid; place-items: center; height: 128px; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #4b2a7b44, transparent 75%), #191b20; border-bottom: 1px solid #c9b8e426; }
 #ui .catalog-game-art::before, #ui .catalog-game-art::after { content: ''; position: absolute; width: 105px; height: 105px; border: 1px solid #c9b8e422; border-radius: 26px; transform: rotate(45deg); }
 #ui .catalog-game-art::after { width: 160px; height: 160px; border-radius: 38px; }
@@ -262,18 +249,15 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .world-game-description { font-size: 12px; line-height: 1.75; color: #c9b8e4; }
 #ui .catalog-game-arrow { position: static; display: flex; justify-content: space-between; align-items: center; margin: 0 22px; padding: 14px 0; border-top: 1px solid #c9b8e426; font-size: 12px; font-weight: 600; }
 #ui .catalog-game-arrow b { font-size: 19px; }
-#ui .catalog-game-card:hover { translate: 0 -3px; border-color: #c9b8e488; }
-#ui .minigame-multiplayer-panel { border-radius: 12px; padding: 16px; }
+#ui .catalog-game-card:hover { translate: 0 -3px; }
 #ui .minigame-multiplayer-join input { font-size: 13px; letter-spacing: .04em; font-weight: 500; }
 
-#ui .dnd-app .dnd-hero { border-radius: 18px !important; padding: 34px; box-shadow: none !important; }
+#ui .dnd-app .dnd-hero { border-radius: 18px !important; padding: 34px; }
 #ui .dnd-app .dnd-hero :is(h1, h1 span) { font-size: clamp(32px, 4.2vw, 56px); letter-spacing: -.035em; }
 #ui .dnd-app .dnd-panel { padding: 24px; text-align: left; }
 #ui .dnd-app .dnd-panel > strong { display: block; text-align: left; margin: 10px 0; font-size: 21px; font-weight: 600; }
 #ui .reading-page .reading-heading h1 { font-size: clamp(42px, 5vw, 64px); letter-spacing: -.04em; }
-#ui .reading-page .reading-welcome { border: 1px solid #c9b8e433; background: linear-gradient(110deg, #191b2066, #0e0f12) !important; }
-#ui .reading-page .reading-empty { border-style: dashed; padding: 36px 24px; }
-#ui .auth-panel { padding: 32px; border: 1px solid #c9b8e430; border-radius: 24px; background: #0e0f12cc; box-shadow: 0 24px 90px #0004; }
+#ui .auth-panel { padding: 32px; border-radius: 24px; background: #0e0f12cc; box-shadow: 0 24px 90px #0004; }
 #ui :is(.auth-submit, .auth-provider, .auth-form .auth-input) { border-radius: 10px !important; }
 #ui .auth-submit { background: linear-gradient(110deg, #4b2a7b, #4b2a7b); border-color: #c9b8e466; box-shadow: inset 0 1px 0 #ffffff22, 0 4px 15px #21163055; }
 #ui .auth-intro, #ui .entry-description { font-style: normal; }
@@ -305,14 +289,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .scene-description, #ui .world-game-description { font-size: 13px; }
 
 /* Latest reference: hand-lettered gaming posters, ink lines and amethyst paper. */
-:root[data-theme="amethyst"] {
-    --fantasy-ivory: #f4efe6;
-    --fantasy-accent: #ffc93c;
-    --fantasy-line: #ffc93c40;
-    --crystal-glass: linear-gradient(125deg, rgb(75 42 123 / 18%), transparent 65%), #17181c;
-    --crystal-control: #1b1c21;
-    --crystal-selected: #4b2a7b;
-}
 #ui :is(h1, .main-title, .settings-title, .music-title), #ui :is(h1, .main-title) :is(span, em) {
     letter-spacing: .025em !important; line-height: 1.08; text-shadow: 2px 3px 0 #0e0f12;
 }
@@ -329,7 +305,6 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .scene-number { background: #ffdc85; color: #191b20; border: 1px solid #0e0f12; border-radius: 2px 5px 3px 1px; transform: rotate(-3deg); box-shadow: 2px 3px 0 #0e0f1299; }
 #ui .scene-link b { border-radius: 45% 55% 48% 52%; border-color: #c9b8e47a; background: #c9b8e424; }
 #ui .taverna-home-dock, #ui .taverna-home-dock:has(.is-resume) { border-radius: 8px 15px 8px 12px; border-color: #c9b8e444; }
-#ui :is(.catalog-game-card, .dnd-panel, .reading-shelf, .music-playlist, .settings-group) { border-radius: 8px 14px 8px 12px !important; border-color: #c9b8e442; box-shadow: 3px 4px 0 #0e0f1288 !important; }
 #ui .catalog-game-art { background: radial-gradient(ellipse at 50% 100%, #4b2a7b4a, transparent 75%), #191b20; }
 #ui .catalog-game-art::before { border-radius: 45% 55% 41% 59%; border: 2px solid #e4daf32b; transform: rotate(-12deg); }
 #ui .catalog-game-art::after { border-radius: 43% 57% 55% 45%; border-style: dashed; border-color: #c9b8e430; transform: rotate(10deg); }
@@ -340,14 +315,13 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.session-tool-switcher button.active, .dnd-tabs button.active, .reading-tabs button.active) { border-radius: 5px 9px 4px 8px !important; border-color: #ffc93c66; background: #4b2a7b; box-shadow: 2px 2px 0 #0e0f12; }
 /* Sui fondi scuri i filtri inattivi devono restare leggibili. */
 #ui #app :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) button:not(.active):not([aria-pressed="true"]) { color: #e4daf3 !important; }
-#ui .dnd-app .dnd-hero { border-radius: 8px 18px 7px 16px !important; border-color: #c9b8e455; }
+#ui .dnd-app .dnd-hero { border-radius: 8px 18px 7px 16px !important; }
 #ui .dnd-app .dnd-panel > strong { font-family: var(--fantasy-display) !important; font-size: 28px; font-weight: 400; letter-spacing: .035em; }
 #ui .dnd-app .dnd-panel > span, #ui .dnd-kicker { display: block; text-align: left; }
 #ui .dnd-app .dnd-hero h1 { text-align: left; }
-#ui .reading-page .reading-welcome { border-radius: 7px 17px 8px 14px !important; border: 1px dashed #c9b8e470; }
+#ui .reading-page .reading-welcome { border-radius: 7px 17px 8px 14px !important; }
 #ui .reading-welcome-note { transform: rotate(-2deg); }
-#ui .reading-page .reading-empty { border-radius: 8px 15px 9px 12px; }
-#ui .auth-panel { border-radius: 10px 24px 12px 21px; border-color: #c9b8e444; }
+#ui .auth-panel { border-radius: 10px 24px 12px 21px; }
 #ui .auth-submit, #ui .entry-container .entry-cta { border-radius: 6px 10px 7px 5px; border: 1px solid #c9b8e488; box-shadow: 3px 4px 0 #0e0f12; }
 #ui .entry-container::before { border-style: dashed; }
 #ui .taverna-home-footer { color: #c9b8e4; }

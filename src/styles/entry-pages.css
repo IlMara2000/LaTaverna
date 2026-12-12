@@ -42,7 +42,7 @@
 }
 #ui #app .entry-page :is(.community-panel, .minigame-multiplayer-panel),
 #ui #app .entry-page.proxy-printer > form {
-    min-width: 0; padding: clamp(20px,3vw,28px); border: 1px solid #e4daf340;
+    min-width: 0; padding: clamp(20px,3vw,28px); border: 1px solid var(--lg-border, rgb(255 255 255 / 34%));
     border-radius: 24px !important; background: #191b20;
     box-shadow: inset 0 1px 0 #ffffff12, 0 8px 24px #0e0f1233 !important;
     /* backdrop-filter: nessuna dichiarazione. Il pannello multiplayer è una
@@ -88,7 +88,7 @@
 #ui #app .entry-page .minigame-multiplayer-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; }
 #ui #app .entry-page .minigame-multiplayer-panel p { flex: 1 1 240px; margin: 0; color: var(--entry-muted); }
 #ui #app .entry-page .catalog-game-card {
-    border: 1px solid #e4daf340; border-radius: 24px !important; background: #191b20 !important;
+    border: 1px solid var(--lg-border, rgb(255 255 255 / 34%)); border-radius: 24px !important; background: #191b20 !important;
     box-shadow: inset 0 1px 0 #ffffff12,0 8px 24px #0e0f1233 !important;
     text-align: left; min-width: 0;
 }
