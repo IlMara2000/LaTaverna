@@ -370,15 +370,20 @@ test('poker online: chi trova il tavolo già partito esce dalla lista', async ()
     }
 });
 
-test('poker online: chi chiude la pagina esce dalla lista', async () => {
-    // Due persone collegate alla stanza, ma solo A preme ONLINE.
+test('poker online: con un solo posto collegato il vecchio tavolo non riapre', async () => {
     makeRoom(['client-a', 'client-b']);
+    // La stanza ha ancora la partita, con A collegato e B uscito.
+    room.data.onlineMatch = {
+        id: 'partita-mezza', gameId: 'poker', roster: ['client-a', 'client-b'],
+        revision: 2, mode: 'turns', state: {}, presence: [Date.now(), null]
+    };
     const a = await openClient('client-a');
     await waitRegistered('client-a');
 
     try {
-        a.window.dispatchEvent(new a.window.Event('pagehide'));
-        await until(() => !lobbyIds().includes('client-a'), 'il posto si libera alla chiusura');
+        await until(() => /preme ONLINE/.test(onlineNote(a.container)), 'A aspetta un altro giocatore');
+        assert.equal(tableOpen(a.container), false, 'nessun tavolo con un avversario uscito');
+        assert.equal(opponentSeats(a.container), 0, 'nessun avversario fantasma');
     } finally {
         await disposeClient(a);
     }

@@ -488,10 +488,9 @@ export function initPoker(container) {
         if (outside) outside.textContent = text;
     };
 
-    /** Le voci di `pokerLobby`, anche nel vecchio formato (solo l'id). */
+    /** Le voci di `pokerLobby`: `{id, at}`. Le vecchie stringhe scadono da sole. */
     const lobbyEntries = data => (Array.isArray(data?.pokerLobby) ? data.pokerLobby : [])
-        .map(entry => (typeof entry === 'string' ? { id: entry, at: 0 } : entry))
-        .filter(entry => entry && typeof entry.id === 'string' && entry.id);
+        .filter(entry => typeof entry?.id === 'string' && entry.id);
 
     /** I clienti della stanza che hanno premuto ONLINE, nell'ordine di arrivo. */
     function lobbyPlayers(room) {
@@ -525,12 +524,7 @@ export function initPoker(container) {
         bind('help').hidden = true;
         onlineNote('Cerco gli altri giocatori che hanno premuto ONLINE…');
         void joinOnlineLobby(room, handle);
-        // Scheda chiusa o pagina cambiata: prova a liberare subito il posto.
-        // Se la richiesta non parte, il posto scade senza battito (LOBBY_TTL).
-        const win = globalThis.window;
-        const drop = () => leaveOnlineLobby(room, handle);
-        win?.addEventListener?.('pagehide', drop);
-        handle.unbind = () => win?.removeEventListener?.('pagehide', drop);
+        // Scheda chiusa: la scrittura non parte, e il posto scade senza battito.
         return () => leaveOnlineLobby(room, handle);
     }
 
@@ -539,7 +533,6 @@ export function initPoker(container) {
         if (handle.left) return;
         handle.left = true;
         handle.cancelled = true;
-        handle.unbind?.();
         handle.stop?.();
         void updateMinigameRoomData(room.code, data => ({
             ...data,
@@ -561,9 +554,10 @@ export function initPoker(container) {
         let previous = '';
         while (!handle.cancelled) {
             const match = latest?.data?.onlineMatch?.gameId === 'poker' ? latest.data.onlineMatch : null;
-            // Una partita vale solo se qualcuno è ancora collegato: la stanza
-            // tiene i posti di chi è uscito e non devono riaprire il tavolo.
-            const live = Boolean(match?.presence?.some(time => isPresent(time)));
+            // Una partita vale con almeno due persone collegate: la stanza tiene
+            // i posti di chi è uscito, e un posto solo non deve riaprire il tavolo.
+            const present = (match?.presence || []).filter(time => isPresent(time)).length;
+            const live = present >= 2;
             const seated = Boolean(match?.roster?.includes(handle.clientId));
             if (live && !seated) {
                 onlineNote('Il tavolo è già partito con altri giocatori. Riprova quando si chiude.');

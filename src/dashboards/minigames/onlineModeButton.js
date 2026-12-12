@@ -75,7 +75,6 @@ export function bindOnlineModeButton(container, {
         if (cancelled) return;
         started = false;
         busy = false;
-        stopGame = null;
         if (button) button.disabled = false;
     };
     const handleRoom = room => {
