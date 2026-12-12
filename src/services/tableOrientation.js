@@ -9,11 +9,11 @@ import '../dashboards/minigames/table-landscape.css';
  * CSS si toglie da sola. In entrambi i casi la partita è sempre orizzontale.
  */
 
-const CARD_TABLE_SELECTOR = '.scala40-game, .scopa-game, .briscola-game, .solitario-game, .game-master-wrapper:not(#start-screen)';
+const CARD_TABLE_SELECTOR = '.scala40-game, .scopa-game, .briscola-game, .poker-game, .solitario-game, .game-master-wrapper:not(#start-screen)';
 // Solo i tavoli da carte con mano a ventaglio, corsie o meld hanno senso in
 // orizzontale. Tris, scacchi, dama, Tetris e i giochi party stanno in verticale:
 // ruotarli era la vera fonte di disorientamento.
-const LANDSCAPE_TABLE_SELECTOR = '.scala40-game, .scopa-game, .briscola-game, .solitario-game, .solo-game-wrapper, .burraco-game';
+const LANDSCAPE_TABLE_SELECTOR = '.scala40-game, .scopa-game, .briscola-game, .poker-game, .solitario-game, .solo-game-wrapper, .burraco-game';
 const HINT_KEY = 'taverna_table_hint_seen';
 const COMPACT_SHORT_SIDE = 560;
 // Tavoli che non si ruotano ma hanno comunque una versione compatta per gli

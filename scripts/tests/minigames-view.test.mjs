@@ -108,3 +108,33 @@ test('solo: dal livello si siede al tavolo con le carte in mano e i comandi', as
         window.close();
     }
 });
+
+test('poker: dal livello si siede al tavolo con due carte e i comandi, e la prima puntata parte', async () => {
+    const { window, container } = await mountView('../../src/dashboards/minigames/poker.js', 'initPoker');
+    try {
+        const level = container.querySelector('#poker-levels .game-level-button');
+        assert.ok(level, 'la scala dei livelli è disegnata');
+        level.click();
+
+        assert.equal(container.querySelector('.pk-start').hidden, true, 'la schermata iniziale si toglie');
+        assert.equal(container.querySelector('.pk-table').hidden, false, 'il tavolo prende il suo posto');
+
+        assert.equal(container.querySelectorAll('.pk-player-cards .pk-card').length, 2, 'due carte in mano');
+        assert.equal(container.querySelectorAll('.pk-opponent-hand .pk-card').length, 2, 'due carte coperte all’Oste');
+        assert.equal(container.querySelectorAll('.pk-board .pk-card').length, 0, 'nessuna carta comune prima del flop');
+        assert.match(container.querySelector('[data-bind="pot"]').textContent, /^\d+ gettoni$/, 'il piatto mostra i gettoni');
+        assert.match(container.querySelector('[data-bind="your-hand"]').textContent, /./, 'la mano è nominata');
+
+        const dock = [...container.querySelectorAll('.pk-dock button')];
+        assert.deepEqual(dock.map(button => button.dataset.action), ['fold', 'call', 'raise', 'raise'], 'ci sono ritiro, chiamata e due rilanci');
+        const call = container.querySelector('.pk-dock [data-action="call"]');
+        assert.match(call.textContent, /CHIAMA 10/, 'la chiamata mostra quanto serve');
+
+        call.click();
+        assert.match(container.querySelector('[data-bind="status"]').textContent, /L’Oste sta scegliendo/, 'il gesto arriva allo stato: tocca all’Oste');
+        assert.equal(container.querySelector('[data-bind="pot"]').textContent, '40 gettoni', 'la chiamata pareggia i 20 gettoni dell’Oste nel piatto');
+        [...container.querySelectorAll('.pk-dock button')].forEach(button => assert.equal(button.disabled, true, 'mentre l’Oste pensa i comandi sono chiusi'));
+    } finally {
+        window.close();
+    }
+});

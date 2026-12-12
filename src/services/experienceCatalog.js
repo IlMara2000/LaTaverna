@@ -41,6 +41,17 @@ export const MINIGAMES = [
         initFn: 'initScopa'
     },
     {
+        id: 'poker',
+        name: 'Poker',
+        category: 'cards',
+        icon: '♠️',
+        players: '1 giocatore · contro l’Oste',
+        duration: '10–25 min',
+        description: 'Texas Hold’em testa a testa: punta, bluffa e svuota il tavolo. Ogni vittoria alza il livello dell’Oste.',
+        color: 'linear-gradient(135deg, #14352a, #07130d)',
+        initFn: 'initPoker'
+    },
+    {
         id: 'solitario',
         name: 'Solitario',
         category: 'cards',

@@ -20,7 +20,7 @@ const radice = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sorgenteAudit = readFileSync(join(radice, 'scripts/mobile-audit.js'), 'utf8');
 
 const TUTTI = [
-    'scala40', 'scopa', 'briscola', 'solitario', 'solo', 'burraco',
+    'scala40', 'scopa', 'briscola', 'poker', 'solitario', 'solo', 'burraco',
     'tictactoe', 'scacchi', 'dama', 'blocchi', 'impostore', 'numeri'
 ];
 const giochi = process.argv.slice(2).length ? process.argv.slice(2) : TUTTI;

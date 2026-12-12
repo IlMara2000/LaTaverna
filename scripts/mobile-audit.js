@@ -10,8 +10,8 @@
    schermo, contenuti fuori dal tavolo, comandi sotto i 32px, testi illeggibili.
    ========================================================================== */
 (() => {
-    const GAME_ROOT = '.scala40-game, .scopa-game, .briscola-game, .solitario-game, .game-master-wrapper:not(#start-screen), .party-game';
-    const CARTE = new Set(['scala40', 'scopa', 'briscola', 'solitario', 'solo', 'burraco']);
+    const GAME_ROOT = '.scala40-game, .scopa-game, .briscola-game, .poker-game, .solitario-game, .game-master-wrapper:not(#start-screen), .party-game';
+    const CARTE = new Set(['scala40', 'scopa', 'briscola', 'poker', 'solitario', 'solo', 'burraco']);
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const round = n => Math.round(n);
     const box = el => {

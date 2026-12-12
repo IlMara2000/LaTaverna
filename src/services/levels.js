@@ -16,13 +16,45 @@ export {
 const levelCache = new Map();
 const prefKey = (gameName) => `levels.${gameName}`;
 
+// Il livello sbloccato vive anche sul dispositivo. La preferenza Supabase è la
+// verità condivisa tra device, ma è legata all'utente: dopo un ricaricamento con
+// sessione scaduta o dopo un nuovo accesso anonimo l'utente cambia e la riga non
+// c'è più. La copia locale tiene il livello anche in quei casi.
+const LOCAL_KEY = 'taverna:levels:v1';
+
+function readLocalLevels() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeLocalLevel(gameName, level) {
+    try {
+        const levels = readLocalLevels();
+        if (normalizeLevel(levels[gameName]) >= level) return;
+        levels[gameName] = level;
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(levels));
+    } catch {
+        // Storage negato: resta la preferenza Supabase.
+    }
+}
+
 export function getUnlockedLevel(gameName) {
-    return levelCache.get(gameName) || 1;
+    const cached = levelCache.get(gameName) || 1;
+    const local = normalizeLevel(readLocalLevels()[gameName]);
+    return Math.max(cached, local);
 }
 
 async function hydrateLevel(gameName, containerElement, onLevelSelect, options = {}) {
-    const nextLevel = normalizeLevel(await getPreference(prefKey(gameName), 1));
-    if (nextLevel !== getUnlockedLevel(gameName)) {
+    const stored = normalizeLevel(await getPreference(prefKey(gameName), 1));
+    writeLocalLevel(gameName, stored);
+    const nextLevel = Math.max(stored, getUnlockedLevel(gameName));
+    // La lettura dal server può arrivare dopo una vittoria già avvenuta in
+    // questa sessione: un livello sbloccato non si richiude mai.
+    if (nextLevel > (levelCache.get(gameName) || 1)) {
         levelCache.set(gameName, nextLevel);
         renderLevelLadder(gameName, containerElement, onLevelSelect, true, options);
     }
@@ -34,6 +66,7 @@ export function unlockNextLevel(gameName, currentLevel) {
     if (completedLevel >= maxLevel) {
         const nextLevel = completedLevel + 1;
         levelCache.set(gameName, nextLevel);
+        writeLocalLevel(gameName, nextLevel);
         setPreference(prefKey(gameName), nextLevel);
     }
 }
