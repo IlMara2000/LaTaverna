@@ -276,7 +276,9 @@ export function initPoker(container) {
         if (disposed || isOnline() || !match || match.over || match.hand.over) return;
         const seat = match.hand.toAct;
         if (seat === 0) return;
-        const skill = pokerSkillForLevel(match.level);
+        // I bot giocano sempre al massimo: nessun errore di lettura, pressione
+        // da tavolo reale, niente difficoltà progressiva d'allenamento.
+        const skill = 1;
         let action = choosePokerAction(match, seat, skill);
         try {
             match = applyPokerAction(match, seat, action);

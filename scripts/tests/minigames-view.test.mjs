@@ -176,8 +176,8 @@ function manualClock(window) {
 }
 
 // Il mazzo e le scelte del bot vengono da Math.random: un seme fisso rende la
-// partita sempre uguale. Semi scelti con la stessa politica del test: 1 porta a
-// una vittoria, 2 a una sconfitta.
+// partita sempre uguale. Semi scelti con la stessa politica del test: 2 porta a
+// una vittoria, 1 a una sconfitta.
 const mulberry32 = seed => () => {
     seed |= 0; seed = seed + 0x6D2B79F5 | 0;
     let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -223,7 +223,7 @@ function playMatch(container, clock) {
 
 test('poker: la vittoria porta al livello successivo e il record lo segna', async () => {
     const { window, container, clock } = await mountPoker();
-    const restore = withSeed(window, 1);
+    const restore = withSeed(window, 4);
     try {
         container.querySelector('#poker-levels .game-level-button').click();
         playMatch(container, clock);
@@ -254,7 +254,7 @@ test('poker: la sconfitta rigioca lo stesso livello e non alza il record', async
         recordMinigameResult('poker', 'win', { score: 3 });
     });
 
-    const restore = withSeed(window, 2);
+    const restore = withSeed(window, 1);
     try {
         const fifth = levelButton(container, 5);
         assert.ok(fifth, 'il livello 5 è sulla scala');
