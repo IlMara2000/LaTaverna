@@ -290,7 +290,7 @@ html[data-theme="amethyst"] #ui .magic-viewer :is(.mv-search, .mv-deck-filter) i
 #ui .mv-chat-body :is(ul,ol) { margin:0 0 6px 18px; }
 #ui .mv-chat-body pre { overflow:auto; padding:10px 12px; border-radius:10px; background:#2a1b36; color:#f3e9fb; font-size:12px; line-height:1.5; }
 #ui .mv-chat-import { justify-self:start; margin-top:6px; min-height:34px; padding:0 12px; border:1px solid #b98cd6; border-radius:10px; color:#4c2a66; background:linear-gradient(145deg,#fff,#f6eefb); font-size:12px; font-weight:700; cursor:pointer; }
-/* Selettore specialisti Oracolo (Carl/Trisha/Jake/Oracolo) e pack giornalieri. */
+/* Selettore specialisti Oracolo (i sette agenti e l'Oracolo generale) e pack giornalieri. */
 #ui .mv-chat-specialists { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
 #ui .mv-chat-specialist { display:grid; gap:1px; padding:7px 12px; border:1px solid #e0cde9; border-radius:12px; background:#fff; color:#5b3a73; cursor:pointer; text-align:left; }
 #ui .mv-chat-specialist strong { font-size:13px; }

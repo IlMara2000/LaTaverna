@@ -153,16 +153,20 @@ export function showMagicDashboard(container, options = {}) {
         return `<article class="mv-chat-msg is-${message.role}"><span class="mv-chat-role">${who}</span><div class="mv-chat-body">${message.role === 'user' ? esc(message.content) : renderOracleMarkdown(message.content)}</div>${list.length ? `<button type="button" class="mv-chat-import" data-chat-import="${index}">Importa ${list.length} carte nel mazzo</button>` : ''}</article>`;
     }).join('') || '<p class="mv-chat-empty">Nessun messaggio. Chiedi un mazzo nuovo o una revisione di quello aperto.</p>';
     const SPECIALISTS = [
-        { id: 'carl', label: 'Carl', role: 'costruisce mazzi' },
-        { id: 'trisha', label: 'Trisha', role: 'risponde alle regole' },
-        { id: 'jake', label: 'Jake', role: 'racconta la lore' },
+        { id: 'carl', label: 'Mastro Ferraio', role: 'costruisce mazzi' },
+        { id: 'trisha', label: 'Custode del Codice', role: 'risponde alle regole' },
+        { id: 'jake', label: 'Cantastorie', role: 'racconta la lore' },
+        { id: 'negoziante', label: 'Negoziante', role: 'prezzi e mercato' },
+        { id: 'vegente', label: 'Vegente', role: 'strategia di partita' },
+        { id: 'riproduttore', label: 'Riproduttore', role: 'stampa proxy' },
+        { id: 'sentinella', label: 'Sentinella', role: 'collezione e inventario' },
         { id: '', label: 'Oracolo', role: 'deck building generale' }
     ];
     const specialistPickerHtml = () => `<div class="mv-chat-specialists" role="radiogroup" aria-label="Chi risponde">${SPECIALISTS.map(s => `<button type="button" role="radio" aria-checked="${chatSpecialist === s.id}" data-chat-specialist="${s.id}" class="mv-chat-specialist ${chatSpecialist === s.id ? 'is-active' : ''}"><strong>${esc(s.label)}</strong><small>${esc(s.role)}</small></button>`).join('')}</div>`;
     const chatSection = () => {
         const deck = decks.find(item => item.id === activeDeckId) || decks[0];
         return `<section class="mv-panel mv-oracle-chat">
-            <div class="mv-panel-heading"><div><h2>Oracolo Magic</h2><p>Scegli chi risponde: Carl costruisce mazzi, Trisha cita le regole, Jake racconta la lore. L’Oracolo vede ${deck ? `«${esc(deck.name)}», ${deck.cards.length} carte` : 'la tua collezione'}.</p></div></div>
+            <div class="mv-panel-heading"><div><h2>Oracolo Magic</h2><p>Scegli chi risponde: il Mastro Ferraio costruisce mazzi, la Custode del Codice cita le regole, il Cantastorie racconta la lore. Il Negoziante parla di prezzi, la Vegente di strategia, il Riproduttore stampa i proxy, la Sentinella vigila sulla collezione. L’Oracolo vede ${deck ? `«${esc(deck.name)}», ${deck.cards.length} carte` : 'la tua collezione'}.</p></div></div>
             ${specialistPickerHtml()}
             <div class="mv-chat-log" id="mv-chat-log" aria-live="polite">${chatLogHtml()}</div>
             <p class="mv-build-note" id="mv-chat-error" role="status" ${chatError ? '' : 'hidden'}>${esc(chatError)}</p>
