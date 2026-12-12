@@ -25,7 +25,7 @@ export default async function handler(request,response){
                 : await callMagicDeckChat({prompt,history:body.history,context:sanitizeMagicDeckContext(body.context)});
             return sendJson(response,200,{ok:true,reply:result.reply,provider:'nvidia',model:result.model,specialist:result.specialist||null,...quota});
         }
-        const result=await callOracle({prompt,image:body.image,history:body.history,mode:body.mode==='scan'?'scan':'chat'});
+        const result=await callOracle({prompt,image:body.image,documentText:body.documentText,history:body.history,mode:body.mode==='scan'?'scan':'chat'});
         return sendJson(response,200,{ok:true,...result,...quota});
     }catch(error){
         if(error.statusCode===429)response.setHeader('Retry-After',String(Math.ceil((error.retryAfterMs||5000)/1000)));

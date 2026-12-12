@@ -1,7 +1,7 @@
 import {recordActivity} from '../services/communityMetrics.js';
 import {navigateTo} from '../services/appNavigation.js';
 import {updateSidebarContext} from '../components/layout/Sidebar.js';
-import {postOracle,readOracleImage} from '../services/oracleClient.js';
+import {postOracle,readOracleImage,readOraclePdfText} from '../services/oracleClient.js';
 import { FileUploadButton } from '../components/FileUploadButton.js';
 import {esc,safeUrl} from '../services/communityUi.js';
 import {renderOracleMarkdown} from '../services/oracleMarkdown.js';
@@ -87,53 +87,46 @@ export function showOracle(container,options={}){
     updateSidebarContext('oracle');
     let history=[],busy=false,disposed=false;
     const controller=new AbortController();
-    container.innerHTML=`<main class="entry-page community-page oracle-console"><header class="oracle-bar"><button type="button" class="oracle-icon-btn" data-home aria-label="Torna alla Taverna">←</button><p class="oracle-bar-title">L’Oracolo</p><span class="oracle-badge" role="button" tabindex="0" aria-label="Oracolo: trascinalo con il dito o spostalo con le frecce"><span class="oracle-puppet" aria-hidden="true">${PUPPET}</span></span></header><section id="oracle-chat" class="oracle-chat" role="log" aria-label="Conversazione con l’Oracolo" aria-live="polite">${EMPTY_HTML}</section><button type="button" id="oracle-clear" class="oracle-clear" hidden>Nuova conversazione</button><form class="oracle-composer"><label class="oracle-field"><span class="oracle-field-label">La tua domanda</span><textarea name="prompt" rows="1" maxlength="3000" required placeholder="Chiedi all’Oracolo">${esc(options.prompt||'')}</textarea></label><div class="oracle-composer-row"></div></form>
-<div id="file-upload-button"></div></main>`;
+    container.innerHTML=`<main class="entry-page community-page oracle-console"><header class="oracle-bar"><button type="button" class="oracle-icon-btn" data-home aria-label="Torna alla Taverna">←</button><p class="oracle-bar-title">L’Oracolo</p><span class="oracle-badge" role="button" tabindex="0" aria-label="Oracolo: trascinalo con il dito o spostalo con le frecce"><span class="oracle-puppet" aria-hidden="true">${PUPPET}</span></span></header><section id="oracle-chat" class="oracle-chat" role="log" aria-label="Conversazione con l’Oracolo" aria-live="polite">${EMPTY_HTML}</section><button type="button" id="oracle-clear" class="oracle-clear" hidden>Nuova conversazione</button><form class="oracle-composer"><label class="oracle-field"><span class="oracle-field-label">La tua domanda</span><textarea name="prompt" rows="1" maxlength="3000" required placeholder="Chiedi all’Oracolo">${esc(options.prompt||'')}</textarea></label><div class="oracle-composer-row"><span id="oracle-attach-slot"></span><button type="submit" class="oracle-send" aria-label="Invia la domanda">↑</button></div><div id="oracle-file-chip" class="oracle-file-chip" hidden></div><p id="oracle-status" class="community-status oracle-status" role="status"></p></form></main>`;
     const root=container.firstElementChild,form=root.querySelector('form'),status=root.querySelector('#oracle-status'),stream=root.querySelector('#oracle-chat'),textarea=form.elements.prompt,clearButton=root.querySelector('#oracle-clear');
-    // Initialize the FileUploadButton component
-    // Use closure-scoped variable instead of global
     let lastSelectedFile;
-    const fileUploadButtonContainer = root.querySelector('#file-upload-button');
+    const fileChip=root.querySelector('#oracle-file-chip');
+    const showFileChip=()=>{
+        fileChip.hidden=!lastSelectedFile;
+        fileChip.textContent='';
+        if(!lastSelectedFile)return;
+        const label=document.createElement('span');
+        label.textContent=`${lastSelectedFile.name} (${(lastSelectedFile.size/1024).toFixed(1)} KB)`;
+        const remove=document.createElement('button');
+        remove.type='button';remove.className='oracle-file-chip-remove';remove.setAttribute('aria-label','Togli l’allegato');remove.textContent='×';
+        remove.onclick=()=>{lastSelectedFile=undefined;showFileChip();status.textContent='';};
+        fileChip.append(label,remove);
+    };
     const fileUploadButton = FileUploadButton({
       onFileSelect: async (file) => {
-        // Validate file
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-        const isImage = allowedTypes.includes(file.type);
-        const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+        const isImage = ['image/jpeg','image/png','image/webp'].includes(file.type);
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
         if (!isImage && !isPdf) {
           status.textContent = 'Formato non supportato. Usa JPG, PNG, WebP o PDF.';
           return;
         }
-        if (file.size > 10 * 1024 * 1024) {
-          status.textContent = 'File troppo grande. Massimo 10 MB.';
+        if (isImage && file.size > 2 * 1024 * 1024) {
+          status.textContent = 'Foto troppo grande. Massimo 2 MB.';
           return;
         }
-        // Show preview
-        if (isImage) {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const img = document.createElement('img');
-            img.src = e.target.result;
-            img.style.maxWidth = '200px';
-            img.style.maxHeight = '200px';
-            img.style.borderRadius = '4px';
-            img.style.marginTop = '8px';
-            stream.prepend(img);
-          };
-          reader.readAsDataURL(file);
+        if (isPdf && file.size > 10 * 1024 * 1024) {
+          status.textContent = 'PDF troppo grande. Massimo 10 MB.';
+          return;
         }
-        // Store the file in closure scope
         lastSelectedFile = file;
-        // Reset the file input so the same file can be re-chosen
         fileUploadButton.getFileInput().value = '';
-        status.textContent = `File caricato: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        status.textContent = '';
+        showFileChip();
       },
-      accept: 'image/*,application/pdf',
-      hint: 'JPG, PNG, WebP - fino a 10MB, PDF supportato',
+      accept: 'image/jpeg,image/png,image/webp,application/pdf,.pdf',
+      hint: 'JPG, PNG, WebP fino a 2 MB · PDF fino a 10 MB',
     });
-    if (fileUploadButtonContainer) {
-      fileUploadButtonContainer.appendChild(fileUploadButton);
-    }
+    root.querySelector('#oracle-attach-slot').appendChild(fileUploadButton);
     const releaseBadge=makeBadgeDraggable(root.querySelector('.oracle-badge'));
     const showEmpty=()=>{stream.innerHTML=EMPTY_HTML;bindExamples();clearButton.hidden=true;};
     const addMessage=(role,text)=>{
@@ -161,33 +154,23 @@ export function showOracle(container,options={}){
     clearButton.onclick=()=>{if(busy)return;history=[];showEmpty();status.textContent='Conversazione svuotata.';textarea.focus();};
     form.onsubmit=async event=>{
         event.preventDefault();if(busy||!form.reportValidity())return;
-        busy=true;const button=form.querySelector('[type=submit]');button.disabled=true;clearButton.disabled=true;status.textContent='L’Oracolo sta consultando i suoi appunti…';
+        busy=true;const button=form.querySelector('[type=submit]');button.disabled=true;clearButton.disabled=true;fileUploadButton.setDisabled(true);status.textContent='L’Oracolo sta consultando i suoi appunti…';
         try{
             const prompt=textarea.value.trim();
-            const file = lastSelectedFile;
-            let image;
-            // If we have an image file, convert to data URL
-            if (file && file.type.startsWith('image/')) {
-                image = await readOracleImage(file);
-            } else {
-                image = undefined;
-            }
-            // For PDF files, pass the file object to the API
-            const payload = {prompt, image, history};
-            if (file && file.name.toLowerCase().endsWith('.pdf')) {
-                payload.pdfFile = true;
-            }
-            const result=await postOracle('/api/oracle/chat', payload, {signal:controller.signal});
+            const file=lastSelectedFile;
+            let image,documentText;
+            if(file?.type.startsWith('image/'))image=await readOracleImage(file);
+            else if(file)documentText=await readOraclePdfText(file);
+            const result=await postOracle('/api/oracle/chat',{prompt,image,documentText,history},{signal:controller.signal});
             if(disposed)return;
             void recordActivity('oracle_answered');
-            addMessage('user',prompt+(file?'\n[Foto allegata]':''));addMessage('assistant',result.reply);
+            addMessage('user',prompt+(file?`\n[Allegato: ${file.name}]`:''));addMessage('assistant',result.reply);
             history.push({role:'user',content:prompt},{role:'assistant',content:result.reply});history=history.slice(-8);
             textarea.value='';status.textContent=formatOracleQuota(result.remaining);
-            // Clear the closure-scoped file reference after submission
-            lastSelectedFile = undefined;
+            lastSelectedFile=undefined;showFileChip();
             textarea.focus();
         }catch(error){if(!disposed)status.textContent=error.message;}
-        finally{busy=false;if(!disposed){button.disabled=false;clearButton.disabled=false;}}
+        finally{busy=false;if(!disposed){button.disabled=false;clearButton.disabled=false;fileUploadButton.setDisabled(false);}}
     };
     window.__communityCleanup=()=>{disposed=true;controller.abort();history=[];releaseBadge();};
 }
