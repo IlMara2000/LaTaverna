@@ -6,6 +6,7 @@ import { loadPokerMatch, savePokerMatch, clearPokerMatch } from '../../services/
 import { getRoomParticipants, getMinigameClientId, getMinigameRoomByCode, updateMinigameRoomData } from '../../services/minigameMultiplayer.js';
 import { bindOnlineModeButton } from './onlineModeButton.js';
 import { connectOnlineGame } from './onlineGameSession.js';
+import { isPresent } from './onlineMatchProtocol.js';
 import {
     pokerSuit, pokerRankLabel, pokerCardName, createPokerMatch, startPokerHand,
     applyPokerAction, choosePokerAction, pokerLegalActions, pokerHandLabel,
@@ -20,6 +21,11 @@ const BOT_DELAY = 700;
 const ONLINE_SEATS = 5;
 // Un attimo prima di dare le carte: chi preme ONLINE nello stesso momento entra.
 const LOBBY_DELAY = 800;
+// Il posto in lista vale con un battito recente: una scheda chiusa non deve
+// tenere fermo un posto. La pagina chiusa non riesce a scrivere (la richiesta
+// viene annullata), quindi senza battito il posto scade dopo pochi secondi.
+const LOBBY_BEAT = 3000;
+const LOBBY_TTL = 18000;
 
 const RULES = `
     <p>Texas Hold’em a <b>cinque posti</b>: tu contro quattro avversari, tutti con <b>1000 gettoni</b>. Resti in gioco finché hai gettoni: vince chi prende tutto.</p>
@@ -482,26 +488,49 @@ export function initPoker(container) {
         if (outside) outside.textContent = text;
     };
 
+    /** Le voci di `pokerLobby`, anche nel vecchio formato (solo l'id). */
+    const lobbyEntries = data => (Array.isArray(data?.pokerLobby) ? data.pokerLobby : [])
+        .map(entry => (typeof entry === 'string' ? { id: entry, at: 0 } : entry))
+        .filter(entry => entry && typeof entry.id === 'string' && entry.id);
+
     /** I clienti della stanza che hanno premuto ONLINE, nell'ordine di arrivo. */
     function lobbyPlayers(room) {
         const participants = getRoomParticipants(room);
-        const list = Array.isArray(room?.data?.pokerLobby) ? room.data.pokerLobby : [];
-        return list.filter(id => participants.includes(id)).slice(0, ONLINE_SEATS);
+        const now = Date.now();
+        const ids = lobbyEntries(room?.data)
+            .filter(entry => participants.includes(entry.id) && now - (Number(entry.at) || 0) < LOBBY_TTL)
+            .map(entry => entry.id);
+        return [...new Set(ids)].slice(0, ONLINE_SEATS);
     }
+
+    /** Scrive o rinfresca il proprio posto: fermo da troppo, il posto si libera. */
+    const sitInLobby = (room, clientId) => updateMinigameRoomData(room.code, data => {
+        const entries = lobbyEntries(data);
+        const at = Date.now();
+        const mine = entries.find(entry => entry.id === clientId);
+        if (mine) mine.at = at; else entries.push({ id: clientId, at });
+        return { ...data, pokerLobby: entries };
+    });
 
     /**
      * Un posto spetta solo a chi preme ONLINE. Nella stanza possono stare
      * persone ferme: se contassero, il tavolo aspetterebbe il loro turno e
      * bloccherebbe tutti.
      */
-    function startOnline(room) {
-        online = { seat: 0, stop: null, cancelled: false, left: false, clientId: getMinigameClientId() };
+    function startOnline(room, reset = null) {
+        online = { seat: 0, stop: null, cancelled: false, left: false, retry: reset, clientId: getMinigameClientId() };
         const handle = online;
         recorded = true;
         level = 1;
         bind('help').hidden = true;
         onlineNote('Cerco gli altri giocatori che hanno premuto ONLINE…');
         void joinOnlineLobby(room, handle);
+        // Scheda chiusa o pagina cambiata: prova a liberare subito il posto.
+        // Se la richiesta non parte, il posto scade senza battito (LOBBY_TTL).
+        const win = globalThis.window;
+        const drop = () => leaveOnlineLobby(room, handle);
+        win?.addEventListener?.('pagehide', drop);
+        handle.unbind = () => win?.removeEventListener?.('pagehide', drop);
         return () => leaveOnlineLobby(room, handle);
     }
 
@@ -510,33 +539,40 @@ export function initPoker(container) {
         if (handle.left) return;
         handle.left = true;
         handle.cancelled = true;
+        handle.unbind?.();
         handle.stop?.();
         void updateMinigameRoomData(room.code, data => ({
             ...data,
-            pokerLobby: (data.pokerLobby || []).filter(id => id !== handle.clientId)
+            pokerLobby: lobbyEntries(data).filter(entry => entry.id !== handle.clientId)
         })).catch(() => {});
     }
 
     async function joinOnlineLobby(room, handle) {
         let latest = room;
+        let beatAt = 0;
         try {
             // La lista sta nella stanza, così ogni client conta gli stessi posti.
-            const result = await updateMinigameRoomData(room.code, data => ({
-                ...data,
-                pokerLobby: [...new Set([...(data.pokerLobby || []), handle.clientId])]
-            }));
+            const result = await sitInLobby(room, handle.clientId);
+            beatAt = Date.now();
             if (result?.room) latest = result.room;
             if (result?.error) onlineNote('Connessione non disponibile. Riprovo…');
         } catch { onlineNote('Connessione non disponibile. Riprovo…'); }
 
         let previous = '';
         while (!handle.cancelled) {
-            const running = latest?.data?.onlineMatch?.gameId === 'poker' ? latest.data.onlineMatch : null;
-            if (running && !running.roster.includes(handle.clientId)) {
+            const match = latest?.data?.onlineMatch?.gameId === 'poker' ? latest.data.onlineMatch : null;
+            // Una partita vale solo se qualcuno è ancora collegato: la stanza
+            // tiene i posti di chi è uscito e non devono riaprire il tavolo.
+            const live = Boolean(match?.presence?.some(time => isPresent(time)));
+            const seated = Boolean(match?.roster?.includes(handle.clientId));
+            if (live && !seated) {
                 onlineNote('Il tavolo è già partito con altri giocatori. Riprova quando si chiude.');
+                // Chi resta fuori non tiene un posto in lista e può riprovare.
+                leaveOnlineLobby(room, handle);
+                handle.retry?.();
                 return;
             }
-            const players = (running ? running.roster : lobbyPlayers(latest)).slice(0, ONLINE_SEATS);
+            const players = (live && seated ? match.roster : lobbyPlayers(latest)).slice(0, ONLINE_SEATS);
             if (players.length >= 2 && players.join() === previous) {
                 openOnlineTable(latest, players, handle);
                 return;
@@ -548,8 +584,14 @@ export function initPoker(container) {
             await new Promise(resolve => setTimeout(resolve, LOBBY_DELAY));
             if (handle.cancelled) return;
             try {
-                const result = await getMinigameRoomByCode(room.code);
-                if (result?.room) latest = result.room;
+                if (Date.now() - beatAt > LOBBY_BEAT) {
+                    const beat = await sitInLobby(room, handle.clientId);
+                    beatAt = Date.now();
+                    if (beat?.room) latest = beat.room;
+                } else {
+                    const result = await getMinigameRoomByCode(room.code);
+                    if (result?.room) latest = result.room;
+                }
             } catch { /* riprovo al giro dopo */ }
         }
     }
@@ -640,7 +682,7 @@ export function initPoker(container) {
             gameName: 'Poker',
             minPlayers: 2,
             maxPlayers: ONLINE_SEATS,
-            onConnected: room => startOnline(room)
+            onConnected: (room, reset) => startOnline(room, reset)
         });
 
     // La lettura va fatta prima del primo `render()`: con la partita a null quel

@@ -113,6 +113,8 @@ const opponentSeats = container => container.querySelectorAll('.pk-seat-opponent
 const opponentNames = container => [...container.querySelectorAll('.pk-seat-opponent .pk-seat-copy b')]
     .map(node => node.textContent);
 const lobby = () => room.data.pokerLobby || [];
+/** La lista tiene {id, at}: il vecchio formato era il solo id. */
+const lobbyIds = () => lobby().map(entry => (typeof entry === 'string' ? entry : entry.id));
 
 /** Monta il poker e preme ONLINE: il tavolo può non essere ancora aperto. */
 async function openClient(clientId) {
@@ -131,7 +133,7 @@ async function openClient(clientId) {
 
 /** Aspetta che il client abbia letto la sua identità e sia entrato in lista. */
 async function waitRegistered(clientId) {
-    await until(() => lobby().includes(clientId), `${clientId} entra nella lista di chi preme ONLINE`);
+    await until(() => lobbyIds().includes(clientId), `${clientId} entra nella lista di chi preme ONLINE`);
 }
 
 /** Aspetta che il tavolo compaia: prima il client cerca gli altri. */
@@ -299,6 +301,103 @@ test('poker online: tre persone fanno un tavolo da tre posti e ricevono tutte le
         await disposeClient(a);
         await disposeClient(b);
         await disposeClient(c);
+    }
+});
+
+test('poker online: i posti vecchi non riaprono un tavolo fantasma', async () => {
+    makeRoom(['client-a', 'client-b']);
+    // Una partita rimasta nella stanza: i due giocatori sono già usciti.
+    room.data.onlineMatch = {
+        id: 'partita-vecchia', gameId: 'poker', roster: ['client-a', 'client-b'],
+        revision: 4, mode: 'turns', state: {}, presence: [null, null]
+    };
+    const a = await openClient('client-a');
+    await waitRegistered('client-a');
+    let b = null;
+
+    try {
+        // A preme ONLINE da solo: la partita vecchia non conta.
+        await until(() => /preme ONLINE/.test(onlineNote(a.container)), 'A aspetta un altro giocatore');
+        assert.equal(tableOpen(a.container), false, 'nessun tavolo con i posti vecchi');
+        assert.equal(opponentSeats(a.container), 0, 'nessun avversario fantasma');
+
+        b = await openClient('client-b');
+        await waitRegistered('client-b');
+        await waitTable(a);
+        await waitTable(b);
+
+        assert.notEqual(room.data.onlineMatch.id, 'partita-vecchia', 'la stanza apre una partita nuova');
+        assert.deepEqual(room.data.onlineMatch.roster, ['client-a', 'client-b']);
+        assert.equal(opponentSeats(a.container), 1);
+        await until(() => canMove(a), 'A può parlare');
+        moveButton(a.container).click();
+        await until(() => canMove(b), 'B riceve la mossa');
+    } finally {
+        await disposeClient(a);
+        if (b) await disposeClient(b);
+    }
+});
+
+test('poker online: chi trova il tavolo già partito esce dalla lista', async () => {
+    makeRoom(['client-a', 'client-b', 'client-c']);
+    const a = await openClient('client-a');
+    await waitRegistered('client-a');
+    const b = await openClient('client-b');
+    await waitRegistered('client-b');
+    let c = null;
+
+    try {
+        await waitTable(a);
+        await waitTable(b);
+
+        c = await openClient('client-c');
+        await until(() => /già partito/.test(onlineNote(c.container)), 'C legge che il tavolo è partito');
+        await until(() => !lobbyIds().includes('client-c'), 'C non tiene un posto in lista');
+        assert.equal(tableOpen(c.container), false, 'C non entra al tavolo');
+        assert.deepEqual(room.data.onlineMatch.roster, ['client-a', 'client-b'], 'il tavolo resta a due');
+
+        // Il pulsante torna premibile: C può riprovare senza uscire dal poker.
+        const onlineButton = c.container.querySelector('#poker-online-mode');
+        await until(() => !onlineButton.disabled, 'il pulsante ONLINE torna attivo');
+        onlineButton.click();
+        await until(() => !onlineButton.disabled, 'il pulsante torna attivo anche al secondo rifiuto');
+        await until(() => !lobbyIds().includes('client-c'), 'C esce di nuovo dalla lista');
+        assert.equal(tableOpen(c.container), false, 'C non apre un tavolo');
+    } finally {
+        await disposeClient(a);
+        await disposeClient(b);
+        if (c) await disposeClient(c);
+    }
+});
+
+test('poker online: chi chiude la pagina esce dalla lista', async () => {
+    // Due persone collegate alla stanza, ma solo A preme ONLINE.
+    makeRoom(['client-a', 'client-b']);
+    const a = await openClient('client-a');
+    await waitRegistered('client-a');
+
+    try {
+        a.window.dispatchEvent(new a.window.Event('pagehide'));
+        await until(() => !lobbyIds().includes('client-a'), 'il posto si libera alla chiusura');
+    } finally {
+        await disposeClient(a);
+    }
+});
+
+test('poker online: un posto senza battito scade e non apre un tavolo fantasma', async () => {
+    makeRoom(['client-a', 'client-b']);
+    // B ha premuto ONLINE molto tempo fa e non manda più battiti.
+    room.data.pokerLobby = [{ id: 'client-b', at: Date.now() - 60000 }];
+    const a = await openClient('client-a');
+    await waitRegistered('client-a');
+
+    try {
+        await until(() => /preme ONLINE/.test(onlineNote(a.container)), 'A aspetta un altro giocatore');
+        assert.equal(tableOpen(a.container), false, 'il posto scaduto non apre il tavolo');
+        assert.equal(opponentSeats(a.container), 0, 'nessun avversario fantasma');
+        assert.equal(room.data.onlineMatch, undefined, 'la stanza non crea partite da sola');
+    } finally {
+        await disposeClient(a);
     }
 });
 

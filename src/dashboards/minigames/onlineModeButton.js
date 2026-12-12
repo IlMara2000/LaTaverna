@@ -69,6 +69,15 @@ export function bindOnlineModeButton(container, {
         stopGame?.();
         if (button) button.disabled = false;
     };
+    // Il gioco può rinunciare senza dare le carte (tavolo già partito):
+    // il pulsante torna premibile invece di restare spento.
+    const reset = () => {
+        if (cancelled) return;
+        started = false;
+        busy = false;
+        stopGame = null;
+        if (button) button.disabled = false;
+    };
     const handleRoom = room => {
         if (cancelled || started) return;
         if (!room || room.status === 'closed') {
@@ -90,7 +99,7 @@ export function bindOnlineModeButton(container, {
         started = true;
         stopWaiting();
         setStatus(`${gameName}: collegamento al giocatore…`);
-        stopGame = onConnected(room);
+        stopGame = onConnected(room, reset);
     };
     const startOnline = async () => {
         if (busy || cancelled || started) return;
