@@ -5,6 +5,10 @@
  * tocca il DOM. Il livello di difficoltà non vive qui: il tavolo passa la
  * precisione dell'Oste (0–1) a `choosePokerAction`, così la scala dei livelli
  * resta quella condivisa degli altri giochi.
+ *
+ * La curva della precisione invece è del poker: `pokerSkillForLevel` la porta
+ * da 0.35 a 0.95 in dieci livelli. Il passo condiviso (0.005) impiegava 120
+ * livelli, quindi la scala prometteva un Oste più difficile che non arrivava.
  */
 
 export const POKER_SUITS = [
@@ -18,6 +22,24 @@ export const POKER_RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 export const SMALL_BLIND = 10;
 export const BIG_BLIND = 20;
 export const STARTING_STACK = 1000;
+
+export const POKER_SKILL_START = 0.35;
+export const POKER_SKILL_TOP = 0.95;
+export const POKER_SKILL_LEVELS = 10;
+export const POKER_SKILL_STEP = (POKER_SKILL_TOP - POKER_SKILL_START) / POKER_SKILL_LEVELS;
+
+/**
+ * Precisione dell'Oste al livello dato: livello 1 = 0.35, livello 11 = 0.95,
+ * poi resta al massimo. Arrotondata a tre decimali per non trascinare rumore
+ * di virgola mobile nei test e nelle etichette.
+ */
+export function pokerSkillForLevel(level) {
+    const numeric = Math.floor(Number(level));
+    const steps = Number.isFinite(numeric)
+        ? Math.min(POKER_SKILL_LEVELS, Math.max(0, numeric - 1))
+        : 0;
+    return Math.round((POKER_SKILL_START + steps * POKER_SKILL_STEP) * 1000) / 1000;
+}
 
 const RANK_LABELS = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 const HAND_NAMES = ['Carta alta', 'Coppia', 'Doppia coppia', 'Tris', 'Scala', 'Colore', 'Full', 'Poker', 'Scala a colore'];
@@ -159,7 +181,9 @@ export function pokerLegalActions(match, seat = match?.hand?.toAct) {
     return {
         toCall: Math.max(0, Math.min(toCall, stack)),
         canCheck: toCall <= 0,
-        canRaise: maxTo > highest,
+        // Contro un avversario in all-in non si rilancia: senza questo
+        // controllo il pulsante resta attivo e al tocco dà errore.
+        canRaise: maxTo > highest && match.stacks[1 - seat] > 0,
         minRaiseTo: Math.min(maxTo, minTo),
         potRaiseTo: Math.min(maxTo, Math.max(minTo, highest + Math.max(minRaise, potAfterCall)))
     };

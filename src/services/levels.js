@@ -84,7 +84,10 @@ export function renderLevelLadder(gameName, containerElement, onLevelSelect, hyd
     visibleLevels.forEach((level) => {
         const btn = document.createElement('button');
         const isCurrent = level === maxLevel;
-        const difficultyIncrease = ((level - 1) * LEVEL_DIFFICULTY_STEP * 100).toFixed(1);
+        // Un gioco può avere una curva più ripida del passo condiviso: il
+        // poker passa `options.step` per non dire «+0.5%» quando sale del 6%.
+        const step = Number(options.step) > 0 ? Number(options.step) : LEVEL_DIFFICULTY_STEP;
+        const difficultyIncrease = ((level - 1) * step * 100).toFixed(1);
         btn.className = `game-level-button ${isCurrent ? 'active' : 'past'}`;
         btn.setAttribute('aria-label', `Livello ${level}, difficoltà aumentata del ${difficultyIncrease}%`);
         btn.innerHTML = `

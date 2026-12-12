@@ -10,7 +10,8 @@ import {
     POKER_SUITS, POKER_RANKS, SMALL_BLIND, BIG_BLIND, STARTING_STACK,
     createPokerDeck, evaluatePokerHand, comparePokerHands, bestPokerHand,
     pokerHandStrength, pokerLegalActions, createPokerMatch, startPokerHand,
-    applyPokerAction, choosePokerAction
+    applyPokerAction, choosePokerAction,
+    pokerSkillForLevel, POKER_SKILL_START, POKER_SKILL_TOP, POKER_SKILL_LEVELS, POKER_SKILL_STEP
 } from '../../src/dashboards/minigames/pokerEngine.js';
 
 const card = (rank, suit = 'spades') => ({ id: `${suit}-${rank}`, suit, rank });
@@ -300,4 +301,39 @@ test('cento partite complete con l’Oste: nessun errore e gettoni sempre in tav
         assert.ok(match.stacks[0] === 0 || match.stacks[1] === 0, 'un giocatore resta senza gettoni');
     }
     assert.ok(hands > 100, `mani giocate: ${hands}`);
+});
+
+test('la precisione dell’Oste sale del 6% a vittoria e arriva al massimo al livello 11', () => {
+    assert.ok(Math.abs(POKER_SKILL_STEP - 0.06) < 1e-9, `passo: ${POKER_SKILL_STEP}`);
+    assert.equal(POKER_SKILL_LEVELS, 10);
+    assert.equal(pokerSkillForLevel(1), POKER_SKILL_START);
+    assert.equal(pokerSkillForLevel(2), 0.41);
+    assert.equal(pokerSkillForLevel(6), 0.65);
+    assert.equal(pokerSkillForLevel(POKER_SKILL_LEVELS + 1), POKER_SKILL_TOP, 'al livello 11 è al massimo');
+    assert.equal(pokerSkillForLevel(40), POKER_SKILL_TOP, 'oltre il livello 11 non cresce più');
+    assert.equal(pokerSkillForLevel(0), POKER_SKILL_START, 'un livello non valido parte dal minimo');
+    assert.equal(pokerSkillForLevel(Number.NaN), POKER_SKILL_START);
+
+    // Dieci vittorie, dieci salti: ogni livello deve essere più difficile del
+    // precedente, altrimenti la scala promette una cosa che non succede.
+    for (let level = 1; level <= POKER_SKILL_LEVELS; level += 1) {
+        const here = pokerSkillForLevel(level);
+        const next = pokerSkillForLevel(level + 1);
+        assert.ok(next > here, `il livello ${level + 1} è più difficile del ${level}`);
+        assert.ok(Math.abs((next - here) - POKER_SKILL_STEP) < 1e-9, 'il salto è sempre lo stesso');
+    }
+});
+
+test('con l’Oste in all-in il rilancio non è offerto, solo chiamata o ritiro', () => {
+    const match = createPokerMatch(1, randomFrom(4));
+    match.stacks = [1000, 0];
+    match.hand.bets = [100, 1000];
+    match.hand.toAct = 0;
+
+    const legal = pokerLegalActions(match, 0);
+    assert.equal(legal.canRaise, false, 'senza gettoni davanti non c’è rilancio da fare');
+    assert.equal(legal.toCall, 900, 'la chiamata copre solo quello che l’Oste ha davanti');
+    assert.equal(legal.canCheck, false);
+    // Il motore resta severo: chi prova comunque a rilanciare riceve l'errore.
+    assert.throws(() => applyPokerAction(match, 0, { type: 'raise', to: 500 }), /all-in/);
 });

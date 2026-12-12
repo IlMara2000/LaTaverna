@@ -1,10 +1,11 @@
 import { setExperienceTheme } from '../../services/experienceTheme.js';
 import { updateSidebarContext } from '../../components/layout/Sidebar.js';
-import { getLevelDifficultyChance, getUnlockedLevel, renderLevelLadder, unlockNextLevel } from '../../services/levels.js';
+import { getUnlockedLevel, renderLevelLadder, unlockNextLevel } from '../../services/levels.js';
 import { recordMinigameResult, renderMinigameRecordLine } from '../../services/minigameRecords.js';
 import {
     pokerSuit, pokerRankLabel, pokerCardName, createPokerMatch, startPokerHand,
-    applyPokerAction, choosePokerAction, pokerLegalActions, pokerHandLabel
+    applyPokerAction, choosePokerAction, pokerLegalActions, pokerHandLabel,
+    pokerSkillForLevel, POKER_SKILL_STEP, POKER_SKILL_TOP
 } from './pokerEngine.js';
 import './poker.css';
 
@@ -182,9 +183,9 @@ export function initPoker(container) {
     function runBot() {
         timer = null;
         if (disposed || !match || match.over || match.hand.over || match.hand.toAct !== 1) return;
-        const skill = getLevelDifficultyChance(match.level, 0.35, 0.95);
-        // L'Oste usa la precisione del livello condiviso: più livelli vinti,
-        // più spesso legge la mano giusta invece di scegliere a caso.
+        const skill = pokerSkillForLevel(match.level);
+        // L'Oste usa la precisione del livello: sale del 6% a vittoria e arriva
+        // al massimo al livello 11 (vedi `pokerSkillForLevel`).
         let action = choosePokerAction(match, 1, skill);
         try {
             match = applyPokerAction(match, 1, action);
@@ -287,7 +288,7 @@ export function initPoker(container) {
             const won = match.winner === 0;
             bind('result-title').textContent = won ? 'Hai svuotato il tavolo!' : 'L’Oste ti ha battuto';
             bind('result-copy').textContent = won
-                ? `Hai vinto il livello ${match.level}. Il livello ${match.level + 1} è sbloccato: l’Oste gioca meglio.`
+                ? `Hai vinto il livello ${match.level}. Il livello ${match.level + 1} è sbloccato: ${pokerSkillForLevel(match.level + 1) >= POKER_SKILL_TOP ? 'l’Oste gioca già al suo massimo.' : 'l’Oste gioca meglio.'}`
                 : `Il livello ${match.level} resta aperto. Rigiocalo quando vuoi.`;
             bind('record').textContent = renderMinigameRecordLine('poker');
             const nextButton = bind('result').querySelector('[data-action="next-match"]');
@@ -340,7 +341,7 @@ export function initPoker(container) {
     observer.observe(container, { childList: true });
 
     root.addEventListener('click', onClick);
-    renderLevelLadder('poker', query('#poker-levels'), selected => startGame(selected), false, { windowSize: 3 });
+    renderLevelLadder('poker', query('#poker-levels'), selected => startGame(selected), false, { windowSize: 3, step: POKER_SKILL_STEP });
     render();
 
     return () => {

@@ -88,3 +88,18 @@ test('il livello non scende: rigiocare un livello vecchio non chiude quello nuov
     unlockNextLevel('poker', 2);
     assert.equal(readLocal().poker, 5, 'la copia locale resta al 5');
 });
+
+test('ogni gioco può dichiarare il passo della sua scala: il poker dice +6.0%', async () => {
+    localStorage.clear();
+    seedLocal({ poker: 2 });
+    const { renderLevelLadder } = await openSession();
+    const label = element => element.querySelectorAll('.game-level-button')[1].textContent.replace(/\s+/g, ' ');
+
+    const shared = document.createElement('div');
+    renderLevelLadder('poker', shared, () => {});
+    assert.match(label(shared), /\+0\.5%/, 'senza passo proprio resta il passo condiviso');
+
+    const own = document.createElement('div');
+    renderLevelLadder('poker', own, () => {}, false, { step: 0.06 });
+    assert.match(label(own), /\+6\.0%/, 'il poker dichiara il suo passo');
+});
