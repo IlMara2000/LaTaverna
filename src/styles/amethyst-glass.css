@@ -51,32 +51,23 @@ html[data-theme="amethyst"] #app { background: transparent !important; }
 @keyframes crystal-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes crystal-sheen { from { transform: translateX(-130%) skewX(-20deg); } to { transform: translateX(240%) skewX(-20deg); } }
 
-/* Cards and major panes share one material across synchronous and lazy routes. */
+/* Cards and major panes share one material across synchronous and lazy routes.
+   Qui restano SOLO i tavoli da gioco, che hanno una superficie piena propria.
+   Le superfici UI (card, pannelli, manuali, lettura) sono dichiarate una volta
+   sola in liquid-glass.css, che è l'unico strato del materiale ametista e
+   viene caricato dopo: ripetere qui sfondo, bordo, raggio e ombra creava solo
+   due valori da tenere allineati a mano (e il secondo, più specifico di
+   `!important`, vinceva sempre). */
 html[data-theme="amethyst"] :is(
-    .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
-    .profile-glass-card, .settings-profile-preview,
-    .settings-group, .settings-device-info, .settings-form,
-    .music-playlist, .music-note, .music-player,
-    .minigame-multiplayer-panel, .config-card, .game-setup-card,
-    .dnd-hero, .dnd-panel, .dnd-list-card, .dnd-empty, .dnd-card,
-    .manual-library, .manual-section-browser, .manual-search-result,
-    .manual-complete-section, .manual-book-reader,
-    .dnd-tools-heading, .dnd-tool-card, .dnd-tool-view, .dnd-reference-controls,
-    .dnd-reference-browser, .dnd-ability-workbench, .dnd-encounter-builder,
-    .dnd-encounter-result, .dnd-cr-form, .dnd-cr-result, .dnd-loot-controls,
-    .dnd-loot-result, .dnd-initiative-board, .dnd-dm-widget,
-    .reading-welcome, .reading-shelf, .reading-collection,
-    .briscola-table, .scopa-board, .scopa-welcome, .solitario-table,
-    .blocks-hud, .blocks-help, .blocks-board-shell,
-    .tictactoe-board-frame, .game-chess-board-frame, .game-dama-board
+    .briscola-table, .scopa-board, .solitario-table,
+    .blocks-board-shell, .tictactoe-board-frame,
+    .game-chess-board-frame, .game-dama-board
 ) {
     background: var(--crystal-glass) !important;
     border: 1px solid var(--glass-border);
     border-radius: var(--crystal-radius) !important;
     box-shadow: var(--crystal-shadow) !important;
 }
-/* No backdrop-filter here: liquid-glass.css owns the card material and is
-   loaded after this file, so a `none` declared here only loses the tie. */
 
 /* Nested panels: the blur stays with liquid-glass, since the glass material
    is the one that owns backdrop-filter on cards. */

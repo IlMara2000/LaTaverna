@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Agentic Liquid Glass — demo</title>
+<link rel="stylesheet" href="../assets/liquid-glass.css" />
+<style>
+    :root {
+        color-scheme: dark;
+        --bg: #0b0710;
+        --violet: #6b3fa0;
+        --amethyst: #c9b8e4;
+        --gold: #ffc93c;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+        display: grid;
+        place-items: center;
+        padding: 28px 18px;
+        overflow: auto;
+        color: #f7f5ef;
+        background: var(--bg);
+        font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* ── Backdrop: dark liquid marble with high-contrast flowing lines ───── */
+    .backdrop {
+        position: fixed;
+        inset: -20%;
+        z-index: 0;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse 70% 60% at 20% 10%, rgb(107 63 160 / 70%), transparent 60%),
+            radial-gradient(ellipse 60% 55% at 85% 80%, rgb(255 201 60 / 22%), transparent 62%),
+            radial-gradient(ellipse 55% 45% at 60% 40%, rgb(201 184 228 / 16%), transparent 65%),
+            #0b0710;
+    }
+    .backdrop::before,
+    .backdrop::after {
+        content: "";
+        position: absolute;
+        inset: -30%;
+        background-repeat: repeat;
+    }
+    /* Thick flowing bands: the lines that must bend at the card edge. */
+    .backdrop::before {
+        background-image: repeating-linear-gradient(
+            118deg,
+            rgb(255 255 255 / 0%) 0 26px,
+            rgb(255 255 255 / 55%) 26px 29px,
+            rgb(255 255 255 / 0%) 29px 62px,
+            rgb(201 184 228 / 70%) 62px 64px,
+            rgb(255 255 255 / 0%) 64px 108px);
+        opacity: 0.55;
+        mix-blend-mode: screen;
+        animation: drift 26s linear infinite;
+    }
+    .backdrop::after {
+        background-image: repeating-linear-gradient(
+            -32deg,
+            rgb(255 201 60 / 0%) 0 40px,
+            rgb(255 201 60 / 42%) 40px 42px,
+            rgb(255 201 60 / 0%) 42px 96px);
+        opacity: 0.5;
+        animation: drift-reverse 34s linear infinite;
+    }
+    @keyframes drift {
+        from { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.1); }
+        to   { transform: translate3d(-120px, 60px, 0) rotate(4deg) scale(1.1); }
+    }
+    @keyframes drift-reverse {
+        from { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.15); }
+        to   { transform: translate3d(90px, -80px, 0) rotate(-3deg) scale(1.15); }
+    }
+
+    /* ── Shell ──────────────────────────────────────────────────────────── */
+    .stage {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        width: min(100%, 430px);
+    }
+    .stage-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+    .stage-head h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+    .stage-head p {
+        margin: 3px 0 0;
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--amethyst);
+    }
+    .toggle {
+        display: inline-flex;
+        padding: 4px;
+        border: 1px solid rgb(255 255 255 / 22%);
+        border-radius: 999px;
+        background: rgb(11 7 16 / 55%);
+        backdrop-filter: blur(8px);
+    }
+    .toggle button {
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--amethyst);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        cursor: pointer;
+    }
+    .toggle button[aria-pressed="true"] {
+        background: rgb(201 184 228 / 22%);
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
+    }
+
+    /* ── Notification cards ─────────────────────────────────────────────── */
+    .card {
+        display: grid;
+        grid-template-columns: 44px 1fr;
+        gap: 12px 13px;
+        padding: 15px 16px;
+        --lg-radius: 24px;
+        --lg-tint: rgb(16 12 24 / 30%);
+        --lg-specular: 0.7;
+        /* 1px: enough to keep the moving lines from cutting the text. */
+        --lg-blur: 1px;
+    }
+    .card-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgb(255 255 255 / 26%);
+        border-radius: 14px;
+        background: linear-gradient(140deg, rgb(201 184 228 / 30%), rgb(107 63 160 / 35%));
+        font-size: 20px;
+        line-height: 1;
+    }
+    .card-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--amethyst);
+    }
+    .card-head time { letter-spacing: 0; text-transform: none; opacity: 0.8; }
+    .card-title {
+        margin: 3px 0 2px;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #fff;
+    }
+    .card-sub {
+        margin: 0;
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: rgb(247 245 239 / 82%);
+    }
+
+    /* Comparison mode: same card, same place, plain milky blur. */
+    body.mode-blur .liquid-glass {
+        -webkit-backdrop-filter: blur(24px) saturate(1.7) brightness(0.94);
+        backdrop-filter: blur(24px) saturate(1.7) brightness(0.94);
+    }
+    body.mode-blur .liquid-glass::after { display: none; }
+    body.mode-blur .liquid-glass::before { opacity: 0.35; }
+    /* No rim: the panel becomes a soft edge, the way a plain blur reads. */
+    body.mode-blur .liquid-glass { border-color: rgb(255 255 255 / 16%); }
+
+    .hint {
+        margin: 2px 0 0;
+        font-size: 10.5px;
+        line-height: 1.6;
+        color: rgb(201 184 228 / 75%);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .backdrop::before, .backdrop::after { animation: none; }
+    }
+
+    /* Phone */
+    @media (max-width: 480px) {
+        body { padding: 20px 14px; }
+        .stage { width: 100%; }
+        .card { padding: 14px; }
+        .stage-head h1 { font-size: 14px; }
+    }
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+
+<main class="stage">
+    <header class="stage-head">
+        <div>
+            <h1>Notifiche in vetro liquido</h1>
+            <p>Sfondo scuro con linee: centro nitido, bordo netto.</p>
+        </div>
+        <div class="toggle" role="group" aria-label="Materiale">
+            <button type="button" data-mode="glass" aria-pressed="true">Vetro</button>
+            <button type="button" data-mode="blur" aria-pressed="false">CSS blur</button>
+        </div>
+    </header>
+
+    <article class="liquid-glass card">
+        <span class="card-icon" aria-hidden="true">🕯</span>
+        <div>
+            <div class="card-head"><span>Taverna</span><time>ora</time></div>
+            <h2 class="card-title">Il tavolo è pronto</h2>
+            <p class="card-sub">Tre giocatori ti aspettano nella Sala Grande. La partita inizia alle 21:00.</p>
+        </div>
+    </article>
+
+    <article class="liquid-glass card">
+        <span class="card-icon" aria-hidden="true">🔮</span>
+        <div>
+            <div class="card-head"><span>Oracolo</span><time>2 min</time></div>
+            <h2 class="card-title">Nuova risposta</h2>
+            <p class="card-sub">La lettura dei tarocchi è pronta: la carta centrale è la Stella.</p>
+        </div>
+    </article>
+
+    <article class="liquid-glass card">
+        <span class="card-icon" aria-hidden="true">🃏</span>
+        <div>
+            <div class="card-head"><span>Carte</span><time>12 min</time></div>
+            <h2 class="card-title">Scopa, turno tuo</h2>
+            <p class="card-sub">Hai preso il sette di denari. Restano due carte sul tavolo.</p>
+        </div>
+    </article>
+
+    <article class="liquid-glass card">
+        <span class="card-icon" aria-hidden="true">📜</span>
+        <div>
+            <div class="card-head"><span>Bacheca</span><time>1 h</time></div>
+            <h2 class="card-title">Sessione D&amp;D sabato</h2>
+            <p class="card-sub">Il master ha aperto il tavolo. Porta la scheda aggiornata.</p>
+        </div>
+    </article>
+
+    <p class="hint">Con «CSS blur» le linee diventano una nebbia e il bordo sparisce. Con «Vetro» restano leggibili al centro, con bordo chiaro, caustica interna e luce che segue il puntatore. Nessuna rifrazione: Chrome non passa la mappa di spostamento a <code>backdrop-filter</code>.</p>
+</main>
+
+<script type="module">
+    import { installLiquidGlass } from '../assets/liquid-glass.js';
+
+    installLiquidGlass();
+
+    const buttons = document.querySelectorAll('.toggle button');
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const mode = button.dataset.mode;
+            document.body.classList.toggle('mode-blur', mode === 'blur');
+            buttons.forEach((other) => {
+                other.setAttribute('aria-pressed', String(other === button));
+            });
+        });
+    });
+</script>
+</body>
+</html>

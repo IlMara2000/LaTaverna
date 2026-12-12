@@ -28,6 +28,7 @@ import { loadAndApplyProfileAppearance } from './services/profileAppearance.js';
 import { applyCachedAppPreferences, loadAndApplyAppPreferences } from './services/appPreferences.js';
 import { getSessionInviteFromUrl, joinSessionInvite } from './services/sessionInvites.js';
 import { initMotionPreferences, playLoaderExit } from './services/motionSystem.js';
+import { installAmethystLiquidGlass } from './services/liquidGlass.js';
 import './services/standalone.js';
 import './services/tableOrientation.js';
 
@@ -42,6 +43,8 @@ if (location.pathname.replace(/\/+$/, '') === '/carte/scippo') {
 // Prima di qualsiasi cosa che legga il consenso: banner e pulsante del footer passano da qui.
 initConsent();
 applyCachedAppPreferences();
+// Vetro liquido ametista: un filtro SVG condiviso, installato una volta sola.
+installAmethystLiquidGlass();
 const cleanupMotionPreferences = initMotionPreferences();
 if (import.meta.hot) import.meta.hot.dispose(cleanupMotionPreferences);
 

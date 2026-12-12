@@ -371,9 +371,19 @@ html[data-theme="amethyst"] #ui a:is(
 }
 
 /* ── Base liquid-glass per TUTTE le card ────────────────────────────────── */
-/* Le card della home (.taverna-scene) restano fuori di proposito: l'artwork le
+/* Un solo elenco: qui si nominano una volta tutte le superfici di vetro.
+   Le card della home (.taverna-scene) restano fuori di proposito: l'artwork le
    copre quasi del tutto, quindi una superficie chiara sopra la foto leggerebbe
-   solo come una velatura. Lì il vetro è il bordo, non il riempimento. */
+   solo come una velatura. Lì il vetro è il bordo, non il riempimento.
+
+   Niente rifrazione. Chrome ignora `feImage` dentro `backdrop-filter`: la mappa
+   arriva vuota e `url(#...)` non piega lo sfondo, sposta solo l'intera
+   superficie di `scale/2` con frange RGB costanti. Il materiale resta tinta,
+   saturazione e luce di bordo. */
+html[data-theme="amethyst"] {
+    --lg-filter-card: var(--lg-filter);
+}
+
 html[data-theme="amethyst"] :is(
     .glass-box, .glass-card, .action-card, .game-card, .login-auth-card,
     .profile-glass-card, .settings-profile-preview, .settings-group,
@@ -392,21 +402,28 @@ html[data-theme="amethyst"] :is(
 ) {
     position: relative;
     overflow: hidden;
-    backdrop-filter: var(--lg-filter);
-    -webkit-backdrop-filter: var(--lg-filter);
-    background: var(--lg-surface), rgb(20 15 27 / 56%) !important;
-    border: 1px solid var(--lg-border) !important;
-    border-radius: var(--lg-radius) !important;
-    box-shadow: var(--lg-inset), var(--lg-shadow) !important;
+    backdrop-filter: var(--lg-filter-card);
+    -webkit-backdrop-filter: var(--lg-filter-card);
+    background: var(--lg-surface), rgb(20 15 27 / 56%);
+    border: 1px solid var(--lg-border);
+    border-radius: var(--lg-radius);
+    box-shadow: var(--lg-inset), var(--lg-shadow);
     transition: background var(--lg-motion), border-color var(--lg-motion),
                 box-shadow var(--lg-motion), transform var(--lg-motion);
 }
 
-/* Rifrazione: alone luminoso angolare (solo pannelli UI, non carte da gioco) */
+/* Il profilo è una card singola: prende il raggio delle card del catalogo
+   (24px), non quello dei pannelli (18px). */
+html[data-theme="amethyst"] .profile-glass-card {
+    --lg-radius: 24px;
+}
+
+/* Alone luminoso angolare: card, pannelli e dialoghi. */
 html[data-theme="amethyst"] :is(
     .glass-box, .glass-card, .action-card, .login-auth-card,
     .profile-glass-card, .settings-group, .dnd-panel,
-    .reading-welcome, .reading-shelf
+    .reading-welcome, .reading-shelf,
+    .scopa-welcome, .briscola-modal-card, .scopa-dialog, .solitario-dialog
 )::after {
     content: "";
     position: absolute;
@@ -418,6 +435,31 @@ html[data-theme="amethyst"] :is(
     z-index: 0;
     mix-blend-mode: screen;
     opacity: 0.9;
+}
+
+/* Le card del catalogo usano già ::after per l'artwork del gioco, quindi la
+   luce va su ::before e sale sopra l'artwork (z-index 1). Il testo e la
+   freccia restano sopra la luce (z-index 2). */
+html[data-theme="amethyst"] .catalog-game-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 120% 80% at 18% 0%,
+        rgb(255 255 255 / 16%) 0%,
+        transparent 55%);
+    pointer-events: none;
+    z-index: 1;
+    mix-blend-mode: screen;
+    opacity: 0.9;
+}
+
+/* Sopra la luce restano solo testo, freccia e comandi: l'artwork del gioco
+   deve stare sotto, altrimenti copre l'alone. */
+html[data-theme="amethyst"] .catalog-game-card > :is(
+    .catalog-game-copy, .catalog-game-arrow, a, button
+) {
+    position: relative;
+    z-index: 2;
 }
 
 /* Hover sulle card interattive (solo UI) */
@@ -496,4 +538,54 @@ html[data-theme="amethyst"] #ui .dnd-table-topbar :is(.dnd-session-primary-contr
     color: var(--text-primary) !important;
     box-shadow: var(--crystal-inset) !important;
     text-shadow: 0 1px 2px rgb(6 4 10 / 45%);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   AMETISTA LIQUID GLASS — un solo materiale per tutta la piattaforma
+
+   Il vetro è già dichiarato sopra, in un unico elenco. Qui restano solo i
+   dettagli: la luce di bordo che segue il puntatore e il vetro dei dialoghi
+   sopra il velo scuro. Nessun filtro SVG: vedi la nota nell'elenco delle card.
+   ──────────────────────────────────────────────────────────────────────────── */
+html[data-theme="amethyst"] {
+    /* Luce speculare: coordinate del puntatore dentro la superficie. */
+    --lg-light-x: 22%;
+    --lg-light-y: 0%;
+}
+
+/* Dialoghi: stesso vetro, filtro un filo più chiuso perché stanno sopra un
+   velo scuro. I pannelli di lettura (PDF, manuali) restano pieni: lì il
+   contrasto serve più della trasparenza. */
+html[data-theme="amethyst"] :is(
+    .briscola-modal-card, .scopa-dialog, .solitario-dialog
+) {
+    backdrop-filter: saturate(1.7) brightness(0.92);
+    -webkit-backdrop-filter: saturate(1.7) brightness(0.92);
+}
+
+/* La caustica angolare diventa una luce che segue il puntatore. Stessi
+   elementi della regola ::after qui sopra: una sola dichiarazione vince,
+   la seconda sostituisce il gradiente fisso con quello reattivo. */
+html[data-theme="amethyst"] :is(
+    .glass-box, .glass-card, .action-card, .login-auth-card,
+    .profile-glass-card, .settings-group, .dnd-panel,
+    .reading-welcome, .reading-shelf,
+    .scopa-welcome, .briscola-modal-card, .scopa-dialog, .solitario-dialog
+)::after {
+    background: radial-gradient(ellipse 85% 70% at var(--lg-light-x) var(--lg-light-y),
+        rgb(255 255 255 / 20%) 0%,
+        rgb(255 255 255 / 7%) 32%,
+        transparent 62%);
+}
+
+html[data-theme="amethyst"] .catalog-game-card::before {
+    background: radial-gradient(ellipse 85% 70% at var(--lg-light-x) var(--lg-light-y),
+        rgb(255 255 255 / 20%) 0%,
+        rgb(255 255 255 / 7%) 32%,
+        transparent 62%);
+}
+
+/* Movimento ridotto: la luce resta ferma in alto a sinistra, il vetro resta. */
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme="amethyst"] { --lg-light-x: 22%; --lg-light-y: 0%; }
 }

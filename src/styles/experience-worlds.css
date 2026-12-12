@@ -53,13 +53,15 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) {
     border-radius: 3px; background: #0e0f12; border-color: var(--fantasy-line);
 }
-#ui :is(.glass-box, .glass-card, .action-card, .game-card, .dnd-hero) {
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-}
+/* Qui c'era `backdrop-filter: none` su card e pannelli: con la (1,1,0) di
+   #ui batteva il materiale di liquid-glass e lo spegneva. Il backdrop-filter
+   ora lo dichiara solo liquid-glass.css, che è l'unico strato del vetro. */
 /* .reading-welcome non è più in questa lista: le card di lettura tengono il
    backdrop-filter di liquid-glass, che è il materiale che le disegna. */
 /* The ten percent: heraldic rules and restrained engraved corner marks. */
-#ui :is(.dnd-panel, .catalog-game-card, .settings-group, .reading-shelf, .profile-glass-card, .music-playlist) {
+/* .profile-glass-card è fuori da questa lista: il profilo usa il materiale
+   di liquid-glass (bordo chiaro, ombra del vetro), non la riga dei mondi. */
+#ui :is(.dnd-panel, .catalog-game-card, .settings-group, .reading-shelf, .music-playlist) {
     border-top: 1px solid #4b2a7b77; box-shadow: inset 0 3px 0 #0e0f12, inset 0 4px 0 #4b2a7b33 !important;
 }
 #ui :is(button, a, input, textarea, select, [tabindex="0"]):focus-visible {
@@ -139,7 +141,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.game-score-widget, .game-turn-indicator, .blocks-hud, .tictactoe-scoreboard) { border-radius: 3px; border-color: #4b2a7b55; }
 
 /* Account, settings, music and navigation carry the same iron-and-ink finish. */
-#ui :is(.sidebar-glass, .music-player, .music-playlist, .profile-glass-card, .settings-group, .settings-form, .settings-device-info) { background: var(--crystal-glass) !important; border-color: var(--fantasy-line); border-radius: 14px !important; }
+#ui :is(.sidebar-glass, .music-player, .music-playlist, .settings-group, .settings-form, .settings-device-info) { background: var(--crystal-glass) !important; border-color: var(--fantasy-line); border-radius: 14px !important; }
 #ui .sidebar-header h2 { font-family: var(--fantasy-serif) !important; color: var(--fantasy-ivory); }
 #ui :is(.sidebar-nav-item, .sidebar-toggle, .side-music-toggle, .nav-user-trigger) { border-radius: 14px !important; }
 #ui .sidebar-divider { background: var(--fantasy-line) !important; }
@@ -198,8 +200,10 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui :is(.taverna-wordmark > span, .crystal-eyebrow, .reading-eyebrow, .dnd-kicker) { letter-spacing: .15em; }
 #ui :is(.taverna-home, .minigames-lobby-wrapper, .reading-page, .dnd-app, .settings-page, .music-center) { line-height: 1.6; }
 #ui :is(.settings-title, .music-title, .world-catalog-header .main-title) { font-size: clamp(34px, 4.5vw, 56px); letter-spacing: -.035em; }
-#ui :is(.settings-group, .reading-shelf, .profile-glass-card, .music-playlist, .dnd-panel, .catalog-game-card) {
-    border: 1px solid #c9b8e429; box-shadow: 0 8px 28px #0002, inset 0 1px 0 #e4daf308 !important;
+#ui :is(.settings-group, .reading-shelf, .music-playlist, .dnd-panel, .catalog-game-card) {
+    /* Bordo chiaro del vetro: con #c9b8e429 (16%) i pannelli si leggevano
+       come rettangoli piatti. Il valore è quello di --lg-border. */
+    border: 1px solid rgb(255 255 255 / 34%); box-shadow: 0 8px 28px #0002, inset 0 1px 0 #e4daf308 !important;
 }
 #ui :is(.settings-form, .settings-device-info, .reading-empty, .reading-search > div) { border-radius: 14px; }
 #ui :is(.session-tool-switcher, .dnd-tabs, .settings-nav, .reading-tabs) { padding: 6px; gap: 6px; border-radius: 12px; background: #0e0f12; }
@@ -325,7 +329,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .scene-number { background: #ffdc85; color: #191b20; border: 1px solid #0e0f12; border-radius: 2px 5px 3px 1px; transform: rotate(-3deg); box-shadow: 2px 3px 0 #0e0f1299; }
 #ui .scene-link b { border-radius: 45% 55% 48% 52%; border-color: #c9b8e47a; background: #c9b8e424; }
 #ui .taverna-home-dock, #ui .taverna-home-dock:has(.is-resume) { border-radius: 8px 15px 8px 12px; border-color: #c9b8e444; }
-#ui :is(.catalog-game-card, .dnd-panel, .reading-shelf, .music-playlist, .settings-group, .profile-glass-card) { border-radius: 8px 14px 8px 12px !important; border-color: #c9b8e442; box-shadow: 3px 4px 0 #0e0f1288 !important; }
+#ui :is(.catalog-game-card, .dnd-panel, .reading-shelf, .music-playlist, .settings-group) { border-radius: 8px 14px 8px 12px !important; border-color: #c9b8e442; box-shadow: 3px 4px 0 #0e0f1288 !important; }
 #ui .catalog-game-art { background: radial-gradient(ellipse at 50% 100%, #4b2a7b4a, transparent 75%), #191b20; }
 #ui .catalog-game-art::before { border-radius: 45% 55% 41% 59%; border: 2px solid #e4daf32b; transform: rotate(-12deg); }
 #ui .catalog-game-art::after { border-radius: 43% 57% 55% 45%; border-style: dashed; border-color: #c9b8e430; transform: rotate(10deg); }
