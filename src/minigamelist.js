@@ -10,6 +10,12 @@ import { rememberDestination, navigateTo, resetAppSurface } from './services/app
 import { enhanceSurfaceMotion } from './services/motionSystem.js';
 import {subscribePlatformRoom} from './services/platformMultiplayer.js';
 import {getRoomParticipants} from './services/minigameMultiplayer.js';
+import {hasResumablePokerMatch} from './services/pokerMatchSave.js';
+
+// Il tavolo del poker si riapre da solo una volta per caricamento: dopo un
+// ricaricamento la ripresa si vede subito, ma uscendo dal tavolo non si torna
+// dentro a forza.
+let pokerAutoOpened = false;
 
 const FANTASY_GAME_MARKS = { briscola: '♠︎', scopa: '♦︎', poker: '♠︎', solitario: '♥︎', solo: '✦', burraco: '♣︎', scippo: '✊', impostore: '◈', numeri: 'Ⅶ', tictactoe: '✕', scacchi: '♞', dama: '◉', blocchi: '▦', sigilli: '✶' };
 
@@ -157,6 +163,16 @@ export function showMinigamesList(container, options = {}) {
         };
     });
     renderGameCatalog();
+
+    // Con una partita di poker in corso il tavolo prende il posto dell'elenco.
+    if (cardsOnly) {
+        const pokerToResume = hasResumablePokerMatch() ? MINIGAMES.find(game => game.id === 'poker') : null;
+        if (!pokerToResume) pokerAutoOpened = false;
+        else if (!pokerAutoOpened) {
+            pokerAutoOpened = true;
+            launchGame(pokerToResume);
+        }
+    }
 
     document.getElementById('btn-back-main').onclick=()=>navigateTo('home',container);
     container.querySelector('#open-collection').onclick=()=>navigateTo(cardsOnly?'mtcg':'cards',container);

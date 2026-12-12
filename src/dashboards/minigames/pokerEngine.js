@@ -1,14 +1,20 @@
 /**
- * Motore del Poker: Texas Hold'em testa a testa contro l'Oste.
+ * Motore del Poker: Texas Hold'em a più posti.
+ *
+ * Il tavolo normale ha quattro posti: tu e tre avversari con un carattere
+ * diverso (uno prudente, una aggressiva, un bluffatore). Il motore è però
+ * generico: regge da due posti in su, e la modalità online usa due posti
+ * (tu contro una persona) come gli altri giochi di carte.
  *
  * Il motore è puro: `applyPokerAction` restituisce una nuova partita e non
  * tocca il DOM. Il livello di difficoltà non vive qui: il tavolo passa la
- * precisione dell'Oste (0–1) a `choosePokerAction`, così la scala dei livelli
+ * precisione dei bot (0–1) a `choosePokerAction`, così la scala dei livelli
  * resta quella condivisa degli altri giochi.
  *
- * La curva della precisione invece è del poker: `pokerSkillForLevel` la porta
- * da 0.35 a 0.95 in dieci livelli. Il passo condiviso (0.005) impiegava 120
- * livelli, quindi la scala prometteva un Oste più difficile che non arrivava.
+ * Le puntate seguono le regole vere: si chiude il giro quando tutti i posti
+ * che hanno ancora gettoni hanno parlato e pareggiato la puntata più alta. Se
+ * uno va in all-in con meno gettoni, il piatto si divide in piatti laterali e
+ * ognuno può vincere solo la parte che ha coperto.
  */
 
 export const POKER_SUITS = [
@@ -22,6 +28,20 @@ export const POKER_RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 export const SMALL_BLIND = 10;
 export const BIG_BLIND = 20;
 export const STARTING_STACK = 1000;
+export const POKER_SEATS = 4;
+
+/** I tre bot del tavolo, in ordine di posto (1, 2, 3). */
+export const POKER_BOTS = [
+    { name: 'L’OSTE', tightness: 0.55, aggression: 0.5, bluff: 0.15, style: 'prudente' },
+    { name: 'LA SORA', tightness: 0.38, aggression: 0.68, bluff: 0.3, style: 'aggressiva' },
+    { name: 'IL BARO', tightness: 0.62, aggression: 0.42, bluff: 0.42, style: 'bluffa spesso' }
+];
+
+export const pokerSeatName = seat => {
+    const index = Math.floor(Number(seat));
+    if (!Number.isFinite(index) || index <= 0) return 'TU';
+    return POKER_BOTS[(index - 1) % POKER_BOTS.length].name;
+};
 
 export const POKER_SKILL_START = 0.35;
 export const POKER_SKILL_TOP = 0.95;
@@ -29,7 +49,7 @@ export const POKER_SKILL_LEVELS = 10;
 export const POKER_SKILL_STEP = (POKER_SKILL_TOP - POKER_SKILL_START) / POKER_SKILL_LEVELS;
 
 /**
- * Precisione dell'Oste al livello dato: livello 1 = 0.35, livello 11 = 0.95,
+ * Precisione dei bot al livello dato: livello 1 = 0.35, livello 11 = 0.95,
  * poi resta al massimo. Arrotondata a tre decimali per non trascinare rumore
  * di virgola mobile nei test e nelle etichette.
  */
@@ -63,6 +83,7 @@ export function pokerSettlement(level, won) {
 
 const padFive = list => [list[0] || 0, list[1] || 0, list[2] || 0, list[3] || 0, list[4] || 0];
 const clampStrength = value => Math.min(1, Math.max(0, value));
+const zeroes = count => Array.from({ length: count }, () => 0);
 
 export function createPokerDeck(rng = Math.random) {
     const deck = [];
@@ -160,7 +181,7 @@ function preflopStrength(hole) {
 
 const CATEGORY_STRENGTH = [0.14, 0.42, 0.55, 0.68, 0.78, 0.84, 0.9, 0.95, 0.99];
 
-/** Forza della mano da 0 a 1: serve all'Oste e alla riga «la tua mano». */
+/** Forza della mano da 0 a 1: serve ai bot e alla riga «la tua mano». */
 export function pokerHandStrength(hole, board = []) {
     if (!Array.isArray(hole) || hole.length !== 2) return 0;
     if (!board.length) return preflopStrength(hole);
@@ -180,97 +201,196 @@ export function pokerHandLabel(hole, board = []) {
     return `${best.name}${best.category === 8 ? '' : detail}`.trim();
 }
 
+/** I posti ancora nella mano (non ritirati). */
+export const pokerContenders = match => {
+    const hand = match?.hand;
+    if (!hand) return [];
+    return match.stacks.map((_, seat) => seat).filter(seat => !hand.folded?.[seat]);
+};
+
+/** I posti che possono ancora puntare: nella mano e con gettoni. */
+export const pokerActingSeats = match => {
+    const hand = match?.hand;
+    if (!hand) return [];
+    return match.stacks
+        .map((stack, seat) => (stack > 0 && !hand.folded?.[seat] ? seat : -1))
+        .filter(seat => seat >= 0);
+};
+
+/** Gettoni nel piatto, comprese le puntate del giro in corso. */
+export const pokerPotTotal = hand => hand ? hand.pot + hand.bets.reduce((sum, bet) => sum + bet, 0) : 0;
+
+/** Il primo posto dopo `from` che può ancora puntare (o `from` se nessuno). */
+function firstActingAfter(match, from) {
+    const seats = match.stacks.length;
+    for (let step = 1; step <= seats; step += 1) {
+        const seat = (from + step) % seats;
+        if (!match.hand.folded[seat] && match.stacks[seat] > 0) return seat;
+    }
+    return from;
+}
+
 export function pokerLegalActions(match, seat = match?.hand?.toAct) {
     const hand = match?.hand;
     if (!hand || hand.over || match.over || !Number.isInteger(seat)) return null;
-    const highest = Math.max(hand.bets[0], hand.bets[1]);
+    if (hand.folded?.[seat]) return null;
+    const contenders = pokerContenders(match);
+    const highest = Math.max(...contenders.map(index => hand.bets[index]));
     const toCall = highest - hand.bets[seat];
     const stack = match.stacks[seat];
     const maxTo = hand.bets[seat] + stack;
     const minRaise = Math.max(BIG_BLIND, hand.lastRaise || BIG_BLIND);
     const minTo = highest + minRaise;
-    const potAfterCall = hand.pot + hand.bets[0] + hand.bets[1] + Math.min(toCall, stack);
+    const potAfterCall = pokerPotTotal(hand) + Math.min(toCall, stack);
+    // Serve almeno un altro posto con gettoni: contro soli all-in non si rilancia.
+    const rivalsWithChips = contenders.some(index => index !== seat && match.stacks[index] > 0);
     return {
         toCall: Math.max(0, Math.min(toCall, stack)),
         canCheck: toCall <= 0,
-        // Contro un avversario in all-in non si rilancia: senza questo
-        // controllo il pulsante resta attivo e al tocco dà errore.
-        canRaise: maxTo > highest && match.stacks[1 - seat] > 0,
+        canRaise: maxTo > highest && rivalsWithChips,
         minRaiseTo: Math.min(maxTo, minTo),
         potRaiseTo: Math.min(maxTo, Math.max(minTo, highest + Math.max(minRaise, potAfterCall)))
     };
 }
 
 function finishMatchIfOver(match) {
-    if (match.stacks[0] <= 0 || match.stacks[1] <= 0) {
+    const standing = match.stacks.map((stack, seat) => (stack > 0 ? seat : -1)).filter(seat => seat >= 0);
+    if (standing.length <= 1) {
         match.over = true;
-        match.winner = match.stacks[0] <= 0 ? 1 : 0;
+        match.winner = standing.length ? standing[0] : null;
     }
 }
 
+/**
+ * Divide le puntate in piatti laterali. Ogni livello di puntata crea un piatto
+ * con i posti che hanno messo almeno quella cifra: chi è andato in all-in con
+ * meno può vincere solo i piatti che ha coperto.
+ */
+export function pokerSidePots(contributions, folded = []) {
+    const levels = [...new Set(contributions.filter(amount => amount > 0))].sort((a, b) => a - b);
+    const pots = [];
+    let previous = 0;
+    for (const level of levels) {
+        const slice = level - previous;
+        previous = level;
+        const contributors = contributions
+            .map((amount, seat) => (amount >= level ? seat : -1))
+            .filter(seat => seat >= 0);
+        pots.push({ amount: slice * contributors.length, seats: contributors.filter(seat => !folded[seat]) });
+    }
+    return pots;
+}
+
+/** Chiude la mano: il posto ancora nella mano prende tutto. */
+function awardLeftTo(match, seat) {
+    const hand = match.hand;
+    const total = pokerPotTotal(hand);
+    match.stacks[seat] += total;
+    hand.pot = 0;
+    hand.bets = zeroes(match.stacks.length);
+    hand.potAwarded = total;
+    hand.awards = [{ seat, amount: total }];
+    hand.over = true;
+    hand.showdown = false;
+    hand.winner = seat;
+    hand.evaluations = null;
+    hand.reason = 'fold';
+    finishMatchIfOver(match);
+}
+
+/** Divide il piatto in piatti laterali e assegna ognuno alla mano migliore. */
 function showdown(match) {
     const hand = match.hand;
-    const excess = Math.abs(hand.bets[0] - hand.bets[1]);
-    if (excess > 0) {
-        const richer = hand.bets[0] > hand.bets[1] ? 0 : 1;
-        match.stacks[richer] += excess;
-        hand.bets[richer] -= excess;
+    const seats = match.stacks.length;
+    hand.pot += hand.bets.reduce((sum, bet) => sum + bet, 0);
+    hand.bets = zeroes(seats);
+    hand.acted = Array.from({ length: seats }, () => true);
+    const contributions = hand.paid.slice();
+    hand.evaluations = hand.hole.map((hole, seat) => (
+        hand.folded[seat] || hole.length !== 2 ? null : bestPokerHand([...hole, ...hand.board])
+    ));
+    const awardPot = (potPart, contenders) => {
+        let bestSeat = contenders[0];
+        for (const seat of contenders) {
+            if (comparePokerHands(hand.evaluations[seat], hand.evaluations[bestSeat]) > 0) bestSeat = seat;
+        }
+        const winners = contenders.filter(seat => comparePokerHands(hand.evaluations[seat], hand.evaluations[bestSeat]) === 0);
+        const share = Math.floor(potPart / winners.length);
+        // Le fiches dispari vanno al primo posto a sinistra del bottone.
+        let rest = potPart - share * winners.length;
+        const ordered = [...winners].sort((a, b) => ((a - match.button + seats) % seats) - ((b - match.button + seats) % seats));
+        for (const seat of winners) awards.set(seat, (awards.get(seat) || 0) + share);
+        for (const seat of ordered) {
+            if (!rest) break;
+            awards.set(seat, (awards.get(seat) || 0) + 1);
+            rest -= 1;
+        }
+    };
+    // I soldi dei ritirati restano nei piatti: una parte senza più nessuno che
+    // la possa vincere scivola al piatto dopo (alla fine la prende la mano
+    // migliore).
+    const awards = new Map();
+    let carried = 0;
+    for (const pot of pokerSidePots(contributions, hand.folded)) {
+        const potPart = pot.amount + carried;
+        carried = 0;
+        if (!pot.seats.length) { carried = potPart; continue; }
+        awardPot(potPart, pot.seats);
     }
-    hand.pot += hand.bets[0] + hand.bets[1];
-    hand.bets = [0, 0];
-    hand.acted = [true, true];
-    const evaluations = [
-        bestPokerHand([...hand.hole[0], ...hand.board]),
-        bestPokerHand([...hand.hole[1], ...hand.board])
-    ];
-    hand.evaluations = evaluations;
-    hand.potAwarded = hand.pot;
+    if (carried > 0) {
+        const contenders = pokerContenders(match);
+        if (contenders.length) awardPot(carried, contenders);
+        else carried = 0;
+    }
+    const total = hand.pot;
+    for (const [seat, amount] of awards) match.stacks[seat] += amount;
+    hand.pot = 0;
+    hand.awards = [...awards.entries()].map(([seat, amount]) => ({ seat, amount }));
+    hand.potAwarded = total;
     hand.over = true;
     hand.showdown = true;
     hand.street = 'showdown';
-    const result = comparePokerHands(evaluations[0], evaluations[1]);
-    if (result === 0) {
-        const half = Math.floor(hand.pot / 2);
-        match.stacks[0] += half;
-        match.stacks[1] += hand.pot - half;
-        hand.winner = 'split';
-        hand.reason = 'split';
-    } else {
-        hand.winner = result > 0 ? 0 : 1;
-        hand.reason = 'showdown';
-        match.stacks[hand.winner] += hand.pot;
-    }
-    hand.pot = 0;
+    const winners = [...awards.keys()];
+    hand.winner = winners.length === 1 ? winners[0] : 'split';
+    hand.reason = winners.length === 1 ? 'showdown' : 'split';
+    hand.winners = winners;
     finishMatchIfOver(match);
+}
+
+/** Scopre le carte che mancano e va allo showdown (tutti in all-in). */
+function runOutAndShowdown(match) {
+    const hand = match.hand;
+    while (hand.board.length < 5 && hand.deck.length) hand.board.push(hand.deck.pop());
+    showdown(match);
 }
 
 function closeStreet(match) {
     const hand = match.hand;
-    hand.pot += hand.bets[0] + hand.bets[1];
-    hand.bets = [0, 0];
-    hand.acted = [false, false];
+    const seats = match.stacks.length;
+    hand.pot += hand.bets.reduce((sum, bet) => sum + bet, 0);
+    hand.bets = zeroes(seats);
+    hand.acted = Array.from({ length: seats }, (_, seat) => hand.folded[seat]);
     hand.lastRaise = BIG_BLIND;
     if (hand.street === 'river') { showdown(match); return; }
     const nextStreet = hand.street === 'preflop' ? 'flop' : hand.street === 'flop' ? 'turn' : 'river';
     hand.street = nextStreet;
     const count = nextStreet === 'flop' ? 3 : 1;
-    for (let index = 0; index < count; index += 1) {
-        if (hand.deck.length) hand.board.push(hand.deck.pop());
+    for (let index = 0; index < count && hand.deck.length; index += 1) {
+        hand.board.push(hand.deck.pop());
     }
-    if (match.stacks.includes(0)) {
-        while (hand.board.length < 5 && hand.deck.length) hand.board.push(hand.deck.pop());
-        showdown(match);
-        return;
-    }
-    hand.toAct = 1 - match.button;
+    // Con un solo posto che può puntare non c'è più niente da decidere.
+    if (pokerActingSeats(match).length < 2) { runOutAndShowdown(match); return; }
+    hand.toAct = firstActingAfter(match, match.button);
 }
 
-export function createPokerMatch(level = 1, rng = Math.random) {
+export function createPokerMatch(level = 1, rng = Math.random, seats = POKER_SEATS) {
     const normalizedLevel = Math.max(1, Math.floor(Number(level)) || 1);
+    const seatCount = Math.max(2, Math.min(6, Math.floor(Number(seats)) || POKER_SEATS));
     const match = {
         level: normalizedLevel,
-        stacks: [STARTING_STACK, STARTING_STACK],
-        button: 1,
+        seats: seatCount,
+        stacks: Array.from({ length: seatCount }, () => STARTING_STACK),
+        button: seatCount - 1,
         handNumber: 0,
         over: false,
         winner: null,
@@ -283,22 +403,52 @@ export function startPokerHand(match, rng = Math.random) {
     if (!match) throw new Error('Nessuna partita.');
     if (match.over) throw new Error('La partita è conclusa.');
     const next = structuredClone(match);
-    next.button = 1 - (Number.isInteger(next.button) ? next.button : 1);
-    const deck = createPokerDeck(rng);
-    const hole = [[], []];
-    for (let round = 0; round < 2; round += 1) {
-        for (const seat of [next.button, 1 - next.button]) hole[seat].push(deck.pop());
+    const seats = next.stacks.length;
+    const seated = next.stacks.map((stack, seat) => (stack > 0 ? seat : -1)).filter(seat => seat >= 0);
+    if (seated.length < 2) {
+        next.over = true;
+        next.winner = seated[0] ?? null;
+        return next;
     }
-    const blindSeat = next.button;
-    const bigSeat = 1 - next.button;
-    const bets = [0, 0];
+    // Il bottone passa al primo posto che ha ancora gettoni: chi è fuori non
+    // può né pagare i bui né giocare.
+    let button = Number.isInteger(next.button) ? next.button : seats - 1;
+    for (let step = 0; step < seats; step += 1) {
+        button = (button + 1) % seats;
+        if (next.stacks[button] > 0) break;
+    }
+    next.button = button;
+
+    const deck = createPokerDeck(rng);
+    const hole = Array.from({ length: seats }, () => []);
+    for (let round = 0; round < 2; round += 1) {
+        for (let step = 1; step <= seats; step += 1) {
+            const seat = (next.button + step) % seats;
+            if (next.stacks[seat] > 0) hole[seat].push(deck.pop());
+        }
+    }
+
+    const nextSeatedAfter = from => {
+        for (let step = 1; step <= seats; step += 1) {
+            const seat = (from + step) % seats;
+            if (next.stacks[seat] > 0) return seat;
+        }
+        return from;
+    };
+    const headsUp = seated.length === 2;
+    const smallSeat = headsUp ? next.button : nextSeatedAfter(next.button);
+    const bigSeat = nextSeatedAfter(smallSeat);
+    const bets = zeroes(seats);
+    const paid = zeroes(seats);
     const post = (seat, amount) => {
         const pay = Math.min(amount, next.stacks[seat]);
         next.stacks[seat] -= pay;
+        paid[seat] += pay;
         return pay;
     };
-    bets[blindSeat] = post(blindSeat, SMALL_BLIND);
+    bets[smallSeat] = post(smallSeat, SMALL_BLIND);
     bets[bigSeat] = post(bigSeat, BIG_BLIND);
+
     next.handNumber += 1;
     next.hand = {
         number: next.handNumber,
@@ -307,24 +457,23 @@ export function startPokerHand(match, rng = Math.random) {
         hole,
         pot: 0,
         bets,
+        paid,
+        folded: Array.from({ length: seats }, (_, seat) => next.stacks[seat] <= 0),
+        acted: Array.from({ length: seats }, (_, seat) => next.stacks[seat] <= 0),
         street: 'preflop',
-        toAct: blindSeat,
+        toAct: headsUp ? smallSeat : nextSeatedAfter(bigSeat),
         lastRaise: BIG_BLIND,
-        acted: [false, false],
         over: false,
         winner: null,
         reason: null,
         showdown: false,
         evaluations: null,
+        awards: [],
         potAwarded: 0,
         lastAction: null
     };
-    if (next.stacks.includes(0)) {
-        next.hand.pot += bets[0] + bets[1];
-        next.hand.bets = [0, 0];
-        while (next.hand.board.length < 5) next.hand.board.push(deck.pop());
-        showdown(next);
-    }
+    // Se ai bui restano tutti in all-in, si scoprono le carte subito.
+    if (pokerActingSeats(next).length < 2) runOutAndShowdown(next);
     return next;
 }
 
@@ -336,91 +485,114 @@ export function applyPokerAction(match, seat, action, rng = Math.random) {
     if (hand.over) throw new Error('La mano è conclusa.');
     if (seat !== hand.toAct) throw new Error('Non è il tuo turno.');
     const legal = pokerLegalActions(next, seat);
-    const highest = Math.max(hand.bets[0], hand.bets[1]);
+    const contenders = pokerContenders(next);
+    const highest = Math.max(...contenders.map(index => hand.bets[index]));
     const type = action?.type;
+
     if (type === 'fold') {
-        next.stacks[1 - seat] += hand.pot + hand.bets[0] + hand.bets[1];
-        hand.potAwarded = hand.pot + hand.bets[0] + hand.bets[1];
-        hand.pot = 0;
-        hand.bets = [0, 0];
-        hand.over = true;
-        hand.winner = 1 - seat;
-        hand.reason = 'fold';
-        hand.lastAction = { seat, type };
-        finishMatchIfOver(next);
+        hand.folded[seat] = true;
+        hand.lastAction = { seat, type: 'fold' };
+        const remaining = pokerContenders(next);
+        if (remaining.length === 1) {
+            awardLeftTo(next, remaining[0]);
+            return next;
+        }
+        // Se gli altri sono tutti in all-in, non c'è più nessuno che può
+        // parlare: si scoprono le carte.
+        if (pokerActingSeats(next).length < 2) {
+            runOutAndShowdown(next);
+            return next;
+        }
+        hand.toAct = firstActingAfter(next, seat);
         return next;
     }
+
     if (type === 'check' || type === 'call') {
         if (type === 'check' && legal.toCall > 0) throw new Error('C’è una puntata da chiamare.');
         const pay = Math.min(legal.toCall, next.stacks[seat]);
         next.stacks[seat] -= pay;
         hand.bets[seat] += pay;
+        hand.paid[seat] += pay;
         hand.acted[seat] = true;
         hand.lastAction = { seat, type: pay > 0 ? 'call' : 'check', amount: pay };
     } else if (type === 'raise') {
-        if (next.stacks[1 - seat] <= 0) throw new Error('L’avversario è in all-in: non puoi rilanciare.');
+        if (!legal.canRaise) throw new Error('Non puoi rilanciare: nessun avversario con gettoni.');
         const to = Math.floor(Number(action.to));
         if (!Number.isFinite(to)) throw new Error('Puntata non valida.');
         const maxTo = hand.bets[seat] + next.stacks[seat];
-        if (to <= highest) throw new Error('Il rilancio deve superare la puntata avversaria.');
+        if (to <= highest) throw new Error('Il rilancio deve superare la puntata più alta.');
         if (to > maxTo) throw new Error('Non hai abbastanza gettoni.');
         const minTo = highest + Math.max(BIG_BLIND, hand.lastRaise || BIG_BLIND);
         if (to < minTo && to < maxTo) throw new Error(`Rilancio minimo: ${minTo} gettoni.`);
         const pay = to - hand.bets[seat];
         next.stacks[seat] -= pay;
         hand.bets[seat] = to;
+        hand.paid[seat] += pay;
         hand.lastRaise = Math.max(BIG_BLIND, to - highest);
-        hand.acted[seat] = true;
-        hand.acted[1 - seat] = false;
+        hand.acted = hand.acted.map((acted, index) => (index === seat ? true : acted));
+        for (const index of pokerActingSeats(next)) {
+            if (index !== seat) hand.acted[index] = false;
+        }
         hand.lastAction = { seat, type: 'raise', amount: to };
     } else {
         throw new Error('Azione non riconosciuta.');
     }
-    const bothActed = (hand.acted[0] || next.stacks[0] === 0) && (hand.acted[1] || next.stacks[1] === 0);
-    if (bothActed && (hand.bets[0] === hand.bets[1] || next.stacks.includes(0))) {
-        closeStreet(next);
-    } else {
-        hand.toAct = 1 - seat;
-    }
+
+    const acting = pokerActingSeats(next);
+    const highestNow = Math.max(...pokerContenders(next).map(index => hand.bets[index]));
+    const allMatched = acting.length === 0
+        || acting.every(index => hand.acted[index] && hand.bets[index] === highestNow);
+    if (allMatched) closeStreet(next);
+    else hand.toAct = firstActingAfter(next, seat);
     return next;
 }
 
-const highestOf = hand => Math.max(hand.bets[0], hand.bets[1]);
+const highestOf = hand => Math.max(...hand.bets);
 
 export function choosePokerAction(match, seat, skill = 0.5, rng = Math.random) {
     const legal = pokerLegalActions(match, seat);
     if (!legal) return null;
     const hand = match.hand;
-    const strength = pokerHandStrength(hand.hole[seat], hand.board);
-    const canRaise = legal.canRaise && match.stacks[1 - seat] > 0;
-    const toCall = legal.toCall;
-    const pot = hand.pot + hand.bets[0] + hand.bets[1];
+    const rivals = pokerContenders(match).filter(index => index !== seat);
+    // La stessa mano vale meno contro più avversari.
+    const strength = clampStrength(pokerHandStrength(hand.hole[seat], hand.board) - 0.05 * Math.max(0, rivals.length - 1));
+    const profile = POKER_BOTS[(Math.max(1, seat) - 1) % POKER_BOTS.length];
+    const accuracy = clampStrength(Number(skill) || 0);
+    const pot = pokerPotTotal(hand);
     const raiseTo = share => Math.min(
         legal.potRaiseTo,
         Math.max(legal.minRaiseTo, Math.round((highestOf(hand) + Math.max(BIG_BLIND, pot * share)) / 10) * 10)
     );
-    const accuracy = clampStrength(Number(skill) || 0);
+    const call = () => ({ type: legal.toCall > 0 ? 'call' : 'check' });
+
+    // Errore di lettura: tanto più probabile quanto più bassa è la precisione.
     if (rng() > accuracy) {
-        const pool = [toCall > 0 ? 'call' : 'check'];
-        if (canRaise && rng() < 0.55) pool.push('raise');
-        if (toCall > 0 && rng() < 0.45) pool.push('fold');
+        const pool = [legal.toCall > 0 ? 'call' : 'check'];
+        if (legal.canRaise && rng() < 0.4 + profile.aggression * 0.25) pool.push('raise');
+        if (legal.toCall > 0 && rng() < 0.5) pool.push('fold');
         const pick = pool[Math.floor(rng() * pool.length) % pool.length];
         if (pick === 'raise') return { type: 'raise', to: raiseTo(1) };
         if (pick === 'fold') return { type: 'fold' };
-        return { type: toCall > 0 ? 'call' : 'check' };
+        return call();
     }
-    const bluff = canRaise && strength < 0.34 && rng() < 0.18 + accuracy * 0.12;
+
     if (strength >= 0.86) {
-        return canRaise ? { type: 'raise', to: raiseTo(rng() < 0.5 ? 1 : 1.6) } : { type: toCall > 0 ? 'call' : 'check' };
+        return legal.canRaise ? { type: 'raise', to: raiseTo(rng() < 0.5 ? 1 : 1.6) } : call();
     }
     if (strength >= 0.66) {
-        return canRaise && rng() < 0.55 ? { type: 'raise', to: raiseTo(0.9) } : { type: toCall > 0 ? 'call' : 'check' };
+        return legal.canRaise && rng() < 0.35 + profile.aggression * 0.35
+            ? { type: 'raise', to: raiseTo(0.9) }
+            : call();
     }
-    if (strength >= 0.45) {
-        return toCall <= Math.max(BIG_BLIND, pot * 0.6) ? { type: toCall > 0 ? 'call' : 'check' } : { type: 'fold' };
+    const callCap = Math.max(BIG_BLIND, pot * (0.45 + profile.tightness * 0.45));
+    if (strength >= 0.45 + profile.tightness * 0.08) {
+        return legal.toCall <= callCap ? call() : { type: 'fold' };
     }
-    if (bluff) return { type: 'raise', to: raiseTo(1) };
-    if (toCall === 0) return { type: 'check' };
-    if (toCall <= BIG_BLIND && strength >= 0.3) return { type: 'call' };
+    // Bluff: più frequente nel Baro, quasi assente nell'Oste.
+    if (legal.canRaise && rng() < profile.bluff * (0.3 + accuracy * 0.7)) {
+        return { type: 'raise', to: raiseTo(1) };
+    }
+    if (legal.toCall === 0) return call();
+    if (legal.toCall <= BIG_BLIND && strength >= 0.3) return call();
     return { type: 'fold' };
 }

@@ -51,6 +51,8 @@ export function useDom({ url = 'http://localhost/scippo' } = {}) {
 
     Object.entries(stubs).forEach(([name, value]) => {
         if (!(name in window)) window[name] = value;
+        // Il codice dell'app li chiama senza prefisso: servono anche su globalThis.
+        if (!globalThis[name]) globalThis[name] = window[name];
     });
 
     // Le classi si prestano così come sono: un `.bind()` su un costruttore
@@ -58,7 +60,9 @@ export function useDom({ url = 'http://localhost/scippo' } = {}) {
     // esplode. Solo i metodi hanno bisogno del binding alla finestra.
     [
         'HTMLElement', 'HTMLInputElement', 'Element', 'Node', 'DOMParser',
-        'MutationObserver', 'DocumentFragment', 'CSS', 'XMLSerializer'
+        'MutationObserver', 'DocumentFragment', 'CSS', 'XMLSerializer',
+        // jsdom rifiuta gli `Event` costruiti con la classe di Node.
+        'Event', 'CustomEvent'
     ].forEach(name => {
         if (window[name]) globalThis[name] = window[name];
     });
@@ -73,6 +77,14 @@ export function useDom({ url = 'http://localhost/scippo' } = {}) {
         if (typeof window[name] === 'function') globalThis[name] = window[name].bind(window);
     });
 
+    // jsdom non implementa lo scroll dei singoli elementi, che l'app usa per
+    // riportare in cima la pagina quando cambia schermata.
+    ['scrollTo', 'scrollIntoView'].forEach(name => {
+        if (typeof window.Element.prototype[name] !== 'function') {
+            window.Element.prototype[name] = function scrollStub() {};
+        }
+    });
+
     globalThis.window = window;
     globalThis.document = window.document;
     globalThis.localStorage = window.localStorage;
@@ -80,6 +92,15 @@ export function useDom({ url = 'http://localhost/scippo' } = {}) {
     if (!globalThis.matchMedia) globalThis.matchMedia = window.matchMedia;
     Object.defineProperty(globalThis, 'navigator', {
         value: window.navigator,
+        configurable: true
+    });
+    // `location` e `history` si leggono senza prefisso nei servizi di rotta.
+    Object.defineProperty(globalThis, 'location', {
+        value: window.location,
+        configurable: true
+    });
+    Object.defineProperty(globalThis, 'history', {
+        value: window.history,
         configurable: true
     });
 

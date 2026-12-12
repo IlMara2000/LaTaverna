@@ -19,7 +19,7 @@
 body:has(.poker-game) { overflow: hidden; }
 body:has(.poker-game) #navbar-trigger,
 body:has(.poker-game) #nav-home-btn { display: none !important; }
-.poker-shell { width: min(1100px, 100%); min-height: 100%; margin: auto; display: flex; flex-direction: column; gap: 12px; }
+.poker-shell { width: min(1100px, 100%); height: 100%; min-height: 0; margin: auto; display: flex; flex-direction: column; gap: 12px; }
 
 /* Intestazione ---------------------------------------------------------- */
 .pk-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
@@ -74,18 +74,37 @@ body:has(.poker-game) #nav-home-btn { display: none !important; }
 .pk-round b { padding: 6px 14px; border: 1px solid #b9d3a480; border-radius: 999px; color: #f2fbe8; background: #8fbf8f26; font-size: max(11px, .6rem); font-weight: 800; letter-spacing: 1.4px; white-space: nowrap; }
 
 /* Tavolo ---------------------------------------------------------------- */
-.pk-table { display: grid; gap: 10px; flex: 1 1 auto; }
+/* Il centro del tavolo prende lo spazio che avanza: i comandi restano
+   sempre in fondo, visibili senza scorrere. */
+.pk-table { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 8px; flex: 1 1 auto; min-height: 0; }
 .pk-seat { display: flex; align-items: center; gap: 12px; }
-.pk-seat-opponent { justify-content: space-between; }
+
+/* Gli avversari: fino a tre posti affiancati in cima al tavolo. */
+.pk-opponents { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: stretch; }
+.pk-seat-opponent { position: relative; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 9px 10px; border: 1px solid #ffffff16; border-radius: 16px; background: #ffffff05; text-align: center; transition: border-color 160ms, background 160ms, opacity 160ms; }
+.pk-seat-opponent .pk-seat-copy { justify-items: center; gap: 2px; }
+.pk-seat-opponent.is-turn { border-color: #f0dcb2aa; background: #f0dcb214; box-shadow: 0 8px 22px #0006; }
+.pk-seat-opponent.is-folded { opacity: .6; }
+.pk-seat-opponent.is-out { opacity: .34; }
+.pk-opponent-hand { display: flex; justify-content: center; gap: 5px; min-height: calc(var(--pk-card-w) * 1.1); }
+.pk-opponent-hand .pk-card { width: calc(var(--pk-card-w) * .72); height: calc(var(--pk-card-w) * .72 * 1.4); border-radius: 6px; }
+.pk-opponent-hand .pk-card .pk-corner b { font-size: calc(var(--pk-card-w) * .19); }
+.pk-opponent-hand .pk-card .pk-card-center { font-size: calc(var(--pk-card-w) * .36); }
+.pk-seat-badge { padding: 3px 9px; border-radius: 999px; background: #00000045; color: #dfe8d6; font-size: max(9px, .5rem); font-weight: 800; letter-spacing: 1.1px; white-space: nowrap; }
+.pk-seat-opponent.is-turn .pk-seat-badge { color: #12160f; background: #f0dcb2; }
+.pk-seat-hand { color: #ffeec0; font-size: max(9px, .56rem); letter-spacing: .3px; }
+.pk-seat-state { margin: 0; width: 100%; text-align: center; color: #ffeec0; font-size: max(9px, .55rem); font-weight: 800; letter-spacing: 1.4px; }
+.pk-online-button { width: 100%; }
+.pk-online-status { min-height: 16px; margin: 0; color: #b9c9a4 !important; font-size: .7rem !important; }
 .pk-seat-copy { display: grid; gap: 3px; }
 .pk-seat-copy b { color: #e7dccb; font-size: max(10px, .62rem); letter-spacing: 2px; }
 .pk-seat-copy small { color: #b6a9b8; font-size: max(10px, .6rem); letter-spacing: 1px; }
 .pk-opponent-hand { display: flex; gap: 6px; }
-.pk-center { position: relative; display: grid; justify-items: center; gap: 10px; padding: clamp(14px, 3vw, 26px); border: 1px solid #a4c39a3d; border-radius: 26px; background: radial-gradient(ellipse at 50% 30%, #2c6a4b66, transparent 70%), repeating-linear-gradient(118deg, #ffffff02 0 1px, transparent 1px 5px), #10331f; box-shadow: inset 0 0 0 5px #07120966, inset 0 0 90px #04120b80; }
+.pk-center { position: relative; display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 0; overflow: hidden; padding: clamp(10px, 2.2vw, 18px); border: 1px solid #a4c39a3d; border-radius: 26px; background: radial-gradient(ellipse at 50% 30%, #2c6a4b66, transparent 70%), repeating-linear-gradient(118deg, #ffffff02 0 1px, transparent 1px 5px), #10331f; box-shadow: inset 0 0 0 5px #07120966, inset 0 0 90px #04120b80; }
 .pk-pot { display: grid; justify-items: center; gap: 2px; padding: 7px 16px; border: 1px solid #f0dcb240; border-radius: 999px; background: #00000033; }
 .pk-pot small { color: #cfdcc2; font-size: max(10px, .5rem); font-weight: 800; letter-spacing: 1.6px; }
 .pk-pot strong { color: #ffeec0; font-family: Georgia, serif; font-size: 1.05rem; font-weight: 500; }
-.pk-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; min-height: calc(var(--pk-card-w) * 1.4); align-items: center; }
+.pk-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; min-height: 0; align-items: center; }
 .pk-empty-board { margin: 0; color: rgb(206 224 197 / 70%); font-size: .72rem; }
 .pk-seat-player { justify-content: space-between; flex-wrap: wrap; }
 .pk-player-cards { display: flex; gap: 7px; }
@@ -133,14 +152,49 @@ body:has(.poker-game) #nav-home-btn { display: none !important; }
     .pk-center { padding: 12px 10px; border-radius: 18px; }
     .pk-board { gap: 5px; }
     .pk-seat-player { justify-content: center; }
+    .pk-opponents { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .pk-seat-opponent { padding: 7px 5px; border-radius: 13px; }
+    .pk-seat-opponent .pk-seat-copy b { font-size: max(9px, .55rem); letter-spacing: 1px; }
+    .pk-seat-opponent .pk-seat-copy small { font-size: max(9px, .5rem); }
+    .pk-seat-badge { padding: 2px 6px; letter-spacing: .6px; }
     .pk-hand-label { justify-items: center; text-align: center; }
     .pk-dock .pk-button { flex: 1 1 44%; font-size: .7rem; }
     .pk-panel { padding: 20px 16px; }
 }
 
-@media (max-height: 640px) and (min-width: 641px) {
-    .poker-game { --pk-card-w: 44px; }
-    .pk-center { padding: 10px 16px; }
+/* Telefono in orizzontale: tutto deve stare in una schermata, comandi
+   compresi, senza scorrere. */
+@media (max-height: 520px) and (orientation: landscape) {
+    .poker-game { --pk-card-w: 38px; padding: 6px 10px; }
+    .poker-shell { gap: 6px; }
+    .pk-header { gap: 6px; }
+    .pk-brand > span { display: none; }
+    .pk-brand h1 { font-size: .95rem; letter-spacing: 2px; }
+    .pk-brand small { font-size: 9px; }
+    .pk-button { min-height: 32px; padding: 5px 10px; font-size: .66rem; }
+    .pk-table { grid-template-rows: auto auto auto auto auto; align-content: space-between; }
+    .pk-scoreboard { padding: 4px 10px; gap: 6px; }
+    .pk-scoreboard strong { font-size: .9rem; }
+    .pk-seat-opponent { padding: 4px 6px; gap: 2px; border-radius: 11px; }
+    .pk-seat-opponent .pk-seat-copy b { font-size: 9px; letter-spacing: 1px; }
+    .pk-seat-opponent .pk-seat-copy small { font-size: 9px; line-height: 1.1; }
+    .pk-opponent-hand { gap: 3px; min-height: 0; }
+    .pk-opponent-hand .pk-card { width: calc(var(--pk-card-w) * .52); height: calc(var(--pk-card-w) * .52 * 1.4); }
+    .pk-seat-badge { padding: 1px 6px; font-size: 9px; letter-spacing: .4px; }
+    .pk-seat-hand { display: none; }
+    /* Piatto e carte comuni su una riga sola: in orizzontale lo spazio è poco. */
+    .pk-center { flex-direction: row; align-items: center; justify-content: center; padding: 4px 8px; gap: 12px; }
+    .pk-pot { padding: 3px 10px; }
+    .pk-pot small { font-size: 8px; }
+    .pk-pot strong { font-size: .8rem; }
+    .pk-board { gap: 4px; }
+    .pk-empty-board { display: none; }
+    .pk-seat-player { gap: 8px; }
+    .pk-seat-state { display: none; }
+    .pk-hand-label { font-size: 9px; }
+    .pk-status { min-height: 15px; font-size: .68rem; line-height: 1.35; }
+    .pk-dock { gap: 6px; padding-bottom: 0; }
+    .pk-dock .pk-button { flex: 1 1 22%; min-height: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

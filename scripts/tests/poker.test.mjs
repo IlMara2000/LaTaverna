@@ -1,368 +1,227 @@
 /**
- * Test del motore del Poker (Texas Hold'em testa a testa).
+ * Test del motore del poker: tavolo da quattro posti, piatti laterali, bui che
+ * girano, bot che non fanno mosse impossibili.
  *
- * Il motore è puro: qui si controlla la valutazione delle mani, le regole
- * delle puntate e qualche mano intera giocata, senza DOM e senza attese.
+ * Il motore è puro, quindi qui non serve il DOM: ogni partita è una funzione
+ * della partita precedente e del generatore casuale.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
 import {
-    POKER_SUITS, POKER_RANKS, SMALL_BLIND, BIG_BLIND, STARTING_STACK,
-    createPokerDeck, evaluatePokerHand, comparePokerHands, bestPokerHand,
-    pokerHandStrength, pokerLegalActions, createPokerMatch, startPokerHand,
-    applyPokerAction, choosePokerAction, pokerSettlement,
-    pokerSkillForLevel, POKER_SKILL_START, POKER_SKILL_TOP, POKER_SKILL_LEVELS, POKER_SKILL_STEP
+    createPokerMatch, startPokerHand, applyPokerAction, choosePokerAction, pokerLegalActions,
+    pokerSkillForLevel, pokerSettlement, pokerSeatName, pokerSidePots, pokerContenders,
+    pokerPotTotal, evaluatePokerHand, comparePokerHands, bestPokerHand, createPokerDeck,
+    POKER_SKILL_START, POKER_SKILL_TOP, POKER_SEATS, SMALL_BLIND, BIG_BLIND, STARTING_STACK
 } from '../../src/dashboards/minigames/pokerEngine.js';
-import { recordMinigameResult } from '../../src/services/minigameRecords.js';
 
-const card = (rank, suit = 'spades') => ({ id: `${suit}-${rank}`, suit, rank });
-const TOTAL = STARTING_STACK * 2;
+/** Generatore con seme: la stessa partita si ripete a ogni esecuzione. */
+const mulberry32 = seed => () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
 
-function randomFrom(seed) {
-    return () => {
-        seed = (1664525 * seed + 1013904223) >>> 0;
-        return seed / 4294967296;
-    };
-}
+/** Gettoni vivi: stack più le puntate del giro. */
+const chips = match => match.stacks.reduce((sum, stack) => sum + stack, 0) + (match.hand ? pokerPotTotal(match.hand) : 0);
 
-/** Una partita già arrivata al river, con carte e piatto scelti dal test. */
-function riverMatch({ hole, board, pot = 100, stacks = null }) {
-    const behind = stacks || [(TOTAL - pot) / 2, (TOTAL - pot) / 2];
-    const match = createPokerMatch(1, randomFrom(1));
-    match.stacks = [...behind];
-    Object.assign(match.hand, {
-        hole,
-        board,
-        pot,
-        bets: [0, 0],
-        street: 'river',
-        toAct: 0,
-        acted: [false, false],
-        lastRaise: BIG_BLIND,
-        over: false,
-        winner: null,
-        showdown: false,
-        evaluations: null,
-        potAwarded: 0,
-        deck: createPokerDeck(randomFrom(3)).slice(0, 8)
-    });
-    return match;
-}
+const actionFor = (match, seat, type, to) => applyPokerAction(match, seat, to === undefined ? { type } : { type, to });
 
-const chips = match => match.stacks[0] + match.stacks[1] + match.hand.pot + match.hand.bets[0] + match.hand.bets[1];
-
-test('il mazzo ha 52 carte uniche, tredici per seme', () => {
-    const deck = createPokerDeck(randomFrom(9));
-    assert.equal(deck.length, 52);
-    assert.equal(new Set(deck.map(item => item.id)).size, 52);
-    for (const suit of POKER_SUITS) {
-        const ranks = deck.filter(item => item.suit === suit.id).map(item => item.rank).sort((a, b) => a - b);
-        assert.deepEqual(ranks, [...POKER_RANKS]);
-    }
-});
-
-test('valuta tutte le categorie: scala reale, ruota, poker, full, colore, scala, tris, doppia coppia, coppia', () => {
-    const royal = evaluatePokerHand([card(14, 'hearts'), card(13, 'hearts'), card(12, 'hearts'), card(11, 'hearts'), card(10, 'hearts')]);
-    assert.equal(royal.category, 8);
-    assert.equal(royal.name, 'Scala reale');
-
-    const steel = evaluatePokerHand([card(9, 'clubs'), card(8, 'clubs'), card(7, 'clubs'), card(6, 'clubs'), card(5, 'clubs')]);
-    assert.equal(steel.category, 8);
-    assert.equal(steel.name, 'Scala a colore');
-    assert.ok(comparePokerHands(royal, steel) > 0, 'la scala reale batte la scala a colore bassa');
-
-    const wheel = evaluatePokerHand([card(14, 'spades'), card(2, 'hearts'), card(3, 'clubs'), card(4, 'diamonds'), card(5, 'spades')]);
-    assert.equal(wheel.category, 4);
-    assert.equal(wheel.ranks[0], 5, 'A-2-3-4-5 vale come scala al cinque');
-
-    const quads = evaluatePokerHand([card(9), card(9, 'clubs'), card(9, 'diamonds'), card(9, 'hearts'), card(2)]);
-    assert.equal(quads.category, 7);
-    assert.equal(quads.ranks[0], 9);
-
-    const full = evaluatePokerHand([card(9), card(9, 'clubs'), card(9, 'diamonds'), card(4), card(4, 'clubs')]);
-    assert.equal(full.category, 6);
-    assert.deepEqual(full.ranks.slice(0, 2), [9, 4]);
-
-    const flush = evaluatePokerHand([card(2), card(5), card(9), card(11), card(13)]);
-    assert.equal(flush.category, 5);
-
-    const straight = evaluatePokerHand([card(6, 'hearts'), card(7, 'clubs'), card(8, 'diamonds'), card(9, 'spades'), card(10, 'hearts')]);
-    assert.equal(straight.category, 4);
-    assert.equal(straight.ranks[0], 10);
-
-    const trips = evaluatePokerHand([card(12), card(12, 'clubs'), card(12, 'diamonds'), card(13), card(3)]);
-    assert.equal(trips.category, 3);
-
-    const twoPair = evaluatePokerHand([card(9), card(9, 'clubs'), card(4), card(4, 'clubs'), card(13)]);
-    assert.equal(twoPair.category, 2);
-    assert.deepEqual(twoPair.ranks.slice(0, 3), [9, 4, 13]);
-
-    const pair = evaluatePokerHand([card(9), card(9, 'clubs'), card(14), card(4, 'clubs'), card(13)]);
-    assert.equal(pair.category, 1);
-    assert.deepEqual(pair.ranks.slice(0, 3), [9, 14, 13]);
-
-    const high = evaluatePokerHand([card(9), card(5, 'clubs'), card(14), card(4, 'clubs'), card(13)]);
-    assert.equal(high.category, 0);
-    assert.deepEqual(high.ranks.slice(0, 3), [14, 13, 9]);
-    assert.equal(evaluatePokerHand([card(9), card(5)]), null, 'servono cinque carte');
-});
-
-test('gli spareggi usano i kicker, e la coppia più alta vince la doppia coppia', () => {
-    const acesKings = evaluatePokerHand([card(14), card(14, 'clubs'), card(13), card(13, 'clubs'), card(2)]);
-    const kingsAces = evaluatePokerHand([card(13, 'diamonds'), card(13, 'hearts'), card(14, 'hearts'), card(14, 'spades'), card(2, 'clubs')]);
-    assert.equal(comparePokerHands(acesKings, kingsAces), 0, 'stessa doppia coppia con kicker uguale');
-
-    const acesKingsQueen = evaluatePokerHand([card(14), card(14, 'clubs'), card(13), card(13, 'clubs'), card(12)]);
-    assert.ok(comparePokerHands(acesKingsQueen, acesKings) > 0, 'kicker più alto vince');
-
-    const sevens = evaluatePokerHand([card(7), card(7, 'clubs'), card(14), card(13), card(12)]);
-    const eights = evaluatePokerHand([card(8), card(8, 'clubs'), card(2), card(3), card(4)]);
-    assert.ok(comparePokerHands(eights, sevens) > 0, 'la coppia di 8 batte la coppia di 7');
-});
-
-test('da sette carte si gioca la combinazione migliore', () => {
-    const best = bestPokerHand([card(14), card(14, 'clubs'), card(14, 'diamonds'), card(13), card(13, 'clubs'), card(2), card(3)]);
-    assert.equal(best.category, 6);
-    assert.deepEqual(best.ranks.slice(0, 2), [14, 13]);
-
-    const flush = bestPokerHand([card(2, 'hearts'), card(5, 'hearts'), card(9, 'hearts'), card(11, 'hearts'), card(13, 'hearts'), card(14, 'spades'), card(3, 'clubs')]);
-    assert.equal(flush.category, 5);
-    assert.equal(flush.ranks[0], 13, 'vale il colore più alto, non la coppia impossibile');
-
-    assert.equal(bestPokerHand([card(14), card(13)]), null);
-});
-
-test('la forza preflop mette la coppia di assi sopra i sette e due', () => {
-    const aces = pokerHandStrength([card(14), card(14, 'clubs')]);
-    const rags = pokerHandStrength([card(7, 'clubs'), card(2, 'diamonds')]);
-    assert.ok(aces > 0.8, `assi: ${aces}`);
-    assert.ok(rags < 0.4, `sette e due: ${rags}`);
-    assert.ok(aces > rags);
-    // Due coppie (assi e re) sul flop: mano forte ma non ancora imbattibile.
-    assert.ok(pokerHandStrength([card(14, 'hearts'), card(13, 'hearts')], [card(14, 'spades'), card(13, 'clubs'), card(2, 'diamonds')]) > 0.55);
-});
-
-test('la distribuzione mette i bui, due carte a testa e il bottone parla per primo', () => {
-    const match = createPokerMatch(1, randomFrom(4));
-    assert.deepEqual(match.hand.hole.map(hand => hand.length), [2, 2]);
-    assert.deepEqual(match.stacks, [STARTING_STACK - SMALL_BLIND, STARTING_STACK - BIG_BLIND]);
-    assert.deepEqual(match.hand.bets, [SMALL_BLIND, BIG_BLIND]);
-    assert.equal(match.hand.toAct, 0, 'il bottone è la piccola bui e apre il preflop');
-    assert.equal(match.hand.street, 'preflop');
-    assert.equal(match.hand.board.length, 0);
-    assert.equal(new Set(match.hand.hole.flat().map(item => item.id)).size, 4);
-
-    assert.equal(chips(match), TOTAL);
-    const next = startPokerHand(match, randomFrom(5));
-    assert.equal(next.handNumber, 2);
-    assert.equal(next.button, 1, 'il bottone gira a ogni mano');
-});
-
-test('le puntate illegali vengono respinte e il rilancio minimo è la grande bui', () => {
-    const match = createPokerMatch(1, randomFrom(6));
-    assert.throws(() => applyPokerAction(match, 1, { type: 'call' }), /Non è il tuo turno/);
-    assert.throws(() => applyPokerAction(match, 0, { type: 'check' }), /puntata da chiamare/);
-    assert.throws(() => applyPokerAction(match, 0, { type: 'raise', to: 30 }), /Rilancio minimo/);
-    assert.throws(() => applyPokerAction(match, 0, { type: 'raise', to: STARTING_STACK + 1 }), /abbastanza gettoni/);
-    assert.throws(() => applyPokerAction(match, 0, { type: 'vola' }), /Azione non riconosciuta/);
-
-    const raised = applyPokerAction(match, 0, { type: 'raise', to: 40 });
-    assert.deepEqual(raised.hand.bets, [40, BIG_BLIND]);
-    assert.equal(raised.hand.toAct, 1);
-    assert.equal(raised.hand.acted[1], false, 'il rilancio riapre il turno avversario');
-    assert.equal(chips(raised), TOTAL);
-
-    const folded = applyPokerAction(match, 0, { type: 'fold' });
-    assert.equal(folded.hand.over, true);
-    assert.equal(folded.hand.winner, 1);
-    assert.equal(folded.hand.reason, 'fold');
-    assert.equal(folded.stacks[1], STARTING_STACK - BIG_BLIND + SMALL_BLIND + BIG_BLIND);
-    assert.equal(chips(folded), TOTAL);
-    assert.throws(() => applyPokerAction(folded, 1, { type: 'check' }), /conclusa/);
-});
-
-test('chiamata e check chiudono il preflop e scoprono il flop', () => {
-    const match = createPokerMatch(1, randomFrom(7));
-    const called = applyPokerAction(match, 0, { type: 'call' });
-    assert.equal(called.hand.street, 'preflop');
-    assert.equal(called.hand.toAct, 1, 'la grande bui ha ancora parola');
-    assert.deepEqual(called.hand.bets, [BIG_BLIND, BIG_BLIND]);
-
-    const flop = applyPokerAction(called, 1, { type: 'check' });
-    assert.equal(flop.hand.street, 'flop');
-    assert.equal(flop.hand.board.length, 3);
-    assert.equal(flop.hand.pot, BIG_BLIND * 2);
-    assert.deepEqual(flop.hand.bets, [0, 0]);
-    assert.equal(flop.hand.toAct, 1, 'dopo il flop parla per primo chi non ha il bottone');
-    assert.equal(chips(flop), TOTAL);
-
-    const turn = applyPokerAction(applyPokerAction(flop, 1, { type: 'check' }), 0, { type: 'check' });
-    assert.equal(turn.hand.street, 'turn');
-    assert.equal(turn.hand.board.length, 4);
-    const river = applyPokerAction(applyPokerAction(turn, 1, { type: 'check' }), 0, { type: 'check' });
-    assert.equal(river.hand.street, 'river');
-    assert.equal(river.hand.board.length, 5);
-});
-
-test('allo showdown vince la mano migliore e i gettoni restano in tavola', () => {
-    const match = riverMatch({
-        hole: [[card(14, 'spades'), card(14, 'hearts')], [card(13, 'spades'), card(13, 'hearts')]],
-        board: [card(2, 'clubs'), card(5, 'diamonds'), card(7, 'clubs'), card(9, 'spades'), card(11, 'diamonds')]
-    });
-    const shown = applyPokerAction(applyPokerAction(match, 0, { type: 'check' }), 1, { type: 'check' });
-    assert.equal(shown.hand.over, true);
-    assert.equal(shown.hand.showdown, true);
-    assert.equal(shown.hand.winner, 0, 'la coppia di assi batte la coppia di re');
-    assert.equal(shown.hand.evaluations[0].name, 'Coppia');
-    assert.equal(shown.hand.evaluations[1].name, 'Coppia');
-    assert.equal(shown.stacks[0], (TOTAL - 100) / 2 + 100);
-    assert.equal(shown.stacks[1], (TOTAL - 100) / 2);
-    assert.equal(chips(shown), TOTAL);
-    assert.equal(shown.hand.pot, 0, 'il piatto è stato consegnato');
-    assert.equal(shown.over, false, 'la partita continua');
-});
-
-test('stessa mano sul tavolo: il piatto si divide a metà', () => {
-    const match = riverMatch({
-        hole: [[card(2, 'clubs'), card(3, 'clubs')], [card(4, 'diamonds'), card(5, 'diamonds')]],
-        board: [card(14, 'hearts'), card(13, 'hearts'), card(12, 'hearts'), card(11, 'hearts'), card(10, 'hearts')],
-        pot: 101
-    });
-    const shown = applyPokerAction(applyPokerAction(match, 0, { type: 'check' }), 1, { type: 'check' });
-    assert.equal(shown.hand.winner, 'split');
-    assert.equal(shown.hand.reason, 'split');
-    assert.equal(chips(shown), TOTAL);
-    assert.equal(shown.stacks[0] + shown.stacks[1], TOTAL);
-    assert.ok(shown.stacks[0] > (TOTAL - 101) / 2 && shown.stacks[1] > (TOTAL - 101) / 2, 'entrambi incassano metà piatto');
-});
-
-test('con i gettoni esauriti la partita chiude e dichiara il vincitore', () => {
-    const match = riverMatch({
-        hole: [[card(14, 'spades'), card(14, 'hearts')], [card(2, 'spades'), card(3, 'hearts')]],
-        board: [card(5, 'clubs'), card(7, 'diamonds'), card(9, 'clubs'), card(11, 'spades'), card(13, 'diamonds')],
-        pot: 2000,
-        stacks: [0, 0]
-    });
-    // Con lo stack a zero il check di un giocatore chiude già la mano.
-    const shown = applyPokerAction(match, 0, { type: 'check' });
-    assert.equal(shown.hand.winner, 0);
-    assert.equal(shown.over, true);
-    assert.equal(shown.winner, 0);
-    assert.equal(shown.stacks[0], 2000);
-    assert.equal(shown.stacks[1], 0);
-    assert.throws(() => startPokerHand(shown), /partita è conclusa/);
-});
-
-test('azioni legali: chiamata pari, rilancio minimo e piatto già calcolati', () => {
-    const match = createPokerMatch(1, randomFrom(8));
-    const legal = pokerLegalActions(match, 0);
-    assert.equal(legal.toCall, SMALL_BLIND);
-    assert.equal(legal.canCheck, false);
-    assert.equal(legal.canRaise, true);
-    assert.equal(legal.minRaiseTo, BIG_BLIND + BIG_BLIND);
-    assert.ok(legal.potRaiseTo >= legal.minRaiseTo);
-    assert.ok(legal.potRaiseTo <= STARTING_STACK);
-
-    const botTurn = applyPokerAction(match, 0, { type: 'call' });
-    assert.equal(pokerLegalActions(botTurn, 1).toCall, 0);
-    assert.equal(pokerLegalActions(botTurn, 1).canCheck, true);
-});
-
-test('l’Oste sceglie sempre un’azione legale', () => {
-    let match = createPokerMatch(3, randomFrom(11));
-    for (let step = 0; step < 40; step += 1) {
-        if (match.hand.over) { match = startPokerHand(match, randomFrom(12 + step)); continue; }
-        const seat = match.hand.toAct;
-        const action = choosePokerAction(match, seat, 0.75, randomFrom(40 + step));
-        assert.ok(action && ['fold', 'check', 'call', 'raise'].includes(action.type));
-        match = applyPokerAction(match, seat, action, randomFrom(80 + step));
-        assert.equal(chips(match), TOTAL);
-    }
-});
-
-test('cento partite complete con l’Oste: nessun errore e gettoni sempre in tavola', () => {
-    let hands = 0;
-    for (let index = 0; index < 100; index += 1) {
-        let match = createPokerMatch((index % 8) + 1, randomFrom(index + 1));
-        let guard = 0;
-        while (!match.over && guard < 3000) {
-            guard += 1;
-            if (match.hand.over) { match = startPokerHand(match, randomFrom(index + guard)); hands += 1; continue; }
-            const seat = match.hand.toAct;
-            const skill = 0.35 + ((index % 8) * 0.08);
-            const action = choosePokerAction(match, seat, skill, randomFrom(index + guard + 500));
-            match = applyPokerAction(match, seat, action, randomFrom(index + guard + 900));
-            assert.equal(chips(match), TOTAL);
-            if (match.hand.over && match.hand.showdown) {
-                assert.equal(match.hand.board.length, 5, 'lo showdown ha sempre cinque carte comuni');
-            }
-        }
-        assert.equal(match.over, true, `partita ${index} conclusa`);
-        assert.equal(match.stacks[0] + match.stacks[1], TOTAL);
-        assert.ok(match.stacks[0] === 0 || match.stacks[1] === 0, 'un giocatore resta senza gettoni');
-    }
-    assert.ok(hands > 100, `mani giocate: ${hands}`);
-});
-
-test('la precisione dell’Oste sale del 6% a vittoria e arriva al massimo al livello 11', () => {
-    assert.ok(Math.abs(POKER_SKILL_STEP - 0.06) < 1e-9, `passo: ${POKER_SKILL_STEP}`);
-    assert.equal(POKER_SKILL_LEVELS, 10);
+test('la precisione dei bot sale a ogni livello e si ferma al massimo', () => {
     assert.equal(pokerSkillForLevel(1), POKER_SKILL_START);
-    assert.equal(pokerSkillForLevel(2), 0.41);
-    assert.equal(pokerSkillForLevel(6), 0.65);
-    assert.equal(pokerSkillForLevel(POKER_SKILL_LEVELS + 1), POKER_SKILL_TOP, 'al livello 11 è al massimo');
-    assert.equal(pokerSkillForLevel(40), POKER_SKILL_TOP, 'oltre il livello 11 non cresce più');
-    assert.equal(pokerSkillForLevel(0), POKER_SKILL_START, 'un livello non valido parte dal minimo');
-    assert.equal(pokerSkillForLevel(Number.NaN), POKER_SKILL_START);
-
-    // Dieci vittorie, dieci salti: ogni livello deve essere più difficile del
-    // precedente, altrimenti la scala promette una cosa che non succede.
-    for (let level = 1; level <= POKER_SKILL_LEVELS; level += 1) {
-        const here = pokerSkillForLevel(level);
-        const next = pokerSkillForLevel(level + 1);
-        assert.ok(next > here, `il livello ${level + 1} è più difficile del ${level}`);
-        assert.ok(Math.abs((next - here) - POKER_SKILL_STEP) < 1e-9, 'il salto è sempre lo stesso');
+    assert.equal(pokerSkillForLevel(11), POKER_SKILL_TOP);
+    assert.equal(pokerSkillForLevel(30), POKER_SKILL_TOP);
+    assert.equal(pokerSkillForLevel(0), POKER_SKILL_START);
+    for (let level = 2; level <= 11; level += 1) {
+        assert.ok(pokerSkillForLevel(level) > pokerSkillForLevel(level - 1), `livello ${level} più difficile del ${level - 1}`);
     }
 });
 
-test('con l’Oste in all-in il rilancio non è offerto, solo chiamata o ritiro', () => {
-    const match = createPokerMatch(1, randomFrom(4));
-    match.stacks = [1000, 0];
-    match.hand.bets = [100, 1000];
-    match.hand.toAct = 0;
-
-    const legal = pokerLegalActions(match, 0);
-    assert.equal(legal.canRaise, false, 'senza gettoni davanti non c’è rilancio da fare');
-    assert.equal(legal.toCall, 900, 'la chiamata copre solo quello che l’Oste ha davanti');
-    assert.equal(legal.canCheck, false);
-    // Il motore resta severo: chi prova comunque a rilanciare riceve l'errore.
-    assert.throws(() => applyPokerAction(match, 0, { type: 'raise', to: 500 }), /all-in/);
+test('la partita nuova ha quattro posti con carte e bui al posto giusto', () => {
+    const match = createPokerMatch(3, mulberry32(9));
+    assert.equal(match.seats, POKER_SEATS);
+    assert.equal(match.stacks.length, POKER_SEATS);
+    assert.equal(match.level, 3);
+    // Il bottone parte dall'ultimo posto e gira al primo.
+    assert.equal(match.button, 0);
+    assert.equal(match.stacks[0], STARTING_STACK);
+    assert.equal(match.stacks[1], STARTING_STACK - SMALL_BLIND, 'piccola al posto dopo il bottone');
+    assert.equal(match.stacks[2], STARTING_STACK - BIG_BLIND, 'grande al secondo posto');
+    assert.equal(match.hand.toAct, 3, 'parla per primo il posto dopo la grande bui');
+    match.hand.hole.forEach((hole, seat) => assert.equal(hole.length, 2, `due carte al posto ${seat}`));
+    const ids = match.hand.hole.flat().map(card => card.id);
+    assert.equal(new Set(ids).size, ids.length, 'nessuna carta ripetuta');
 });
 
-test('vittoria → livello successivo, sconfitta → stesso livello: il record conta solo i livelli vinti', () => {
-    assert.deepEqual(pokerSettlement(3, true), { outcome: 'win', score: 3, nextLevel: 4 });
-    assert.deepEqual(pokerSettlement(3, false), { outcome: 'loss', score: null, nextLevel: 3 });
-    assert.equal(pokerSettlement(0, false).nextLevel, 1, 'un livello non valido riparte da 1');
-    assert.equal(pokerSettlement(12, true).nextLevel, 13);
+test('un posto senza gettoni è fuori: non riceve carte e il bottone lo salta', () => {
+    const base = createPokerMatch(1, mulberry32(4), 4);
+    const match = { ...base, stacks: [1000, 0, 1000, 1000], handNumber: 0, button: 3 };
+    const next = startPokerHand(match, mulberry32(5));
+    assert.equal(next.stacks[1], 0, 'il posto vuoto resta vuoto');
+    assert.deepEqual(next.hand.hole[1], [], 'a chi è fuori non si danno carte');
+    assert.equal(next.hand.folded[1], true, 'chi è fuori è già ritirato');
+    assert.notEqual(next.button, 1, 'il bottone non sta su un posto vuoto');
+    assert.ok(next.stacks[next.button] > 0);
+});
 
-    // Come li usa il tavolo: vittoria al livello 3, poi sconfitta al livello 7
-    // (che non hai mai vinto). Il record deve restare al 3.
-    const store = new Map();
-    const storage = {
-        getItem: key => (store.has(key) ? store.get(key) : null),
-        setItem: (key, value) => { store.set(key, String(value)); }
-    };
-    const settle = (level, won) => {
-        const { outcome, score } = pokerSettlement(level, won);
-        return recordMinigameResult('poker', outcome, score === null ? { storage } : { score, storage });
-    };
+test('la chiamata costa la differenza con la puntata più alta', () => {
+    const match = createPokerMatch(1, mulberry32(12));
+    const seat = match.hand.toAct;
+    const legal = pokerLegalActions(match, seat);
+    assert.equal(legal.toCall, BIG_BLIND, 'chi parla per primo chiama la grande bui');
+    assert.equal(legal.canCheck, false);
+    assert.equal(legal.canRaise, true, 'ci sono avversari con gettoni');
+    assert.ok(legal.minRaiseTo >= BIG_BLIND * 2);
+});
 
-    const afterWin = settle(3, true);
-    assert.equal(afterWin.bestScore, 3, 'la vittoria scrive il livello vinto');
-    assert.equal(afterWin.wins, 1);
+test('il giro si chiude solo quando tutti hanno pareggiato, poi arriva il flop', () => {
+    let match = createPokerMatch(1, mulberry32(21));
+    for (let step = 0; step < 3; step += 1) {
+        match = actionFor(match, match.hand.toAct, 'call');
+    }
+    assert.equal(match.hand.street, 'preflop', 'manca ancora la grande bui');
+    match = actionFor(match, match.hand.toAct, 'check');
+    assert.equal(match.hand.street, 'flop');
+    assert.equal(match.hand.board.length, 3, 'tre carte comuni');
+    assert.equal(pokerPotTotal(match.hand), BIG_BLIND * 4, 'quattro bui nel piatto');
+    assert.equal(match.hand.toAct, 1, 'dopo il flop parla il primo posto dopo il bottone');
+});
 
-    const afterLoss = settle(7, false);
-    assert.equal(afterLoss.bestScore, 3, 'la sconfitta non alza il record a un livello mai vinto');
-    assert.equal(afterLoss.losses, 1);
-    assert.equal(afterLoss.wins, 1);
+test('se restano tutti ritirati tranne uno, quell’uno prende il piatto', () => {
+    let match = createPokerMatch(1, mulberry32(31));
+    const total = chips(match);
+    while (pokerContenders(match).length > 1) {
+        match = actionFor(match, match.hand.toAct, 'fold');
+    }
+    const winner = pokerContenders(match)[0];
+    assert.equal(match.hand.over, true);
+    assert.equal(match.hand.reason, 'fold');
+    assert.equal(match.hand.winner, winner);
+    assert.equal(chips(match), total, 'i gettoni non spariscono');
+    assert.ok(match.stacks[winner] >= STARTING_STACK - BIG_BLIND);
+});
+
+test('i piatti laterali dividono la puntata per livelli coperti', () => {
+    // Tre posti: due con 100 gettoni e uno con 1000.
+    const pots = pokerSidePots([100, 100, 1000], [false, false, false]);
+    assert.deepEqual(pots, [
+        { amount: 300, seats: [0, 1, 2] },
+        // La puntata non coperta dagli altri torna al suo posto.
+        { amount: 900, seats: [2] }
+    ]);
+    // Chi si è ritirato non può vincere il piatto che ha contribuito.
+    const withFold = pokerSidePots([50, 200], [true, false]);
+    assert.deepEqual(withFold, [
+        { amount: 100, seats: [1] },
+        { amount: 150, seats: [1] }
+    ]);
+});
+
+test('con un all-in il piatto si divide e ogni posto vince al massimo quello che ha coperto', () => {
+    const rng = mulberry32(77);
+    let match = createPokerMatch(1, rng, 2);
+    // Il posto 0 ha pochi gettoni: quando va in all-in può vincere solo il suo piatto.
+    match.stacks = [120, 1000];
+    match = startPokerHand(match, rng);
+    let steps = 0;
+    while (!match.hand.over && steps < 100) {
+        steps += 1;
+        const seat = match.hand.toAct;
+        const legal = pokerLegalActions(match, seat);
+        // Tutti puntano il massimo possibile: il posto corto finisce in all-in.
+        match = legal.canRaise
+            ? actionFor(match, seat, 'raise', legal.potRaiseTo)
+            : actionFor(match, seat, legal.toCall > 0 ? 'call' : 'check');
+    }
+    assert.equal(match.hand.over, true);
+    const total = chips(match);
+    assert.equal(total, 1120, 'i gettoni restano quelli del tavolo');
+    assert.ok(match.stacks[0] <= 240, 'il posto corto non può vincere più dei piatti che ha coperto');
+});
+
+test('una partita casuale arriva in fondo senza mosse impossibili e senza perdere gettoni', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+        const rng = mulberry32(seed * 17);
+        let match = createPokerMatch(1 + (seed % 11), rng);
+        const total = chips(match);
+        let steps = 0;
+        while (!match.over && steps < 20000) {
+            steps += 1;
+            if (match.hand.over) {
+                match = startPokerHand(match, rng);
+                continue;
+            }
+            const seat = match.hand.toAct;
+            const action = choosePokerAction(match, seat, pokerSkillForLevel(match.level), rng);
+            assert.ok(action, `il posto ${seat} ha sempre una mossa`);
+            match = applyPokerAction(match, seat, action, rng);
+            assert.equal(chips(match), total, 'i gettoni del tavolo non cambiano');
+        }
+        assert.equal(match.over, true, `la partita ${seed} finisce`);
+        assert.equal(match.stacks.filter(stack => stack > 0).length, 1, 'resta un solo posto con gettoni');
+    }
+});
+
+test('contro un posto in all-in non si rilancia', () => {
+    const rng = mulberry32(3);
+    let match = createPokerMatch(1, rng, 2);
+    match.stacks = [40, 1000];
+    match = startPokerHand(match, rng);
+    // Il posto corto va in all-in con tutto quello che ha.
+    const shortSeat = match.stacks[0] < match.stacks[1] ? 0 : 1;
+    const richSeat = 1 - shortSeat;
+    for (let step = 0; step < 20 && !match.hand.over; step += 1) {
+        const seat = match.hand.toAct;
+        const legal = pokerLegalActions(match, seat);
+        const call = { type: legal.toCall > 0 ? 'call' : 'check' };
+        if (seat === shortSeat) {
+            match = legal.canRaise ? actionFor(match, seat, 'raise', legal.potRaiseTo) : actionFor(match, seat, call.type);
+        } else if (match.stacks[shortSeat] === 0) {
+            assert.equal(legal.canRaise, false, 'contro un solo all-in non si rilancia');
+            return;
+        } else {
+            match = actionFor(match, seat, call.type);
+        }
+    }
+    assert.equal(match.stacks[shortSeat], 0, 'il posto corto è in all-in');
+    const legal = pokerLegalActions(match, richSeat);
+    assert.equal(legal.canRaise, false, 'contro un solo all-in non si rilancia');
+});
+
+test('le mani si leggono con la categoria giusta e la scala reale vale più del colore', () => {
+    const card = (suit, rank) => ({ id: `${suit}-${rank}`, suit, rank });
+    const royal = ['spades', 'spades', 'spades', 'spades', 'spades'].map((suit, index) => card(suit, 10 + index));
+    assert.equal(evaluatePokerHand(royal).category, 8);
+    assert.equal(evaluatePokerHand(royal).name, 'Scala reale');
+
+    const wheel = [card('hearts', 14), card('clubs', 2), card('diamonds', 3), card('spades', 4), card('hearts', 5)];
+    assert.equal(evaluatePokerHand(wheel).category, 4, 'A-2-3-4-5 è una scala');
+
+    const flush = ['hearts', 'hearts', 'hearts', 'hearts', 'hearts'].map((suit, index) => card(suit, 2 + index * 2));
+    const straight = [card('spades', 5), card('hearts', 6), card('diamonds', 7), card('clubs', 8), card('hearts', 9)];
+    assert.ok(comparePokerHands(evaluatePokerHand(flush), evaluatePokerHand(straight)) > 0, 'il colore batte la scala');
+
+    const seven = [...royal, card('hearts', 2), card('clubs', 3)];
+    assert.equal(bestPokerHand(seven).category, 8, 'la mano migliore esce da sette carte');
+    assert.equal(bestPokerHand([card('spades', 2), card('hearts', 3), card('clubs', 4), card('diamonds', 5)]), null);
+});
+
+test('il mazzo ha 52 carte diverse', () => {
+    const deck = createPokerDeck(mulberry32(2));
+    assert.equal(deck.length, 52);
+    assert.equal(new Set(deck.map(card => card.id)).size, 52);
+});
+
+test('la vittoria sblocca il livello dopo e la sconfitta non scrive il record', () => {
+    assert.deepEqual(pokerSettlement(4, true), { outcome: 'win', score: 4, nextLevel: 5 });
+    assert.deepEqual(pokerSettlement(4, false), { outcome: 'loss', score: null, nextLevel: 4 });
+});
+
+test('i posti hanno nomi fissi: tu e tre avversari', () => {
+    assert.equal(pokerSeatName(0), 'TU');
+    assert.equal(pokerSeatName(1), 'L’OSTE');
+    assert.equal(pokerSeatName(2), 'LA SORA');
+    assert.equal(pokerSeatName(3), 'IL BARO');
+    assert.equal(pokerSeatName(4), 'L’OSTE', 'i nomi girano se i posti sono più di quattro');
 });

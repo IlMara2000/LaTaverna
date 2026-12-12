@@ -111,6 +111,7 @@ test('solo: dal livello si siede al tavolo con le carte in mano e i comandi', as
 
 test('poker: dal livello si siede al tavolo con due carte e i comandi, e la prima puntata parte', async () => {
     const { window, container } = await mountView('../../src/dashboards/minigames/poker.js', 'initPoker');
+    const clock = manualClock(window);
     try {
         const level = container.querySelector('#poker-levels .game-level-button');
         assert.ok(level, 'la scala dei livelli è disegnata');
@@ -120,20 +121,31 @@ test('poker: dal livello si siede al tavolo con due carte e i comandi, e la prim
         assert.equal(container.querySelector('.pk-table').hidden, false, 'il tavolo prende il suo posto');
 
         assert.equal(container.querySelectorAll('.pk-player-cards .pk-card').length, 2, 'due carte in mano');
-        assert.equal(container.querySelectorAll('.pk-opponent-hand .pk-card').length, 2, 'due carte coperte all’Oste');
+        assert.equal(container.querySelectorAll('.pk-seat-opponent').length, 3, 'tre avversari al tavolo');
+        assert.equal(container.querySelectorAll('.pk-opponent-hand .pk-card').length, 6, 'due carte coperte per avversario');
         assert.equal(container.querySelectorAll('.pk-board .pk-card').length, 0, 'nessuna carta comune prima del flop');
         assert.match(container.querySelector('[data-bind="pot"]').textContent, /^\d+ gettoni$/, 'il piatto mostra i gettoni');
         assert.match(container.querySelector('[data-bind="your-hand"]').textContent, /./, 'la mano è nominata');
 
         const dock = [...container.querySelectorAll('.pk-dock button')];
         assert.deepEqual(dock.map(button => button.dataset.action), ['fold', 'call', 'raise', 'raise'], 'ci sono ritiro, chiamata e due rilanci');
-        const call = container.querySelector('.pk-dock [data-action="call"]');
-        assert.match(call.textContent, /CHIAMA 10/, 'la chiamata mostra quanto serve');
+        // Il bottone parla per ultimo: prima scelgono i tre avversari.
+        assert.ok(dock.every(button => button.disabled), 'mentre gli avversari pensano i comandi sono chiusi');
+        assert.match(container.querySelector('[data-bind="status"]').textContent, /sta scegliendo la puntata/);
 
-        call.click();
-        assert.match(container.querySelector('[data-bind="status"]').textContent, /L’Oste sta scegliendo/, 'il gesto arriva allo stato: tocca all’Oste');
-        assert.equal(container.querySelector('[data-bind="pot"]').textContent, '40 gettoni', 'la chiamata pareggia i 20 gettoni dell’Oste nel piatto');
-        [...container.querySelectorAll('.pk-dock button')].forEach(button => assert.equal(button.disabled, true, 'mentre l’Oste pensa i comandi sono chiusi'));
+        let mine = null;
+        for (let step = 0; step < 20 && !mine; step += 1) {
+            clock.run();
+            mine = container.querySelector('.pk-dock [data-action="call"]:not([disabled])')
+                || container.querySelector('.pk-dock [data-action="check"]:not([disabled])');
+        }
+        assert.ok(mine, 'a turno tocca anche a te');
+        assert.equal(container.querySelector('[data-bind="player-state"]').textContent, 'TOCCA A TE');
+        assert.match(mine.textContent, /CHIAMA \d+|PASSA LA PAROLA/, 'il comando dice quanto serve');
+
+        mine.click();
+        assert.notEqual(container.querySelector('[data-bind="player-state"]').textContent, 'TOCCA A TE', 'la mossa è partita');
+        [...container.querySelectorAll('.pk-dock button')].forEach(button => assert.equal(button.disabled, true, 'mentre gli avversari pensano i comandi sono chiusi'));
     } finally {
         window.close();
     }
@@ -250,7 +262,7 @@ test('poker: la sconfitta rigioca lo stesso livello e non alza il record', async
 
         const result = container.querySelector('[data-bind="result"]');
         assert.equal(result.hidden, false, 'il pannello finale si apre');
-        assert.equal(container.querySelector('[data-bind="result-title"]').textContent, 'L’Oste ti ha battuto');
+        assert.equal(container.querySelector('[data-bind="result-title"]').textContent, 'Sei rimasto senza gettoni');
         const retry = container.querySelector('[data-bind="result"] [data-action="next-match"]');
         assert.match(retry.textContent, /RIPROVA/, 'offre di rigiocare');
         const recordLine = container.querySelector('[data-bind="record"]').textContent;
@@ -320,5 +332,47 @@ test('poker: una copia rotta o finita non blocca l’ingresso al tavolo', async 
         assert.equal(localStorage.getItem('taverna:poker:match:v1'), null, 'la copia rotta viene buttata');
     } finally {
         broken.window.close();
+    }
+});
+
+test('carte: con una partita di poker in corso il tavolo si apre da solo', async () => {
+    const window = useDom();
+    document.body.innerHTML = '<div id="app"></div>';
+    const container = document.getElementById('app');
+    try {
+        const { createPokerMatch } = await import('../../src/dashboards/minigames/pokerEngine.js');
+        const { savePokerMatch } = await import('../../src/services/pokerMatchSave.js');
+        savePokerMatch(createPokerMatch(2));
+
+        const { showMinigamesList } = await import('../../src/minigamelist.js');
+        showMinigamesList(container, { filter: 'cards' });
+
+        // La vista arriva con un import dinamico: si aspetta il tavolo, non un tempo fisso.
+        for (let i = 0; i < 150 && !container.querySelector('.pk-table'); i += 1) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        assert.ok(container.querySelector('.pk-table'), 'il tavolo prende il posto dell’elenco');
+        assert.equal(container.querySelector('.pk-table').hidden, false, 'il tavolo è visibile senza gesti');
+        assert.equal(container.querySelector('.pk-start').hidden, true, 'la schermata iniziale non compare');
+        assert.equal(container.querySelector('[data-bind="level"]').textContent, '2', 'si riprende il livello salvato');
+        assert.equal(container.querySelectorAll('.pk-player-cards .pk-card').length, 2, 'le carte in mano ci sono');
+    } finally {
+        localStorage.removeItem('taverna:poker:match:v1');
+        window.close();
+    }
+});
+
+test('carte: senza una partita salvata resta l’elenco dei giochi', async () => {
+    const window = useDom();
+    document.body.innerHTML = '<div id="app"></div>';
+    const container = document.getElementById('app');
+    try {
+        const { showMinigamesList } = await import('../../src/minigamelist.js');
+        showMinigamesList(container, { filter: 'cards' });
+        await new Promise(resolve => setTimeout(resolve, 200));
+        assert.equal(container.querySelector('.pk-table'), null, 'nessun tavolo aperto da solo');
+        assert.ok(container.querySelector('[data-launch-game="poker"]'), 'il poker è nell’elenco');
+    } finally {
+        window.close();
     }
 });

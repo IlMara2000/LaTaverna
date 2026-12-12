@@ -45,9 +45,9 @@ export const MINIGAMES = [
         name: 'Poker',
         category: 'cards',
         icon: '♠️',
-        players: '1 giocatore · contro l’Oste',
-        duration: '10–25 min',
-        description: 'Texas Hold’em testa a testa: punta, bluffa e svuota il tavolo. Ogni vittoria alza il livello dell’Oste.',
+        players: '1–2 giocatori · tre bot o online',
+        duration: '10–30 min',
+        description: 'Texas Hold’em a quattro posti: tu contro tre avversari con caratteri diversi, o in due online. Ogni vittoria alza il livello dei bot.',
         color: 'linear-gradient(135deg, #14352a, #07130d)',
         initFn: 'initPoker'
     },
