@@ -614,8 +614,10 @@ export function initPoker(container) {
                 match = rotateMatch(state, seat);
                 render();
             },
-            onStatus: ready => {
-                if (!ready) onlineNote('In attesa che gli altri giocatori siano collegati…');
+            onStatus: (ready, gone) => {
+                if (!ready) onlineNote(gone
+                    ? 'L’altro giocatore è uscito: esci dal tavolo e rientra.'
+                    : 'In attesa che gli altri giocatori siano collegati…');
                 else render();
             }
         });

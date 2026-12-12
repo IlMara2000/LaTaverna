@@ -15,13 +15,19 @@ export function connectOnlineGame(container, state, { gameId, room, read, apply,
     banner.className = 'minigame-session-status';
     banner.style.cssText = 'position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:20001;background:#170d24;color:white;padding:8px 16px;border-radius:12px;font-size:12px;max-width:90vw;text-align:center;pointer-events:none';
     root.appendChild(banner);
-    let disposed = false, pending = false, polling = false, match = null, revision = -1, healthy = false;
+    let disposed = false, pending = false, polling = false, match = null, revision = -1, healthy = false, everReady = false;
     let errorMessage = '', lastHeartbeat = 0;
     const refresh = () => {
-        state.onlineReady = !disposed && healthy && (!pending || allowInputWhileSyncing) && match?.presence.every(time => isPresent(time));
-        onStatus(Boolean(state.onlineReady));
+        const present = Boolean(match) && match.presence.every(time => isPresent(time));
+        state.onlineReady = !disposed && healthy && (!pending || allowInputWhileSyncing) && present;
+        if (state.onlineReady) everReady = true;
+        // Un tavolo già avviato che si ferma ha perso un giocatore.
+        const gone = Boolean(match) && everReady && !present;
+        onStatus(Boolean(state.onlineReady), gone);
         banner.textContent = errorMessage || (pending && !allowInputWhileSyncing ? 'Sincronizzazione…' : state.onlineReady
-            ? 'Online · avversario umano collegato' : 'In attesa dell’altro giocatore: aprite entrambi lo stesso gioco.');
+            ? 'Online · avversario umano collegato'
+            : gone ? 'L’altro giocatore è uscito. Esci dal tavolo e rientra per un nuovo giro.'
+            : 'In attesa dell’altro giocatore: aprite entrambi lo stesso gioco.');
     };
     const receive = (nextRoom, force = false) => {
         if (disposed) return;

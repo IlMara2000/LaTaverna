@@ -370,6 +370,30 @@ test('poker online: chi trova il tavolo già partito esce dalla lista', async ()
     }
 });
 
+test('poker online: se l’altro esce il tavolo fermo lo dice', async () => {
+    makeRoom(['client-a', 'client-b']);
+    const a = await openClient('client-a');
+    await waitRegistered('client-a');
+    const b = await openClient('client-b');
+    await waitRegistered('client-b');
+
+    try {
+        await waitTable(a);
+        await waitTable(b);
+        await until(() => canMove(a), 'A ha i comandi');
+
+        // B esce dal tavolo: la sua presenza si azzera.
+        await disposeClient(b);
+        await until(
+            () => /uscito/.test(a.container.querySelector('[data-bind="status"]')?.textContent || ''),
+            'A legge che l’altro è uscito'
+        );
+        assert.match(sessionBanner(a.container), /uscito/);
+    } finally {
+        await disposeClient(a);
+    }
+});
+
 test('poker online: con un solo posto collegato il vecchio tavolo non riapre', async () => {
     makeRoom(['client-a', 'client-b']);
     // La stanza ha ancora la partita, con A collegato e B uscito.
