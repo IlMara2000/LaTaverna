@@ -296,6 +296,17 @@
         const maniglia = radice.querySelector('.mv-sheet-grab');
         if (!modale || !copia) throw new Error('la scheda carta non si è aperta');
 
+        // La tendina anima height in .26s. Un'attesa fissa di 250ms misura a metà
+        // transizione sui runner CI più lenti (valori a 3px dal valore finale): aspetto
+        // la durata dichiarata dal CSS più un margine.
+        const attesaTendina = async () => {
+            const tendina = radice.querySelector('.mv-modal-copy');
+            const grezza = tendina ? getComputedStyle(tendina).transitionDuration : '0s';
+            const prima = String(grezza).split(',')[0].trim();
+            const ms = prima.endsWith('ms') ? parseFloat(prima) : parseFloat(prima) * 1000;
+            await dormi((Number.isFinite(ms) ? ms : 0) + 120);
+        };
+
         // I comandi devono restare raggiungibili davvero, non solo fuori dai conti:
         // elementFromPoint dice cosa c'è sotto il dito al centro di ogni pulsante.
         const colpisce = el => {
@@ -343,7 +354,7 @@
             }
         };
         maniglia?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        await dormi(250);
+        await attesaTendina();
 
         // Gesti della tendina: pointer sintetici, come un dito che trascina la maniglia.
         let gestures = null;
@@ -429,12 +440,12 @@
         const swipes = { collezionePartenza: titolo() };
         // Swipe verticale in basso: apre la tendina (altezza massima).
         striscia(0, 80);
-        await dormi(250);
+        await attesaTendina();
         swipes.collezioneVerticale = titolo();
         swipes.collezioneVerticaleAltezza = altezzaTendina();
         // Swipe verticale in alto: richiude (altezza a riposo).
         striscia(0, -80);
-        await dormi(250);
+        await attesaTendina();
         swipes.collezioneVerticaleChiusuraAltezza = altezzaTendina();
         striscia(-80, 0);
         await dormi(250);
@@ -459,15 +470,15 @@
         if (apertaNelMazzo) {
             // Swipe verticale in basso: apre la tendina (altezza massima).
             striscia(0, 80);
-            await dormi(250);
+            await attesaTendina();
             swipes.mazzoAperturaAltezza = altezzaTendina();
             // Swipe verticale in alto: richiude (altezza a riposo).
             striscia(0, -80);
-            await dormi(250);
+            await attesaTendina();
             swipes.mazzoDopo = titolo();
             swipes.mazzoChiusuraAltezza = altezzaTendina();
             striscia(0, -80);
-            await dormi(250);
+            await attesaTendina();
             swipes.mazzoDopo2 = titolo();
             swipes.mazzoFermoFineAltezza = altezzaTendina();
             striscia(0, -80);
