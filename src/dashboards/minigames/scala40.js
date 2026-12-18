@@ -284,12 +284,12 @@ export function initScala40(container) {
         ${ended ? `<div class="s40-overlay">
             <section class="s40-panel" role="dialog" aria-modal="true" aria-labelledby="s40-result-title">
                 <span class="s40-eyebrow">SMAZZATA CONCLUSA</span>
-                <h2 id="s40-result-title">${state.winner === 'draw' ? 'Tavolo bloccato' : state.winner === seat ? 'Hai chiuso la smazzata!' : `Chiude ${rival.toLowerCase()}`}</h2>
+                <h2 id="s40-result-title">${state.winner === 'draw' ? 'Nessuno chiude' : state.winner === seat ? 'Hai chiuso la smazzata' : `Chiude ${rival.toLowerCase()}`}</h2>
                 <div class="s40-result-scores">
                     <div><small>TU</small><strong>${handPoints(hand)}</strong><em>punti rimasti in mano</em></div>
                     <div><small>${rival}</small><strong>${handPoints(state.hands[target])}</strong><em>punti rimasti in mano</em></div>
                 </div>
-                <p>${state.winner === 'draw' ? 'Nessuno è riuscito a chiudere: la smazzata si chiude senza vincitore.' : state.winner === seat ? 'Sei rimasto senza carte: gli avversari sommano i punti delle carte che hanno ancora in mano.' : 'L’avversario è rimasto senza carte: sommi i punti delle carte che hai ancora in mano.'}</p>
+                <p>${state.winner === 'draw' ? 'Nessuno è riuscito a chiudere: la smazzata finisce senza vincitore.' : state.winner === seat ? 'Sei rimasto senza carte: l’Oste somma i punti delle carte che ha ancora in mano.' : 'L’Oste è rimasto senza carte: sommi i punti delle carte che hai ancora in mano.'}</p>
                 ${renderMinigameRecordLine('scala40') ? `<p class="s40-record">${esc(renderMinigameRecordLine('scala40'))}</p>` : ''}
                 <div class="s40-actions-row">
                     ${online.onlineMode ? '' : '<button type="button" class="s40-button is-primary" data-s40="again">NUOVA SMAZZATA</button>'}

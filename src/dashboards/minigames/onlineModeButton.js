@@ -8,22 +8,13 @@ import {
     watchMinigameRoom
 } from '../../services/minigameMultiplayer.js';
 
-const ARROW_ICON = `
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 12h13"></path>
-        <path d="m13 6 6 6-6 6"></path>
-    </svg>
-`;
-
 export const renderOnlineModeButton = (gameId = 'game') => `
     <section class="tictactoe-mode-panel minigame-online-mode-panel" aria-label="Modalità online">
         <button type="button" id="${gameId}-online-mode" class="tictactoe-mode-button minigame-online-mode-button">
-            <span class="tictactoe-mode-icon" aria-hidden="true">👤</span>
-            ${ARROW_ICON}
-            <span class="tictactoe-mode-icon" aria-hidden="true">🌐</span>
+            <span class="tictactoe-mode-icon" aria-hidden="true">⇄</span>
             <span class="tictactoe-mode-copy">
-                <strong>ONLINE</strong>
-                <small>Usa il collegamento Multiplayer</small>
+                <strong>Gioca online</strong>
+                <small>Crea un codice o entra in un tavolo Multiplayer</small>
             </span>
         </button>
     </section>

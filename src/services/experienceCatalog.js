@@ -17,15 +17,15 @@ export const MINIGAME_CATEGORIES = [
 ];
 
 export const MINIGAMES = [
-    {id:'scala40',name:'Scala quaranta',category:'cards',icon:'♣',players:'1 giocatore · contro l’Oste',duration:'15–30 min',description:'Tris, scale e un’apertura da 40 punti. Una smazzata contro l’Oste.',color:'linear-gradient(135deg, #174f44, #092920)',initFn:'initScala40'},
+    {id:'scala40',name:'Scala quaranta',category:'cards',icon:'♣',players:'1–2 giocatori · Oste o online',duration:'15–30 min',description:'Tris, scale e un’apertura da 40 punti. Una smazzata contro l’Oste, o in due online.',color:'linear-gradient(135deg, #174f44, #092920)',initFn:'initScala40'},
     {
         id: 'briscola',
         name: 'Briscola',
         category: 'cards',
         icon: '♠️',
-        players: '1–2 giocatori · online',
+        players: '1–2 giocatori · Oste o online',
         duration: '5-10 min',
-        description: '40 carte e 120 punti: sfida un amico online oppure l’Oste in locale.',
+        description: '40 carte e 120 punti: sfida l’Oste in locale oppure un amico online.',
         color: 'linear-gradient(135deg, #2a0a4a, #4a1a6a)',
         initFn: 'initBriscola'
     },
@@ -34,9 +34,9 @@ export const MINIGAMES = [
         name: 'Scopa',
         category: 'cards',
         icon: '♦️',
-        players: '1–2 giocatori · online',
+        players: '1–2 giocatori · Oste o online',
         duration: '10-20 min',
-        description: 'Online o contro l’Oste: scope, primiera e settebello fino a 11 punti.',
+        description: 'Scope, primiera e settebello fino a 11 punti: contro l’Oste o in due online.',
         color: 'linear-gradient(135deg, #174f44, #092920)',
         initFn: 'initScopa'
     },
@@ -69,7 +69,7 @@ export const MINIGAMES = [
         icon: '🃏',
         players: '1–8 giocatori · online',
         duration: '10-20 min',
-        description: 'Colori, combo e livelli sempre piu impegnativi.',
+        description: 'Colori, combo e livelli sempre più impegnativi.',
         color: 'linear-gradient(135deg, #ff4444, #ffcc00)',
         initFn: 'initSoloGame'
     },
@@ -78,9 +78,9 @@ export const MINIGAMES = [
         name: 'Burraco',
         category: 'cards',
         icon: '♣️',
-        players: '1–2 giocatori · online',
+        players: '1–2 giocatori · Oste o online',
         duration: '15-25 min',
-        description: 'Costruisci combinazioni e chiudi prima dell avversario.',
+        description: 'Componi tris dello stesso valore e chiudi la mano prima dell’Oste, o di un amico online.',
         color: 'linear-gradient(135deg, #004d40, #00241a)',
         initFn: 'initBurraco'
     },
@@ -146,7 +146,7 @@ export const MINIGAMES = [
         icon: '♟️',
         players: '1–2 giocatori · online',
         duration: '10-30 min',
-        description: 'La sfida piu pura per chi ama pensare qualche mossa avanti.',
+        description: 'La sfida più pura per chi ama pensare qualche mossa avanti.',
         color: 'linear-gradient(135deg, #333333, #000000)',
         initFn: 'initScacchi'
     },

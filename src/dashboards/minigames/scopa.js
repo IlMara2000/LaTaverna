@@ -50,7 +50,7 @@ export function initScopa(container) {
                     <div class="scopa-welcome-cards" aria-hidden="true">${face({ id: 'spades-A', suit: 'spades', label: 'A', name: 'Asso', value: 1 })}${face({ id: 'diamonds-7', suit: 'diamonds', label: '7', name: '7', value: 7 })}${face({ id: 'hearts-K', suit: 'hearts', label: 'K', name: 'Re', value: 10 })}</div>
                     <span class="scopa-eyebrow">40 CARTE DA POKER · CONTRO L’OSTE</span>
                     <h2>Un tavolo da ripulire.</h2>
-                    <p>Trova la presa giusta, conquista il settebello e arriva a 11 punti.</p>
+                    <p>Prendi le carte sul tavolo, porta a casa il settebello e arriva a 11 punti.</p>
                     ${renderOnlineModeButton('scopa')}<button type="button" class="scopa-button scopa-primary" data-action="start">GIOCA A SCOPA</button>
                     <p class="scopa-rank-note">A = 1 · J = 8 · Q = 9 · K = 10<br>♥ Cuori · ♦ Quadri · ♣ Fiori · ♠ Picche</p>
                 </section>

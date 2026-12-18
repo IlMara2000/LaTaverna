@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="format-detection" content="telephone=no">
     
-    <title>LA TAVERNA 🍷</title>
+    <title>La Taverna</title>
     
     <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
     <link rel="shortcut icon" href="/assets/favicon.ico">
@@ -19,6 +19,12 @@
     <link rel="manifest" href="/assets/manifest.json">
 
     <link rel="stylesheet" href="/fonts/fonts.css">
+    <noscript>
+        <style>
+            #app-loader { display: none !important; }
+            #app.app-preparing { opacity: 1 !important; transform: none !important; filter: none !important; pointer-events: auto !important; }
+        </style>
+    </noscript>
 
 
     <style>
@@ -100,13 +106,77 @@
         }
 
         .loader-text {
-            margin-top: 25px; 
-            font-size: 11px; 
-            letter-spacing: 4px; 
-            opacity: 0.4; 
-            text-transform: uppercase; 
-            font-weight: 700;
+            margin-top: 25px;
+            font-size: 11px;
+            letter-spacing: 3px;
+            opacity: 0.62;
+            text-transform: uppercase;
+            font-weight: 600;
             font-family: 'Montserrat', Arial, sans-serif;
+        }
+
+        /* Schermata statica: si vede se il modulo non arriva o mentre carica.
+           L'app la sostituisce appena monta, quindi non copre mai il gioco. */
+        .boot-fallback {
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 32px 22px;
+            text-align: center;
+            color: #f4ece0;
+        }
+        .boot-fallback h1 {
+            margin: 0;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: clamp(2rem, 6vw, 3rem);
+            font-weight: 500;
+            letter-spacing: 1px;
+            color: #fff6ea;
+        }
+        .boot-fallback p {
+            margin: 0;
+            max-width: 34rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #d7c9de;
+        }
+        .boot-fallback .boot-games {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            max-width: 36rem;
+        }
+        .boot-fallback .boot-games li {
+            padding: 6px 12px;
+            border: 1px solid #8d6aa3;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            color: #f1e4f8;
+            background: #ffffff0d;
+        }
+        .boot-fallback .boot-cta {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 13px 30px;
+            border-radius: 12px;
+            background: #e7bba4;
+            color: #26182d;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-decoration: none;
+        }
+        .boot-fallback .boot-cta:hover,
+        .boot-fallback .boot-cta:focus-visible {
+            background: #f7d5c3;
+            color: #1c1124;
         }
 
         /* Nascondi scrollbar per pulizia totale */
@@ -130,15 +200,41 @@
 
         <div id="sidebar-container"></div>
 
-        <main id="app"></main>
+        <main id="app">
+            <section class="boot-fallback" aria-labelledby="boot-title">
+                <h1 id="boot-title">La Taverna</h1>
+                <p>Un tavolo aperto ogni sera: carte da gioco, minigiochi, giochi di ruolo e lettura. Senza account puoi già provare i tavoli.</p>
+                <ul class="boot-games">
+                    <li>Briscola</li>
+                    <li>Scopa</li>
+                    <li>Burraco</li>
+                    <li>Scala 40</li>
+                    <li>Poker</li>
+                    <li>Magic</li>
+                    <li>D&amp;D</li>
+                </ul>
+                <a class="boot-cta" href="/carte">Entra</a>
+            </section>
+        </main>
 
-        <div id="app-loader">
+        <div id="app-loader" role="status" aria-live="polite">
             <img src="/assets/logo.webp" class="pulse-logo" alt="La Taverna">
-            <p class="loader-text">Chiamando l'oste...</p>
+            <p class="loader-text">Chiamando l'oste…</p>
         </div>
     </div>
 
     <script type="module" src="/src/main.js"></script>
+    <script>
+        // Se il modulo non si carica entro pochi secondi, il velo sparisce e
+        // resta la schermata statica con i giochi e il pulsante Entra.
+        setTimeout(function () {
+            if (window.__tavernaBoot) return;
+            var loader = document.getElementById('app-loader');
+            var app = document.getElementById('app');
+            if (loader) loader.style.display = 'none';
+            if (app) app.classList.remove('app-preparing');
+        }, 6000);
+    </script>
 
 </body>
 </html>

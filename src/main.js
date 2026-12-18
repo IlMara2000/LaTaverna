@@ -32,6 +32,9 @@ import { installAmethystLiquidGlass } from './services/liquidGlass.js';
 import './services/standalone.js';
 import './services/tableOrientation.js';
 
+// Segnale per index.html: il modulo è arrivato, la schermata statica può sparire.
+window.__tavernaBoot = true;
+
 // Importiamo la funzione per gestire il ritorno da Discord! (Fondamentale)
 import { setupDiscordRedirect } from './components/features/auth/Discord.js';
 

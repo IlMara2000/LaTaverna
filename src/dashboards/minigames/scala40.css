@@ -17,7 +17,7 @@
 .scala40-game [hidden] { display: none !important; }
 body:has(.scala40-game) { overflow: hidden; }
 body:has(.scala40-game) #navbar-trigger, body:has(.scala40-game) #nav-home-btn { display: none !important; }
-.scala40-game .minigame-online-mode-panel { margin: 0 0 12px; }
+.scala40-game .minigame-online-mode-panel { margin: 0 auto 12px !important; }
 .scala40-shell { width: min(1140px, 100%); min-height: 100%; margin: auto; display: flex; flex-direction: column; gap: 10px; }
 
 /* Intestazione ---------------------------------------------------------- */
@@ -165,6 +165,15 @@ button.s40-card:disabled { cursor: default; filter: brightness(.9); }
     .s40-dock .s40-button { flex: 1 1 44%; font-size: .68rem; }
     .s40-status { font-size: .72rem; }
     .s40-panel { padding: 20px 18px; }
+}
+@media (max-height: 760px) and (min-width: 641px) {
+    .scala40-game { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .scala40-shell { gap: 7px; }
+    .scala40-game .minigame-online-mode-panel { margin-bottom: 4px !important; }
+    .scala40-game .minigame-online-mode-button { min-height: 48px; }
+    .s40-table { padding-top: 10px; padding-bottom: 8px; gap: 7px; }
+    .s40-hand { padding-top: 5px; padding-bottom: 0; }
+    .s40-dock .s40-button { min-height: 38px; padding: 8px 12px; }
 }
 @media (max-height: 640px) and (min-width: 641px) {
     .scala40-game { --s40-card-width: 42px; --s40-mini-width: 28px; }

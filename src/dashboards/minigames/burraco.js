@@ -54,8 +54,9 @@ function renderLayout(container, state) {
         <div id="start-screen" class="game-master-wrapper" style="position: absolute; inset: 0; z-index: 10000; justify-content: center; background: #05010a;">
             <img src="/assets/logo.webp" style="width: 100px; margin-bottom: 25px;" class="pulse-logo">
             <h1 class="main-title" style="font-size: 3.5rem; margin-bottom: 10px;">Burraco</h1>
+            <p style="max-width: 420px; margin: 0 0 18px; color: #d7c9de; font-size: 0.9rem; line-height: 1.55; text-align: center;">Due mazzi di carte francesi: componi tris dello stesso valore, calali sul tavolo e resta senza carte prima dell’Oste.</p>
             ${renderOnlineModeButton('burraco')}
-            <p class="minigame-bot-level-title" style="color: var(--amethyst-light); font-size: 11px; font-weight: 800; letter-spacing: 2px; margin-bottom: 12px;">CONTRO IL BOT</p>
+            <p class="minigame-bot-level-title" style="color: var(--amethyst-light); font-size: 11px; font-weight: 800; letter-spacing: 2px; margin-bottom: 12px;">CONTRO L’OSTE</p>
             
             <div id="levels-container"></div>
 
@@ -85,8 +86,8 @@ function renderLayout(container, state) {
         
         <div class="burraco-player-zone">
             <div class="burraco-actions">
-                <button class="game-btn-action" id="btn-meld" style="flex:1; background: #00ffa3; color: #000; border: none;">CALA COMBO</button>
-                <button class="game-btn-action" id="btn-discard" style="flex:1; background: #ff416c; border: none;">SCARTA</button>
+                <button class="game-btn-action" id="btn-meld" style="flex:1;">CALA IL TRIS</button>
+                <button class="game-btn-action" id="btn-discard" style="flex:1;">SCARTA</button>
             </div>
             <div id="player-hand" class="game-player-hand" style="min-height: 170px; height: auto; align-items: flex-end; padding-top: 34px; padding-bottom: 22px;"></div>
         </div>
@@ -169,10 +170,10 @@ function updateUI(state) {
     const canMeld = (isNewCombo || (selectedCards.length > 0 && targetPilaIndex !== -1));
 
     if (isPlayer && state.phase === 'play') {
-        if (isNewCombo) state.tutorMsg = "Combo valida! Cala sul tavolo.";
-        else if (targetPilaIndex !== -1) state.tutorMsg = "Puoi attaccare queste carte.";
-        else if (state.selectedIndices.length > 0) state.tutorMsg = "Seleziona altre carte...";
-        else state.tutorMsg = "Scegli una carta da scartare o una combo.";
+        if (isNewCombo) state.tutorMsg = "Tris valido: puoi calarlo sul tavolo.";
+        else if (targetPilaIndex !== -1) state.tutorMsg = "Puoi aggiungerle a un tris sul tavolo.";
+        else if (state.selectedIndices.length > 0) state.tutorMsg = "Scegli almeno tre carte dello stesso valore.";
+        else state.tutorMsg = "Scegli un tris da calare o una carta da scartare.";
     }
 
     const tutorEl = document.getElementById('tutor-text');
@@ -180,7 +181,7 @@ function updateUI(state) {
     
     if(tutorEl) tutorEl.innerText = state.tutorMsg;
     if(turnDisplay) {
-        turnDisplay.innerText = state.winner != null ? state.tutorMsg : isPlayer ? "TUO TURNO" : state.onlineMode ? "TURNO AVVERSARIO" : `BOT LV.${state.currentLevel} PENSANDO...`;
+        turnDisplay.innerText = state.winner != null ? state.tutorMsg : isPlayer ? "TUO TURNO" : state.onlineMode ? "TURNO AVVERSARIO" : `L’OSTE · LV.${state.currentLevel} STA PENSANDO…`;
         turnDisplay.style.color = isPlayer ? "#00ffa3" : "#ff416c";
     }
 
@@ -189,11 +190,11 @@ function updateUI(state) {
     
     if(btnDiscard) {
         btnDiscard.disabled = !isPlayer || state.selectedIndices.length !== 1 || state.phase !== 'play';
-        btnDiscard.style.opacity = btnDiscard.disabled ? "0.3" : "1";
+        btnDiscard.style.opacity = btnDiscard.disabled ? "0.55" : "1";
     }
     if(btnMeld) {
         btnMeld.disabled = !isPlayer || !canMeld || state.phase !== 'play';
-        btnMeld.style.opacity = btnMeld.disabled ? "0.3" : "1";
+        btnMeld.style.opacity = btnMeld.disabled ? "0.55" : "1";
     }
     
     renderHand(state);
@@ -213,12 +214,7 @@ function createCardElement(card) {
     const icon = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }[card.suit];
     const isRed = (card.suit === 'hearts' || card.suit === 'diamonds');
     
-    let faceEmoji = '';
-    if (card.val === 'K') faceEmoji = '👑';
-    else if (card.val === 'Q') faceEmoji = '👸';
-    else if (card.val === 'J') faceEmoji = '💂';
-    
-    const centerIcon = faceEmoji ? faceEmoji : icon;
+    const centerIcon = icon;
 
     if (isRed) el.style.color = '#ff416c';
     
@@ -289,7 +285,7 @@ function renderTables(state) {
         });
     };
     drawTable('player-table', state.tables.team1, "IL TUO TAVOLO");
-    drawTable('bot-table', state.tables.team2, "AVVERSARIO");
+    drawTable('bot-table', state.tables.team2, "L’OSTE");
 }
 
 function renderDiscard(state) {
@@ -320,12 +316,7 @@ async function animateCardMove(startEl, targetEl, cardData, isBack = false) {
             const isRed = (cardData.suit === 'hearts' || cardData.suit === 'diamonds');
             if (isRed) flyer.style.color = '#ff416c';
             
-            let faceEmoji = '';
-            if (cardData.val === 'K') faceEmoji = '👑';
-            else if (cardData.val === 'Q') faceEmoji = '👸';
-            else if (cardData.val === 'J') faceEmoji = '💂';
-            
-            const centerIcon = faceEmoji ? faceEmoji : icon;
+            const centerIcon = icon;
 
             flyer.innerHTML = `
                 <div style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
@@ -413,7 +404,7 @@ async function handlePlayerDiscard(state) {
             return;
         }
         recordMinigameResult('burraco', 'win', { score: state.currentLevel });
-        alert(`🏆 VITTORIA!\nHai chiuso e superato il Livello ${state.currentLevel}!`);
+        alert(`Hai chiuso per primo. Livello ${state.currentLevel} superato: il successivo è sbloccato.`);
         unlockNextLevel('burraco', state.currentLevel);
         quitGame(state.container);
         return;
@@ -421,7 +412,7 @@ async function handlePlayerDiscard(state) {
 
     state.turn = 'bot';
     state.phase = 'draw';
-    state.tutorMsg = state.onlineMode ? "In attesa dell’avversario." : "Il Bot sta pensando...";
+    state.tutorMsg = state.onlineMode ? "In attesa dell’avversario." : "L’Oste sta pensando…";
     state.isAnimating = false;
     updateUI(state);
     
@@ -480,7 +471,7 @@ function botAction(state) {
                     const meld = state.hands.bot1.filter(c => c.val === v);
                     state.hands.bot1 = state.hands.bot1.filter(c => c.val !== v);
                     state.tables.team2.push(meld);
-                    state.tutorMsg = `Il Bot ha calato un tris di ${v}!`;
+                    state.tutorMsg = `L’Oste ha calato un tris di ${v}.`;
                     break; 
                 }
             }
@@ -505,7 +496,7 @@ function botAction(state) {
 
             if (state.hands.bot1.length === 0) {
                 recordMinigameResult('burraco', 'loss', { score: state.currentLevel });
-                alert(`💀 SCONFITTA!\nIl Bot di Livello ${state.currentLevel} ha chiuso!`);
+                alert(`L’Oste di livello ${state.currentLevel} ha chiuso prima di te. Riprova quando vuoi.`);
                 return quitGame(state.container);
             }
 

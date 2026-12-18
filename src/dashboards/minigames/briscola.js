@@ -140,10 +140,10 @@ function renderLayout() {
                 <div class="briscola-start-emblem" aria-hidden="true"><span>♠</span><span>♥</span></div>
                 <span class="briscola-eyebrow">40 CARTE DA POKER · 120 PUNTI</span>
                 <h1 id="briscola-title" class="main-title">BRISCOLA</h1>
-                <p>Asso, 2, 3, 4, 5, 6, 7, J, Q e K di tutti i semi.<br>Conquista le prese e supera i 60 punti.</p>
+                <p>Asso, 2, 3, 4, 5, 6, 7, J, Q e K di tutti i semi.<br>Prendi le carte di valore e arriva almeno a 61 punti.</p>
                 ${renderOnlineModeButton('briscola')}
-                <section class="briscola-level-select" aria-label="Livelli contro il bot">
-                    <span>CONTRO IL BOT</span>
+                <section class="briscola-level-select" aria-label="Livelli contro l’Oste">
+                    <span>CONTRO L’OSTE</span>
                     <div id="briscola-levels"></div>
                 </section>
                 <button id="briscola-exit-menu" class="briscola-text-button" type="button">TORNA ALLA TAVERNA</button>
@@ -172,7 +172,7 @@ function renderLayout() {
                         <strong id="briscola-status" aria-live="polite">TOCCA A TE</strong>
                     </div>
                     <article class="briscola-score briscola-score-bot">
-                        <span><small id="briscola-opponent-label">BOT · LV.1</small><strong id="briscola-bot-score">0</strong></span>
+                        <span><small id="briscola-opponent-label">L’OSTE · LV.1</small><strong id="briscola-bot-score">0</strong></span>
                         <div class="briscola-score-track"><i id="briscola-bot-progress"></i></div>
                     </article>
                 </section>
@@ -302,7 +302,7 @@ function updateUI(container, state) {
     container.querySelector('#briscola-status').textContent = state.message || getStatusCopy(state);
     container.querySelector('#briscola-opponent-label').textContent = state.onlineMode
         ? 'AVVERSARIO ONLINE'
-        : `BOT · LV.${state.currentLevel}`;
+        : `L’OSTE · LV.${state.currentLevel}`;
     container.querySelector('#briscola-bot-name').textContent = state.onlineMode ? 'AVVERSARIO' : 'OSTE';
 
     const remainingCards = state.deck.length + (state.briscola ? 1 : 0);
@@ -479,10 +479,10 @@ function finishMatch(container, state) {
     eyebrow.textContent = won ? 'VITTORIA' : (draw ? 'PAREGGIO' : 'SCONFITTA');
     title.textContent = won ? 'LA PRESA È TUA' : (draw ? 'SESSANTA PARI' : 'L’OSTE HA VINTO');
     copy.innerHTML = won
-        ? '<p>Hai amministrato meglio le carte forti. Il livello successivo è ora disponibile.</p>'
+        ? '<p>Hai preso più punti e ti sei aggiudicato la smazzata. Il livello successivo è ora disponibile.</p>'
         : (draw
-            ? '<p>Una partita perfettamente equilibrata. Serve una vittoria per sbloccare il livello successivo.</p>'
-            : '<p>L’Oste ha custodito meglio le briscole. Puoi chiedere subito la rivincita.</p>');
+            ? '<p>Sessanta pari: la smazzata non decide il vincitore. Serve una vittoria per sbloccare il livello successivo.</p>'
+            : '<p>L’Oste ha preso più punti. Puoi chiedere subito la rivincita.</p>');
     const finalScore = container.querySelector('#briscola-final-score');
     finalScore.hidden = false;
     finalScore.innerHTML = `<span><small>TU</small><strong>${state.scores[0]}</strong></span><i>—</i><span><small>${state.onlineMode ? 'ONLINE' : 'OSTE'}</small><strong>${state.scores[1]}</strong></span>`;
@@ -509,7 +509,7 @@ function showHelp(container) {
     container.querySelector('#briscola-modal-copy').innerHTML = `
         <ol class="briscola-rules">
             <li><b>40 carte da poker.</b><span>Asso, 2, 3, 4, 5, 6, 7, J (Jack), Q (Donna), K (Re) di Cuori ♥, Quadri ♦, Fiori ♣ e Picche ♠. Senza 8, 9, 10 o jolly.</span></li>
-            <li><b>Gioca una carta, senza obbligo di rispondere al seme.</b><span>Vince la più forte del seme d’apertura; una briscola batte gli altri semi. Ordine: A, 3, K, Q, J, 7, 6, 5, 4, 2.</span></li>
+            <li><b>Gioca una carta, senza obbligo di rispondere al seme.</b><span>Vince la carta più forte del seme giocato per primo; una briscola batte gli altri semi. Ordine: A, 3, K, Q, J, 7, 6, 5, 4, 2.</span></li>
             <li><b>Chi prende pesca per primo e apre la presa dopo.</b><span>A = 11 punti, 3 = 10, K = 4, Q = 3, J = 2. Le altre carte valgono 0.</span></li>
             <li><b>Obiettivo: almeno 61 punti.</b><span>Il mazzo vale 120 punti. Si giocano tutte le 20 prese; 60 a testa è pareggio.</span></li>
         </ol>

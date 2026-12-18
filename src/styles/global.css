@@ -5353,6 +5353,10 @@
        margin: 4px 0 10px !important;
    }
 
+   .minigame-online-mode-button {
+       grid-template-columns: auto minmax(0, 1fr);
+   }
+
    .minigame-online-mode-button:disabled {
        cursor: wait;
        opacity: 0.72;
