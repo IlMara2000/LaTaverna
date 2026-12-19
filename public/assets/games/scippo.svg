@@ -27,21 +27,18 @@
     <g transform="rotate(-16) translate(-190 14)">
       <rect x="-60" y="-84" width="120" height="172" rx="14" fill="url(#pink)" stroke="#08060c" stroke-width="6"/>
       <rect x="-51" y="-75" width="102" height="154" rx="9" fill="none" stroke="#14110a" stroke-opacity=".3" stroke-width="3"/>
-      <text x="0" y="-16" text-anchor="middle" font-family="Arial, sans-serif" font-size="52">👊</text>
       <text x="0" y="30" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="34" fill="#14110a" letter-spacing="2">BOTTA</text>
       <text x="0" y="52" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-weight="700" font-size="13" fill="#14110a" opacity=".7">BATTE LA FINTA</text>
     </g>
     <g transform="rotate(-2) translate(-60 -10)">
       <rect x="-62" y="-88" width="124" height="176" rx="14" fill="url(#violet)" stroke="#08060c" stroke-width="6"/>
       <rect x="-52" y="-78" width="104" height="156" rx="9" fill="none" stroke="#14110a" stroke-opacity=".3" stroke-width="3"/>
-      <text x="0" y="-18" text-anchor="middle" font-family="Arial, sans-serif" font-size="54">🎭</text>
       <text x="0" y="30" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="34" fill="#14110a" letter-spacing="2">FINTA</text>
       <text x="0" y="52" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-weight="700" font-size="13" fill="#14110a" opacity=".7">BATTE LO SCUDO</text>
     </g>
     <g transform="rotate(15) translate(78 18)">
       <rect x="-58" y="-80" width="116" height="168" rx="14" fill="url(#lime)" stroke="#08060c" stroke-width="6"/>
       <rect x="-49" y="-71" width="98" height="150" rx="8" fill="none" stroke="#14110a" stroke-opacity=".3" stroke-width="3"/>
-      <text x="0" y="-12" text-anchor="middle" font-family="Arial, sans-serif" font-size="50">🃏</text>
       <text x="0" y="32" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="36" fill="#14110a" letter-spacing="2">JOLLY</text>
       <text x="0" y="53" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-weight="700" font-size="13" fill="#14110a" opacity=".7">BATTE TUTTO</text>
     </g>

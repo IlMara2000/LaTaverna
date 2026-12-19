@@ -195,7 +195,9 @@ html[data-theme="amethyst"] #ui button:not(
     .oracle-caption button, .settings-nav button,
     /* Segnapunti: la riga d'angolo (danno da comandante, reset, veleno)
        resta nativa com'era prima del vetro; il resto tiene il vetro. */
-    .counter-corner, .counter-reset
+    .counter-corner, .counter-reset,
+    /* Nel footer della home "Preferenze cookie" è un link come gli altri. */
+    .taverna-legal-links button
 ) {
     overflow: hidden;
     isolation: isolate;

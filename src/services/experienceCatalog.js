@@ -24,7 +24,7 @@ export const MINIGAMES = [
         category: 'cards',
         icon: '♠️',
         players: '1–2 giocatori · Oste o online',
-        duration: '5-10 min',
+        duration: '5–10 min',
         description: '40 carte e 120 punti: sfida l’Oste in locale oppure un amico online.',
         color: 'linear-gradient(135deg, #2a0a4a, #4a1a6a)',
         initFn: 'initBriscola'
@@ -35,7 +35,7 @@ export const MINIGAMES = [
         category: 'cards',
         icon: '♦️',
         players: '1–2 giocatori · Oste o online',
-        duration: '10-20 min',
+        duration: '10–20 min',
         description: 'Scope, primiera e settebello fino a 11 punti: contro l’Oste o in due online.',
         color: 'linear-gradient(135deg, #174f44, #092920)',
         initFn: 'initScopa'
@@ -45,7 +45,7 @@ export const MINIGAMES = [
         name: 'Poker',
         category: 'cards',
         icon: '♠️',
-        players: '1–2 giocatori · tre bot o online',
+        players: '1–2 giocatori · tre avversari o online',
         duration: '10–30 min',
         description: 'Texas Hold’em a quattro posti: tu contro tre avversari con caratteri diversi, o in due online. Ogni vittoria alza il livello dei bot.',
         color: 'linear-gradient(135deg, #14352a, #07130d)',
@@ -57,7 +57,7 @@ export const MINIGAMES = [
         category: 'cards',
         icon: '♥️',
         players: '1–8 giocatori · online',
-        duration: '5-20 min',
+        duration: '5–20 min',
         description: 'Klondike con 52 carte da poker: completa i quattro semi dall’Asso al Re.',
         color: 'linear-gradient(135deg, #20385f, #111b36)',
         initFn: 'initSolitario'
@@ -68,7 +68,7 @@ export const MINIGAMES = [
         category: 'cards',
         icon: '🃏',
         players: '1–8 giocatori · online',
-        duration: '10-20 min',
+        duration: '10–20 min',
         description: 'Colori, combo e livelli sempre più impegnativi.',
         color: 'linear-gradient(135deg, #ff4444, #ffcc00)',
         initFn: 'initSoloGame'
@@ -79,7 +79,7 @@ export const MINIGAMES = [
         category: 'cards',
         icon: '♣️',
         players: '1–2 giocatori · Oste o online',
-        duration: '15-25 min',
+        duration: '15–25 min',
         description: 'Componi tris dello stesso valore e chiudi la mano prima dell’Oste, o di un amico online.',
         color: 'linear-gradient(135deg, #004d40, #00241a)',
         initFn: 'initBurraco'
@@ -89,8 +89,8 @@ export const MINIGAMES = [
         name: 'SCIPPO!',
         category: 'party',
         icon: '👊',
-        players: '1 giocatore · contro il BOT',
-        duration: '3-5 min',
+        players: '1 giocatore · contro l’Oste',
+        duration: '3–5 min',
         description: '20 carte, 8 turni e un solo vincitore: batti la carta giusta e bluffa al momento giusto.',
         color: 'linear-gradient(135deg, #ff3d7f, #d9ff3f)',
         initFn: 'initScippo'
@@ -101,7 +101,7 @@ export const MINIGAMES = [
         category: 'party',
         icon: '🕵️‍♂️',
         players: '3–8 giocatori · online',
-        duration: '5-15 min',
+        duration: '5–15 min',
         description: 'Scoprite chi sta bluffando prima che sia troppo tardi.',
         color: 'linear-gradient(135deg, #ff3366, #330011)',
         initFn: 'initImpostore'
@@ -112,7 +112,7 @@ export const MINIGAMES = [
         category: 'party',
         icon: '🔢',
         players: '2–8 giocatori · online',
-        duration: '5-10 min',
+        duration: '5–10 min',
         description: 'Un gioco immediato per sfidarsi senza preparazione.',
         color: 'linear-gradient(135deg, #0f766e, #134e4a)',
         initFn: 'initNumeri'
@@ -123,7 +123,7 @@ export const MINIGAMES = [
         category: 'strategy',
         icon: '✶',
         players: '1 giocatore · duello contro l’Oste',
-        duration: '1-3 min',
+        duration: '1–3 min',
         description: 'L’Oste scaglia una runa: tracciane la controruna prima che il tempo scada. La precisione del tratto è la tua lama.',
         color: 'linear-gradient(135deg, #2b1055, #f5dd62)',
         initFn: 'initSigilli'
@@ -133,8 +133,8 @@ export const MINIGAMES = [
         name: 'Tic Tac Toe',
         category: 'party',
         icon: '❌',
-        players: '1-2 giocatori',
-        duration: '2-8 min',
+        players: '1–2 giocatori',
+        duration: '2–8 min',
         description: 'Tris espandibile con bot, locale e online.',
         color: 'linear-gradient(135deg, #2b1055, #0f766e)',
         initFn: 'initTicTacToe'
@@ -145,7 +145,7 @@ export const MINIGAMES = [
         category: 'strategy',
         icon: '♟️',
         players: '1–2 giocatori · online',
-        duration: '10-30 min',
+        duration: '10–30 min',
         description: 'La sfida più pura per chi ama pensare qualche mossa avanti.',
         color: 'linear-gradient(135deg, #333333, #000000)',
         initFn: 'initScacchi'
@@ -162,7 +162,7 @@ export const MINIGAMES = [
         category: 'strategy',
         icon: '▦',
         players: '1–8 giocatori · online',
-        duration: '5-20 min',
+        duration: '5–20 min',
         description: 'Incastra i blocchi, completa le righe e domina la caduta.',
         color: 'linear-gradient(145deg, #37105d, #101b3f 58%, #07111b)',
         initFn: 'initBlocchi'

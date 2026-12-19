@@ -223,7 +223,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .taverna-scene::before { inset: 7px; border-radius: 12px; border-color: #e4daf324; }
 #ui .taverna-scene-scrim { background: linear-gradient(180deg, #0e0f1222 20%, #0e0f1244 40%, #0e0f12ed 80%, #0e0f12); }
 #ui .taverna-scene-title { font-size: clamp(25px, 2.2vw, 34px); letter-spacing: -.025em; }
-#ui .scene-number { border-radius: 6px; font-size: 9px; font-weight: 500; letter-spacing: .12em; }
+#ui .scene-number { border-radius: 6px; font-size: 11px; font-weight: 500; letter-spacing: .12em; }
 #ui .scene-description { font-size: 12px; line-height: 1.6; color: #c9b8e4; }
 #ui .scene-link { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; border-color: #c9b8e42e; }
 #ui .scene-link b { display: grid; place-items: center; width: 30px; height: 30px; background: #c9b8e421; border: 1px solid #c9b8e444; border-radius: 50%; font-size: 16px; }
@@ -236,7 +236,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .world-catalog-header { text-align: left; padding: 28px 0; border-top: 0; background: none; }
 #ui .world-catalog-header :is(h1, p, span) { text-align: left; }
 #ui #minigame-catalog .grid-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-#ui #minigame-catalog .subtitle { text-align: left; margin-bottom: 18px !important; font-size: 11px !important; letter-spacing: .12em !important; }
+#ui #minigame-catalog .subtitle { text-align: left; margin-bottom: 18px !important; }
 #ui .catalog-game-art { display: grid; place-items: center; height: 128px; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #4b2a7b44, transparent 75%), #191b20; border-bottom: 1px solid #c9b8e426; }
 #ui .catalog-game-art::before, #ui .catalog-game-art::after { content: ''; position: absolute; width: 105px; height: 105px; border: 1px solid #c9b8e422; border-radius: 26px; transform: rotate(45deg); }
 #ui .catalog-game-art::after { width: 160px; height: 160px; border-radius: 38px; }
@@ -247,7 +247,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .catalog-game-copy h3 { font-size: 19px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 10px; }
 #ui .catalog-game-copy small { font-size: 11px; color: #c9b8e4; }
 #ui .world-game-description { font-size: 12px; line-height: 1.75; color: #c9b8e4; }
-#ui .catalog-game-arrow { position: static; display: flex; justify-content: space-between; align-items: center; margin: 0 22px; padding: 14px 0; border-top: 1px solid #c9b8e426; font-size: 12px; font-weight: 600; }
+#ui .catalog-game-arrow { position: static; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 22px; padding: 14px 0; border-top: 1px solid #c9b8e426; font-size: 12px; font-weight: 600; }
 #ui .catalog-game-arrow b { font-size: 19px; }
 #ui .catalog-game-card:hover { translate: 0 -3px; }
 #ui .minigame-multiplayer-join input { font-size: 13px; letter-spacing: .04em; font-weight: 500; }
@@ -286,6 +286,7 @@ html[data-theme="amethyst"] body { background: var(--crystal-page); }
 #ui .world-catalog-header { text-align: left; padding: 18px 0 26px; }
 #ui .world-catalog-header .crystal-eyebrow { display: block; }
 #ui .taverna-home-dock button { font-size: 12px; }
+#ui .taverna-home-dock .is-resume small { font-size: 11px; }
 #ui .scene-description, #ui .world-game-description { font-size: 13px; }
 
 /* Latest reference: hand-lettered gaming posters, ink lines and amethyst paper. */

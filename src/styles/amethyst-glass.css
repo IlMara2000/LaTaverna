@@ -192,10 +192,10 @@ html[data-theme="amethyst"] .taverna-home-ambient { display: none; }
 #ui .taverna-home-dock .is-resume strong { font-size: 11px; }
 #ui .taverna-home-footer { display: flex; justify-content: center; align-items: center; gap: 9px; margin: 24px 0 0; color: #c9b8e4; font-size: 10px; }
 #ui .taverna-home-footer span { color: #c9b8e4; }
-#ui .taverna-legal-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 12px 0 0; color: #4b2a7b; font-size: 10px; letter-spacing: 0.04em; }
+#ui .taverna-legal-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 12px 0 0; color: #c9b8e4; font-size: 11px; letter-spacing: 0.04em; }
 #ui .taverna-legal-links a { color: #c9b8e4; text-decoration: none; }
 #ui .taverna-legal-links a:hover, #ui .taverna-legal-links a:focus-visible { color: #ffffff; text-decoration: underline; }
-#ui .taverna-legal-links span { color: #4b2a7b; }
+#ui .taverna-legal-links span { color: rgb(201 184 228 / 50%); }
 
 /* Floating navigation and dialogs keep the same translucent material. */
 .sidebar-backdrop { position: fixed; inset: 0; z-index: 8999; border: 0; background: rgb(14 15 18 / 48%); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); animation: crystal-enter 240ms ease-out; cursor: pointer; }
@@ -247,7 +247,7 @@ html[data-theme="amethyst"] .game-turn-indicator.white-turn { color: #e4daf3; bo
 #ui #minigame-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #ui .minigames-lobby-wrapper .minigame-multiplayer-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 20px; padding: 18px; }
 #ui .minigames-lobby-wrapper .minigame-multiplayer-status { grid-column: 1 / -1; margin: 0; }
-#ui .minigames-lobby-wrapper .lobby-section > h2 { margin: 30px 0 16px !important; text-align: left; font-size: 10px !important; font-weight: 600; color: #e4daf3; opacity: 1 !important; }
+#ui .minigames-lobby-wrapper .lobby-section > h2 { margin: 30px 0 16px !important; text-align: left; color: #f7f5ef; opacity: 1 !important; }
 /* auto-fill, non auto-fit: con una sola card in sezione la griglia non
    collassa e la card non si allarga per tutta la pagina. */
 #ui .minigames-lobby-wrapper .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 0; }
@@ -312,7 +312,7 @@ html[data-theme="amethyst"] :is(.reading-dialog[open], .manual-page-modal.active
 }
 
 /* Emoji retain their native color inside the amethyst glass. */
-#ui :is(.catalog-game-icon, .scene-symbol) { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-variant-emoji: emoji; line-height: 1; }
+#ui .catalog-game-icon { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-variant-emoji: emoji; line-height: 1; }
 #ui .catalog-game-card { transition: transform 180ms ease-out, border-color 180ms ease-out; }
 #ui .catalog-game-card:active, #ui .taverna-scene:active { transform: scale(.99); }
 #ui #app.app-preparing { transform: none; filter: none; }

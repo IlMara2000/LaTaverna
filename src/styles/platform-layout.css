@@ -136,6 +136,22 @@ ritorno restano dov'erano. */
    testata, quindi anche l'introduzione segue lo stesso asse. */
 #ui #app .world-catalog-header .catalog-intro { text-align: center; }
 
+/* Titoli di sezione del catalogo: una didascalia, sotto i titoli delle card
+   (27px). Vincono su `entry-page h2`, pensato per le intestazioni di pagina. */
+#ui #app .entry-page.minigames-lobby-wrapper .lobby-section > h2 {
+    font: 400 22px/1.2 Bangers, Impact, sans-serif !important;
+    letter-spacing: .03em !important;
+    color: #f7f5ef;
+}
+/* auto-fill: una card Magic da sola resta nella sua colonna invece di
+   allargarsi a tutta la pagina. */
+#ui #app .entry-page.minigames-lobby-wrapper .grid-layout {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+@media (max-width: 700px) {
+    #ui #app .entry-page.minigames-lobby-wrapper .lobby-section > h2 { font-size: 18px !important; }
+}
+
 /* Impostazioni: il titolo di pagina e le intestazioni di sezione restano
    centrati come prima della revisione; i campi dei form restano a sinistra. */
 #ui #app .settings-title + p,

@@ -17,7 +17,7 @@ import {hasResumablePokerMatch} from './services/pokerMatchSave.js';
 // dentro a forza.
 let pokerAutoOpened = false;
 
-const FANTASY_GAME_MARKS = { briscola: '♠︎', scopa: '♦︎', poker: '♠︎', solitario: '♥︎', solo: '✦', burraco: '♣︎', scippo: '✊', impostore: '◈', numeri: 'Ⅶ', tictactoe: '✕', scacchi: '♞', dama: '◉', blocchi: '▦', sigilli: '✶' };
+const FANTASY_GAME_MARKS = { briscola: '♠︎', scopa: '♦︎', poker: '♠︎', solitario: '♥︎', solo: '✦', burraco: '♣︎', scippo: '❖', impostore: '◈', numeri: 'Ⅶ', tictactoe: '✕', scacchi: '♞', dama: '◉', blocchi: '▦', sigilli: '✶' };
 
 export function showMinigamesList(container, options = {}) {
     window.__homeCleanup?.();
@@ -59,10 +59,10 @@ export function showMinigamesList(container, options = {}) {
             </header>
 
             <nav class="session-tool-switcher" id="minigame-filters" aria-label="Categorie minigiochi" style="margin-bottom: 18px;">
-                ${cardsOnly ? '<button type="button" id="open-collection">Cerchi Magic? → MTCG</button>' : `<button type="button" data-game-filter="all">Tutti i minigiochi</button><button type="button" data-game-filter="party">Da compagnia</button><button type="button" data-game-filter="strategy">Strategia</button><button type="button" id="open-collection">Cerchi i giochi di carte? → Carte</button>`}
+                ${cardsOnly ? '<button type="button" id="open-collection">Apri MTCG</button>' : `<button type="button" data-game-filter="all">Tutti i minigiochi</button><button type="button" data-game-filter="party">Da compagnia</button><button type="button" data-game-filter="strategy">Strategia</button><button type="button" id="open-collection">Apri Carte</button>`}
             </nav>
 
-            <section class="minigame-multiplayer-panel"><button id="open-multiplayer" type="button">Multiplayer →</button><p id="platform-connection-status" role="status">Collegati nella sezione Multiplayer, poi scegli Online nel gioco.</p></section>
+            <section class="minigame-multiplayer-panel"><button id="open-multiplayer" type="button">Apri Multiplayer</button><p id="platform-connection-status" role="status">Nessun collegamento attivo. Dopo aver collegato gli amici, scegli Online nel gioco.</p></section>
 
             <div id="minigame-catalog"></div>
 
@@ -72,7 +72,7 @@ export function showMinigamesList(container, options = {}) {
     let catalogMotionCleanup=null;
     const stopConnection=subscribePlatformRoom(({room,error})=>{
         const status=container.querySelector('#platform-connection-status');
-        if(status)status.textContent=error?error.message:room?`Codice ${room.code} · ${getRoomParticipants(room).length} partecipanti · scegliete lo stesso gioco e premete Online`:'Collegati nella sezione Multiplayer, poi scegli Online nel gioco.';
+        if(status)status.textContent=error?error.message:room?`Codice ${room.code} · ${getRoomParticipants(room).length} partecipanti · scegliete lo stesso gioco e premete Online`:'Nessun collegamento attivo. Dopo aver collegato gli amici, scegli Online nel gioco.';
     });
     container.querySelector('#open-multiplayer').onclick=()=>navigateTo('multiplayer',container);
     window.__minigameMultiplayerCleanup=()=>{stopConnection();catalogMotionCleanup?.();};
@@ -102,13 +102,13 @@ export function showMinigamesList(container, options = {}) {
         // tavolo (contro il Bot o con gli amici collegati), non a un minigioco.
         const magicCard = cardsOnly ? `
             <section class="lobby-section" data-game-category="magic" style="margin-top: 26px;">
-                <h2 class="subtitle" style="opacity: 0.72; font-size: 0.82rem; letter-spacing: 2px; margin-bottom: 6px;">MAGIC: THE GATHERING</h2>
+                <h2 class="subtitle">MAGIC: THE GATHERING</h2>
                 <div class="grid-layout">
                     <button type="button" class="game-card catalog-game-card" id="open-magic-table">
                         <span class="catalog-game-art" aria-hidden="true"><span class="catalog-game-icon">✦</span></span>
                         <div class="catalog-game-copy">
                             <h3>Tavolo di Magic</h3>
-                            <small>2–4 giocatori · 30–90 minuti</small><p class="world-game-description">Commander con il mazzo della tua collezione: contro il Bot o con gli amici collegati.</p>
+                            <small>2–4 giocatori · 30–90 min</small><p class="world-game-description">Commander con il mazzo della tua collezione: contro il Bot o con gli amici collegati.</p>
                         </div>
                         <span class="catalog-game-arrow" aria-hidden="true">Avvia <b>↗</b></span>
                     </button>
@@ -119,7 +119,7 @@ export function showMinigamesList(container, options = {}) {
             const games = getGamesByCategory(category.id);
             return `
                 <section class="lobby-section" data-game-category="${category.id}" style="margin-top: 26px;">
-                    <h2 class="subtitle" style="opacity: 0.72; font-size: 0.82rem; letter-spacing: 2px; margin-bottom: 6px;">${category.name.toUpperCase()}</h2>
+                    <h2 class="subtitle">${category.name.toUpperCase()}</h2>
                     <div class="grid-layout">
                         ${games.map(game => `
                             <button type="button" class="game-card catalog-game-card" data-launch-game="${game.id}">
