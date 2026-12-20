@@ -1,3 +1,4 @@
+import './services/legacyCompat.js';
 import { navigateTo } from './services/appNavigation.js';
 import { destinationFromPath } from './services/publicRoutes.js';
 import './components/ui/AudioManager.js';
@@ -32,8 +33,26 @@ import { installAmethystLiquidGlass } from './services/liquidGlass.js';
 import './services/standalone.js';
 import './services/tableOrientation.js';
 
-// Segnale per index.html: il modulo è arrivato, la schermata statica può sparire.
+// Il modulo è arrivato. La schermata statica resta finché __tavernaReady non
+// viene alzato, cioè quando la porta o la lobby sono davvero montate.
 window.__tavernaBoot = true;
+
+// Le chiamate di rete non devono tenere il velo di avvio all'infinito:
+// scaduto il tempo si apre comunque la porta (o la schermata statica).
+const BOOT_NETWORK_TIMEOUT = 2500;
+function withTimeout(promise, ms, fallbackValue) {
+    return new Promise((resolve) => {
+        let settled = false;
+        const finish = (value) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(value);
+        };
+        const timer = setTimeout(() => finish(fallbackValue), ms);
+        Promise.resolve(promise).then(finish, () => finish(fallbackValue));
+    });
+}
 
 // Importiamo la funzione per gestire il ritorno da Discord! (Fondamentale)
 import { setupDiscordRedirect } from './components/features/auth/Discord.js';
@@ -68,23 +87,33 @@ async function initApp() {
         // 0. Il link di recupero password arriva con i token nel frammento:
         //    ha la precedenza su tutto, compreso il ritorno da Discord.
         if (isPasswordRecoveryLink()) {
+            appContainer?.classList.remove('has-boot-fallback');
             initResetPassword(appContainer);
+            window.__tavernaReady = true;
             return;
         }
 
         // 1. Gestisci PRIMA DI TUTTO l'eventuale ritorno da Discord
         // Se c'è un redirect in corso, mostrerà l'overlay "Sincro Discord" creato prima
         if (typeof setupDiscordRedirect === 'function') {
-            await setupDiscordRedirect(uiContainer);
+            await withTimeout(setupDiscordRedirect(uiContainer), BOOT_NETWORK_TIMEOUT + 1000, undefined);
         }
 
-        // 2. Recupera sessione Discord e sessione Guest
-        const { data: { user }, error } = await supabase.auth.getUser();
+        // 2. Recupera sessione Discord e sessione Guest.
+        // Su rete lenta o assente non si aspetta oltre il timeout di avvio:
+        // senza sessione si apre la porta, che è sempre raggiungibile.
+        const { data: { user }, error } = await withTimeout(
+            supabase.auth.getUser(),
+            BOOT_NETWORK_TIMEOUT,
+            { data: { user: null }, error: null }
+        );
         if (error) console.warn("Avviso Supabase:", error.message); // Non blocca l'app se fallisce
 
         // Primo avvio come account reale: la libreria Magic dell'ospite passa
         // qui, prima che le sezioni la leggano.
-        const guestTransfer = await claimGuestLibraryTransfer(user);
+        const guestTransfer = user
+            ? await withTimeout(claimGuestLibraryTransfer(user), BOOT_NETWORK_TIMEOUT, null)
+            : null;
         if (guestTransfer?.migrated) {
             console.info(`Libreria ospite importata: ${guestTransfer.cards} carte, ${guestTransfer.decks} mazzi, ${guestTransfer.wantlist} voci in lista.`);
         }
@@ -102,7 +131,10 @@ async function initApp() {
             // SCIPPO! ha una shell a tutto schermo: la navbar resta montata ma
             // viene nascosta, così Back/Forward continuano a funzionare.
             document.documentElement.classList.toggle('scippo-shell', publicDestination === 'scippo');
+            appContainer?.classList.remove('has-boot-fallback');
+            document.documentElement.classList.add('taverna-inner-mode');
             initializeNavigation(user || guestUser || { isGuest: true });
+            window.__tavernaReady = true;
             await navigateTo(publicDestination, appContainer, { fromHistory: true });
             return;
         }
@@ -127,11 +159,13 @@ async function initApp() {
 
 function renderPortal(user) {
     const appContainer = document.getElementById('app');
+    appContainer?.classList.remove('has-boot-fallback');
     
     renderTavernEntrance(appContainer, () => {
         if (user) renderDashboard(user);
         else initLogin(appContainer);
     });
+    window.__tavernaReady = true;
 }
 
 function initializeNavigation(user) {
@@ -159,6 +193,10 @@ function initializeNavigation(user) {
 }
 
 function renderDashboard(user) {
+    document.documentElement.classList.remove('tavern-entrance-mode');
+    document.documentElement.classList.add('taverna-inner-mode');
+    document.getElementById('app')?.classList.remove('has-boot-fallback');
+    window.__tavernaReady = true;
     updateLastAccess();
     const appContainer = document.getElementById('app');
     loadAndApplyProfileAppearance(user).catch(err => console.warn('Tema profilo non applicato:', err));
@@ -179,6 +217,9 @@ function renderDashboard(user) {
 async function renderSharedSessionInvite(invite) {
     const appContainer = document.getElementById('app');
     if (!appContainer) return;
+    appContainer.classList.remove('has-boot-fallback');
+    document.documentElement.classList.add('taverna-inner-mode');
+    window.__tavernaReady = true;
 
     appContainer.innerHTML = `
         <div class="dnd-empty glass-box dnd-session-invite-loading">

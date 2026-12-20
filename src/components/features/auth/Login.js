@@ -38,6 +38,9 @@ function renderStartScreen(container) {
 
 // --- 2. METODI DI ACCESSO ---
 function renderLoginMethods(container) {
+    container.classList.remove('has-tavern-entrance');
+    container.classList.add('has-auth-page');
+    document.documentElement.classList.remove('tavern-entrance-mode', 'taverna-inner-mode');
     container.innerHTML = `
         <section class="auth-page tavern-auth-page" aria-label="Accedi alla Taverna">
             <div class="auth-panel" tabindex="-1">

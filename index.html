@@ -36,8 +36,12 @@
             --amethyst: #7b2cbf;
             --amethyst-bright: #9d4ede; 
             --amethyst-glow: rgba(157, 78, 221, 0.4);
-            --visual-viewport-height: 100dvh;
+            --visual-viewport-height: 100vh;
             --visual-viewport-top: 0px;
+        }
+
+        @supports (height: 100dvh) {
+            :root { --visual-viewport-height: 100dvh; }
         }
 
         /* RESET AGGRESSIVO ANTI-CRASH */
@@ -54,6 +58,7 @@
             /* Blocca ogni movimento involontario */
             overflow: hidden !important; 
             position: fixed; /* Impedisce lo scroll dell'intera pagina su iOS */
+            top: 0; left: 0; right: 0; bottom: 0;
             color: white;
             font-family: 'Montserrat', Arial, sans-serif;
             -webkit-font-smoothing: antialiased;
@@ -63,25 +68,29 @@
         /* UI Wrapper per contenere i componenti */
         #ui { 
             width: 100%; 
-            height: 100svh;
-            min-height: 100svh;
+            height: 100%;
+            height: 100vh;
+            min-height: 100vh;
+            height: 100dvh;
+            min-height: 100dvh;
             position: relative;
             display: flex;
             flex-direction: column;
         }
 
-        @supports (height: 100dvh) {
-            #ui {
-                height: 100dvh;
-                min-height: 100dvh;
-            }
-        }
-
-        /* LOADER PROFESSIONALE */
+        /* LOADER PROFESSIONALE: sempre a tutto viewport, anche su Chrome
+           vecchi che non conoscono dvh/svh (qui restano i fallback 100vh). */
         #app-loader {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            height: 100svh; width: 100%; background: var(--bg-deep);
-            position: fixed; top: 0; left: 0; 
+            height: 100%;
+            height: 100vh;
+            min-height: 100vh;
+            width: 100%;
+            background: var(--bg-deep);
+            background: radial-gradient(ellipse at 50% 0%, #3a2059 0%, #0e0f12 62%, #0b0c0e 100%);
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: 0;
+            padding: 24px 20px;
             z-index: 999999; /* FIX: Sopra a tutto, anche all'hamburger (9999) */
             transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.5s;
         }
@@ -89,27 +98,34 @@
         @supports (height: 100dvh) {
             #app-loader {
                 height: 100dvh;
+                min-height: 100dvh;
             }
         }
 
         .pulse-logo {
-            width: 90px;
-            height: 90px;
+            width: 136px;
+            height: auto;
+            max-width: 56vw;
+            max-height: 30vh;
             object-fit: contain;
             animation: amethystPulse 2s infinite ease-in-out;
             filter: drop-shadow(0 0 20px var(--amethyst-glow));
         }
 
         @keyframes amethystPulse {
-            0%, 100% { transform: scale(0.92); opacity: 0.6; filter: drop-shadow(0 0 10px var(--amethyst-glow)); }
-            50% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 30px var(--amethyst-bright)); }
+            0%, 100% { transform: scale(0.94); opacity: 0.7; }
+            50% { transform: scale(1); opacity: 1; }
         }
 
         .loader-text {
-            margin-top: 25px;
-            font-size: 11px;
-            letter-spacing: 3px;
-            opacity: 0.62;
+            margin: 22px 0 0;
+            padding: 0 12px;
+            max-width: 90vw;
+            font-size: 12px;
+            line-height: 1.5;
+            letter-spacing: 2.5px;
+            opacity: 0.78;
+            text-align: center;
             text-transform: uppercase;
             font-weight: 600;
             font-family: 'Montserrat', Arial, sans-serif;
@@ -118,23 +134,29 @@
         /* Schermata statica: si vede se il modulo non arriva o mentre carica.
            L'app la sostituisce appena monta, quindi non copre mai il gioco. */
         .boot-fallback {
+            width: 100%;
             min-height: 100%;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 14px;
-            padding: 32px 22px;
+            padding: 24px 20px;
             text-align: center;
             color: #f4ece0;
+        }
+        .boot-fallback > * + * {
+            margin-top: 14px !important;
         }
         .boot-fallback h1 {
             margin: 0;
             font-family: Georgia, 'Times New Roman', serif;
+            font-size: 2.2rem;
             font-size: clamp(2rem, 6vw, 3rem);
             font-weight: 500;
             letter-spacing: 1px;
             color: #fff6ea;
+            overflow-wrap: anywhere;
         }
         .boot-fallback p {
             margin: 0;
@@ -150,10 +172,10 @@
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 8px;
             max-width: 36rem;
         }
         .boot-fallback .boot-games li {
+            margin: 4px;
             padding: 6px 12px;
             border: 1px solid #8d6aa3;
             border-radius: 999px;
@@ -164,19 +186,35 @@
         .boot-fallback .boot-cta {
             display: inline-block;
             margin-top: 6px;
-            padding: 13px 30px;
+            min-height: 48px;
+            padding: 13px 34px;
             border-radius: 12px;
             background: #e7bba4;
             color: #26182d;
             font-size: 0.95rem;
             font-weight: 700;
+            line-height: 1.5;
             letter-spacing: 1px;
             text-decoration: none;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
         .boot-fallback .boot-cta:hover,
         .boot-fallback .boot-cta:focus-visible {
             background: #f7d5c3;
             color: #1c1124;
+        }
+        .boot-fallback .boot-cta:active {
+            background: #d8a88c;
+            transform: scale(0.97);
+        }
+        .boot-fallback .boot-status {
+            min-height: 1.4em;
+            max-width: 30rem;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: #e4daf3;
         }
 
         /* Nascondi scrollbar per pulizia totale */
@@ -187,9 +225,17 @@
             flex: 1;
             width: 100%;
             height: 100%;
+            min-height: 0;
             overflow-y: auto !important; /* Consente lo scroll solo qui dentro */
             overflow-x: hidden !important;
             -webkit-overflow-scrolling: touch;
+        }
+        #app.app-preparing {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #app.has-boot-fallback {
+            padding: 0 !important;
         }
     </style>
 </head>
@@ -200,7 +246,7 @@
 
         <div id="sidebar-container"></div>
 
-        <main id="app">
+        <main id="app" class="has-boot-fallback">
             <section class="boot-fallback" aria-labelledby="boot-title">
                 <h1 id="boot-title">La Taverna</h1>
                 <p>Un tavolo aperto ogni sera: carte da gioco, minigiochi, giochi di ruolo e lettura. Senza account puoi già provare i tavoli.</p>
@@ -214,6 +260,7 @@
                     <li>D&amp;D</li>
                 </ul>
                 <a class="boot-cta" href="/carte">Entra</a>
+                <p id="boot-status" class="boot-status" role="status" aria-live="polite"></p>
             </section>
         </main>
 
@@ -223,18 +270,57 @@
         </div>
     </div>
 
-    <script type="module" src="/src/main.js"></script>
     <script>
-        // Se il modulo non si carica entro pochi secondi, il velo sparisce e
-        // resta la schermata statica con i giochi e il pulsante Entra.
-        setTimeout(function () {
-            if (window.__tavernaBoot) return;
-            var loader = document.getElementById('app-loader');
-            var app = document.getElementById('app');
-            if (loader) loader.style.display = 'none';
-            if (app) app.classList.remove('app-preparing');
-        }, 6000);
+        // Rete di sicurezza indipendente dal modulo ES: il velo non resta mai
+        // infinito, ne' se il modulo esplode ne' se una chiamata di rete si
+        // blocca. window.__tavernaReady viene alzato solo quando la porta o la
+        // lobby sono davvero montate (main.js); __tavernaBoot non basta piu'.
+        (function () {
+            var bootError = false;
+            window.__tavernaReady = false;
+            window.addEventListener('error', function (event) {
+                var target = event && event.target;
+                var file = event && event.filename ? String(event.filename) : '';
+                if (target && target.tagName === 'SCRIPT') bootError = true;
+                if (file && file.indexOf('/assets/js/') !== -1) bootError = true;
+            }, true);
+
+            function showFallback() {
+                var loader = document.getElementById('app-loader');
+                var app = document.getElementById('app');
+                if (loader) loader.style.display = 'none';
+                if (app) app.classList.remove('app-preparing');
+                window.__tavernaBootFallback = true;
+                var status = document.getElementById('boot-status');
+                if (status && !window.__tavernaReady) {
+                    status.textContent = bootError
+                        ? 'Questo browser non riesce ad avviare La Taverna. Aggiorna Chrome o riprova.'
+                        : 'Avvio lento: puoi gia' + "'" + ' toccare Entra.';
+                }
+            }
+
+            setTimeout(function () {
+                if (!window.__tavernaReady) showFallback();
+            }, 5000);
+
+            document.addEventListener('DOMContentLoaded', function () {
+                var cta = document.querySelector('.boot-cta');
+                var status = document.getElementById('boot-status');
+                if (!cta) return;
+                cta.addEventListener('click', function (event) {
+                    if (window.__tavernaReady) return;
+                    if (bootError) {
+                        event.preventDefault();
+                        if (status) status.textContent = 'Il browser non riesce ad avviare La Taverna. Aggiorna Chrome o riprova.';
+                        return;
+                    }
+                    if (!window.__tavernaBootFallback) showFallback();
+                    if (status) status.textContent = 'Apro la Taverna\u2026';
+                });
+            });
+        })();
     </script>
+    <script type="module" src="/src/main.js"></script>
 
 </body>
 </html>

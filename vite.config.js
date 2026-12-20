@@ -31,6 +31,9 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       emptyOutDir: true,
+      // Anche Chrome/WebView Android vecchi devono poter avviare la porta:
+      // la sintassi nuova (optional chaining, nullish, ...) viene transpilata.
+      target: ['chrome70', 'firefox68', 'safari12', 'edge79'],
       minify: 'terser', // Terser produce file leggermente più piccoli per il web
       terserOptions: {
         compress: {

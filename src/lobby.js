@@ -12,6 +12,8 @@ const escapeHTML = (value = '') => String(value)
     .replaceAll("'", '&#039;');
 
 export function showLobby(container) {
+    container.classList.remove('has-tavern-entrance', 'has-auth-page');
+    document.documentElement.classList.remove('tavern-entrance-mode');
     window.__homeCleanup?.();
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';

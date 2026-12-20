@@ -1,16 +1,22 @@
 import { prefersReducedMotion } from '../../../services/motionSystem.js';
 
+const INTERIOR_ART = '/assets/entrance/interior.webp';
+
 // The door is a real DOM layer: logo, plaque and handle move with the hinges.
 export function renderTavernEntrance(container, onEnter) {
     container.scrollTop = 0;
+    container.classList.remove('has-auth-page');
+    container.classList.add('has-tavern-entrance');
+    document.documentElement.classList.add('tavern-entrance-mode');
+    document.documentElement.classList.remove('taverna-inner-mode');
     container.innerHTML = `
         <section class="tavern-entrance" id="entry-screen" aria-label="La porta della Taverna">
             <div class="tavern-entrance-stage">
                 <div class="tavern-doorway">
-                    <img class="tavern-door-interior" src="/assets/entrance/interior.webp" alt="" aria-hidden="true" decoding="async">
+                    <img class="tavern-door-interior" alt="" aria-hidden="true" decoding="async">
                     <div class="tavern-door-leaf">
                         <div class="tavern-door-window">
-                            <img src="/assets/logo.webp" alt="La Taverna" class="tavern-glass-logo" width="512" height="512" fetchpriority="high">
+                            <img src="/assets/logo.webp" alt="La Taverna" class="tavern-glass-logo" width="512" height="512">
                         </div>
                         <span class="tavern-door-hinge hinge-top" aria-hidden="true"></span>
                         <span class="tavern-door-hinge hinge-bottom" aria-hidden="true"></span>
@@ -29,31 +35,79 @@ export function renderTavernEntrance(container, onEnter) {
     const scene = container.querySelector('.tavern-entrance');
     const door = scene.querySelector('.tavern-door-leaf');
     const handle = scene.querySelector('.tavern-door-handle');
-    const animate = async (element, frames, options) => {
-        if (!element.animate) return;
-        try { await element.animate(frames, { ...options, fill: 'forwards' }).finished; }
-        catch { /* Preference changes or cancellation must never trap the user. */ }
+    const status = scene.querySelector('.tavern-door-status');
+
+    // Le immagini pesanti della porta (esterno ~284 KB, legno ~337 KB,
+    // interno ~363 KB) partono dopo il primo paint e non bloccano l'ingresso.
+    // Prima restano i colori pieni della porta, mai una fascia vuota.
+    let artStarted = false;
+    const startArt = () => {
+        if (artStarted || !scene.isConnected) return;
+        artStarted = true;
+        scene.classList.add('has-art');
     };
+    if (window.__tavernaReady) {
+        setTimeout(startArt, 60);
+    } else {
+        window.addEventListener('taverna:boot-visible', startArt, { once: true });
+        setTimeout(startArt, 900);
+    }
+
+    const enter = () => {
+        if (!scene.isConnected) return;
+        container.classList.remove('has-tavern-entrance');
+        document.documentElement.classList.remove('tavern-entrance-mode');
+        onEnter();
+        container.querySelector('.auth-panel')?.focus({ preventScroll: true });
+    };
+
+    const animateWithin = async (element, frames, options, timeout) => {
+        if (!element.animate) return;
+        try {
+            const animation = element.animate(frames, { ...options, fill: 'forwards' });
+            const finished = animation && animation.finished;
+            if (!finished || typeof finished.then !== 'function') return;
+            await Promise.race([
+                finished.catch(() => {}),
+                new Promise(resolve => setTimeout(resolve, timeout))
+            ]);
+        } catch {
+            /* An animation must never trap the user on the door. */
+        }
+    };
+
     handle.addEventListener('click', async () => {
         if (handle.disabled) return;
         handle.disabled = true;
         scene.setAttribute('aria-busy', 'true');
-        scene.querySelector('.tavern-door-status').textContent = 'La porta si apre…';
-        scene.classList.add('is-opening');
+        scene.classList.add('is-opening', 'is-busy');
+        if (status) status.textContent = 'La porta si apre…';
+
+        // Carica la sala solo ora: serve quando la porta si apre.
+        const interior = scene.querySelector('.tavern-door-interior');
+        if (interior && !interior.getAttribute('src')) interior.src = INTERIOR_ART;
+
+        let entered = false;
+        const enterOnce = () => {
+            if (entered) return;
+            entered = true;
+            enter();
+        };
+        // Via d'uscita garantita: la porta non può restare bloccata se
+        // l'animazione o il telefono sono lenti.
+        setTimeout(enterOnce, 900);
+
         if (!prefersReducedMotion()) {
-            await animate(door, [
+            await animateWithin(door, [
                 { transform: 'rotateY(0deg)' },
                 { transform: 'rotateY(-102deg)' }
-            ], { duration: 900, easing: 'cubic-bezier(.35,0,.2,1)' });
+            ], { duration: 420, easing: 'cubic-bezier(.35,0,.2,1)' }, 450);
             if (!scene.isConnected) return;
-            // A brief forward rush, not a continuous animated blur.
-            if (!prefersReducedMotion()) await animate(scene, [
+            await animateWithin(scene, [
                 { transform: 'scale(1)', filter: 'blur(0)', opacity: 1 },
                 { transform: 'scale(1.32)', filter: 'blur(10px)', opacity: 0 }
-            ], { duration: 360, easing: 'cubic-bezier(.55,0,1,.7)' });
+            ], { duration: 180, easing: 'cubic-bezier(.55,0,1,.7)' }, 220);
         }
-        if (!scene.isConnected) return;
-        onEnter();
-        container.querySelector('.auth-panel')?.focus({ preventScroll: true });
+        enterOnce();
     });
 }

@@ -33,7 +33,10 @@ export const resetAppSurface = () => {
     document.body.style.width = '';
     document.body.style.touchAction = '';
     document.body.style.backgroundColor = '';
-    document.getElementById('app')?.scrollTo(0, 0);
+    const appEl = document.getElementById('app');
+    appEl?.classList.remove('has-tavern-entrance', 'has-auth-page');
+    appEl?.scrollTo(0, 0);
+    document.documentElement.classList.remove('tavern-entrance-mode');
     document.body.classList.remove('dnd-session-active', 'dnd-session-tools-open', 'dnd-session-chat-open');
 };
 

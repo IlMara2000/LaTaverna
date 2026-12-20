@@ -1,12 +1,13 @@
 /* Quiet amethyst entry. The original logo is the only brand heading. */
-html[data-theme="amethyst"] #app:has(.auth-page) { padding: 0; }
-#ui .entry-container { min-height: calc(100svh - 48px); padding: 24px; gap: 0; }
+html[data-theme="amethyst"] #app:has(.auth-page),
+html[data-theme="amethyst"] #app.has-auth-page { padding: 0; }
+#ui .entry-container { min-height: calc(100vh - 48px); min-height: calc(100svh - 48px); padding: 24px; gap: 0; }
 #ui .entry-container #main-logo { width: clamp(280px, 38vw, 420px); height: auto; max-width: 100%; margin: 0 0 8px; filter: none; }
 #ui .entry-container .entry-description { margin: 0; font-size: 14px; color: var(--text-secondary); }
 #ui .entry-container .entry-cta { margin-top: 28px; padding: 16px 28px; border-radius: 14px; background: #7950ac; border-color: #bb94df55; box-shadow: none; font-size: 13px; letter-spacing: .02em; }
 /* Su schermi bassi il pannello è più alto della finestra: la pagina scorre al
    suo interno invece di tagliare in alto e in basso ciò che non ci sta. */
-#ui .auth-page { min-height: 100svh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; align-items: flex-start; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+#ui .auth-page { min-height: 100vh; min-height: 100dvh; max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; align-items: flex-start; justify-content: center; padding: 24px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; }
 #ui .auth-panel { width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: stretch; text-align: center; margin-block: auto; }
 #ui .auth-logo { display: block; width: 250px; height: auto; max-width: 100%; align-self: center; margin: -32px auto -14px; filter: none; animation: none; }
 #ui .auth-intro { margin: 0 0 28px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; text-align: center; }
