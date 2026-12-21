@@ -1,6 +1,7 @@
 /* Illustrated exterior plus an independently hinged, keyboard-operable door. */
-#ui #app:has(> .tavern-entrance), #ui #app:has(> .tavern-auth-page),
-#ui #app.has-tavern-entrance, #ui #app.has-auth-page { padding: 0 !important; background: #100c13; }
+#ui #app:has(> .tavern-entrance), #ui #app:has(> .tavern-auth-page) { padding: 0 !important; background: #100c13; }
+/* Sui browser senza :has la classe dà almeno lo sfondo; il padding resta quello di #app. */
+#ui #app.has-tavern-entrance, #ui #app.has-auth-page { background: #100c13; }
 #ui .tavern-entrance { position: relative; width: 100%; min-height: 100vh; min-height: 100dvh; flex: 0 0 auto; overflow: hidden; overflow: clip; background: #100c13; isolation: isolate; }
 /* Il palco copre sempre tutto il viewport: niente min(100svh, 215vw) che
    lasciava bande nere sopra e sotto sui telefoni alti. Sui browser vecchi
