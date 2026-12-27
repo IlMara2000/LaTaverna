@@ -7,6 +7,7 @@ export const PUBLIC_ROUTES = Object.freeze({
     cardGames: '/carte/giochi',
     scopa: '/scopa',
     rpg: '/giochi-di-ruolo',
+    party: '/party',
     oracle: '/oracolo',
     minigames: '/minigames',
     scippo: '/scippo',
@@ -28,9 +29,11 @@ export function destinationFromPath(pathname) {
 }
 export function syncDestinationPath(destination, options = {}) {
     if (options.fromHistory) return;
-    const path = PUBLIC_ROUTES[destination] || '/';
+    const basePath = PUBLIC_ROUTES[destination] || '/';
+    const query = destination === 'party' && options.game ? `?game=${options.game === 'cranium' ? 'cranium' : 'quiz'}` : '';
+    const path = `${basePath}${query}`;
     if (!PUBLIC_ROUTES[destination] && !destinationFromPath(location.pathname)) return;
     const state = { tavernaDestination: destination };
-    if (location.pathname === path) history.replaceState(state, '', path);
+    if (location.pathname + location.search === path) history.replaceState(state, '', path);
     else history.pushState(state, '', path);
 }

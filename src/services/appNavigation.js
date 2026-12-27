@@ -12,6 +12,8 @@ export const resetAppSurface = () => {
     window.__routeMotionCleanup?.();
     window.__routeMotionCleanup = null;
     window.__homeCleanup?.();
+    window.__partyCleanup?.();
+    window.__partyCleanup = null;
     window.__dndSessionCleanup?.();
     window.__minigameMultiplayerCleanup?.();
     window.__scippoCleanup?.();
@@ -36,8 +38,8 @@ export const resetAppSurface = () => {
     const appEl = document.getElementById('app');
     appEl?.classList.remove('has-tavern-entrance', 'has-auth-page');
     appEl?.scrollTo(0, 0);
-    document.documentElement.classList.remove('tavern-entrance-mode');
-    document.body.classList.remove('dnd-session-active', 'dnd-session-tools-open', 'dnd-session-chat-open');
+    document.documentElement.classList.remove('tavern-entrance-mode', 'party-mode');
+    document.body.classList.remove('dnd-session-active', 'dnd-session-tools-open', 'dnd-session-chat-open', 'party-mode-body');
 };
 
 export const rememberDestination = (destination, options = {}) => {
@@ -75,6 +77,7 @@ export async function navigateTo(destination, container = document.getElementByI
         cardGames: { label: 'i giochi di carte', load: () => import('../minigamelist.js'), render: m => m.showMinigamesList(container, { ...options, filter: 'cards' }) },
         cards: { label: 'le carte', load: () => import('../minigamelist.js'), render: m => m.showMinigamesList(container,{filter:'cards'}) },
         rpg: { label: 'i giochi di ruolo', load: () => import('../dashboards/rpg.js'), render: m => m.showRpg(container) },
+        party: { label: 'il party game', load: () => import('../dashboards/party.js'), render: m => m.showParty(container, options) },
         oracle: { label: 'l’Oracolo', load: () => import('../dashboards/oracle.js'), render: m => m.showOracle(container, options) },
         home: { label: 'la Taverna', load: () => import('../lobby.js'), render: (module) => module.showLobby(container) },
         minigames: { label: 'la sala giochi', load: () => import('../minigamelist.js'), render: (module) => module.showMinigamesList(container, options) },
@@ -108,7 +111,7 @@ export async function navigateTo(destination, container = document.getElementByI
                     selector: '.reading-welcome, .reading-shelf, .settings-group, .profile-glass-card, .music-player, .music-playlist, .dnd-hero, .dnd-panel'
                 });
             }
-            if (context.isCurrent() && ['multiplayer', 'mtcg', 'proxyPrinter', 'cardGames', 'cards', 'rpg', 'oracle', 'minigames', 'dnd5e', 'reading', 'cardCounter'].includes(destination)) {
+            if (context.isCurrent() && ['multiplayer', 'mtcg', 'proxyPrinter', 'cardGames', 'cards', 'rpg', 'party', 'oracle', 'minigames', 'dnd5e', 'reading', 'cardCounter'].includes(destination)) {
                 rememberDestination(destination, destination === 'minigames' ? options : {});
             }
         };

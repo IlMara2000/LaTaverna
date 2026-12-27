@@ -99,6 +99,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/party",
+      "destination": "/index.html"
+    },
+    {
       "source": "/library",
       "destination": "/index.html"
     },
