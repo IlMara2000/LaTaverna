@@ -1,0 +1,144 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Liquid Glass WebGL2 — il canvas sta dietro l'interfaccia e disegna lo sfondo
+   della taverna + il vetro (rifrazione, dispersione, edge light, frost). Gli
+   elementi DOM tracciati ricevono `.lg-gl`: restano sopra e diventano
+   trasparenti, così il vetro WebGL si vede attraverso di loro.
+   Senza `.lg-webgl-on` (WebGL2 assente, movimento ridotto, dispositivo debole)
+   questo strato è inerte e vale il vetro CSS di liquid-glass.css.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+html.lg-webgl-on body {
+    background: #0d0716 !important;
+}
+
+html.lg-webgl-on #ui {
+    isolation: isolate;
+}
+
+html.lg-webgl-on #ui > .lg-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    display: block;
+}
+
+html.lg-webgl-on #ui > #navbar-container,
+html.lg-webgl-on #ui > #sidebar-container,
+html.lg-webgl-on #ui > #app {
+    position: relative;
+    z-index: 1;
+}
+
+/* Le pagine restano trasparenti: mostra lo sfondo WebGL. I tavoli da gioco
+   conservano la loro superficie piena per leggibilità di carte e griglie. */
+html.lg-webgl-on #app,
+html.lg-webgl-on #ui .entry-page,
+html.lg-webgl-on #ui .community-page,
+html.lg-webgl-on #ui .taverna-home,
+html.lg-webgl-on #ui .minigames-lobby-wrapper,
+html.lg-webgl-on #ui .briscola-game,
+html.lg-webgl-on #ui .briscola-start,
+html.lg-webgl-on #ui .scopa-game,
+html.lg-webgl-on #ui .solitario-game,
+html.lg-webgl-on #ui .game-master-wrapper,
+html.lg-webgl-on #ui .game-setup-overlay,
+html.lg-webgl-on #ui .dnd-session,
+html.lg-webgl-on #ui .dnd-app,
+html.lg-webgl-on #ui .manual-library,
+html.lg-webgl-on #ui .reading-page,
+html.lg-webgl-on.party-mode #ui #app,
+html.lg-webgl-on.party-mode .party-bg,
+html.lg-webgl-on #ui .party-bg {
+    background: transparent !important;
+}
+
+/* Elemento tracciato dal renderer: il vetro è sul canvas, qui resta il testo */
+html.lg-webgl-on #ui :is(.lg-gl) {
+    background: transparent !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transition-property: color, transform, opacity !important;
+}
+
+/* Pulsanti chiari del Party Game: testo scuro sul vetro chiaro */
+html.lg-webgl-on #ui .lg-gl-light,
+html.lg-webgl-on #ui .lg-gl-light :is(span, b, strong) {
+    color: #1c1524 !important;
+    text-shadow: none !important;
+}
+
+/* Slider: binario e maniglia in vetro (look CSS, il WebGL non segue la maniglia) */
+html.lg-webgl-on #ui input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 28px;
+    background: transparent;
+    cursor: pointer;
+}
+
+html.lg-webgl-on #ui input[type="range"]::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 999px;
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 6%) 45%, rgb(0 0 0 / 18%)),
+        linear-gradient(90deg, rgb(123 75 192 / 62%), rgb(59 33 96 / 62%));
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 55%),
+        inset 0 -1px 0 rgb(0 0 0 / 28%),
+        0 2px 10px rgb(0 0 0 / 35%);
+}
+
+html.lg-webgl-on #ui input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -7px;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 55%);
+    background:
+        radial-gradient(circle at 32% 26%, rgb(255 255 255 / 78%), rgb(255 255 255 / 12%) 42%, transparent 60%),
+        radial-gradient(circle at 50% 60%, rgb(157 78 221 / 70%), rgb(20 14 30 / 80%));
+    box-shadow:
+        inset 0 1px 1px rgb(255 255 255 / 70%),
+        inset 0 -2px 4px rgb(0 0 0 / 35%),
+        0 4px 12px rgb(0 0 0 / 45%),
+        0 0 14px rgb(201 184 228 / 35%);
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+html.lg-webgl-on #ui input[type="range"]:hover::-webkit-slider-thumb,
+html.lg-webgl-on #ui input[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow:
+        inset 0 1px 1px rgb(255 255 255 / 85%),
+        inset 0 -2px 4px rgb(0 0 0 / 35%),
+        0 6px 16px rgb(0 0 0 / 50%),
+        0 0 20px rgb(201 184 228 / 50%);
+}
+
+html.lg-webgl-on #ui input[type="range"]::-moz-range-track {
+    height: 10px;
+    border-radius: 999px;
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 6%) 45%, rgb(0 0 0 / 18%)),
+        linear-gradient(90deg, rgb(123 75 192 / 62%), rgb(59 33 96 / 62%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%), inset 0 -1px 0 rgb(0 0 0 / 28%);
+}
+
+html.lg-webgl-on #ui input[type="range"]::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 55%);
+    background:
+        radial-gradient(circle at 32% 26%, rgb(255 255 255 / 78%), rgb(255 255 255 / 12%) 42%, transparent 60%),
+        radial-gradient(circle at 50% 60%, rgb(157 78 221 / 70%), rgb(20 14 30 / 80%));
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 70%), 0 4px 12px rgb(0 0 0 / 45%);
+}
