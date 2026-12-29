@@ -18,8 +18,9 @@ html.lg-webgl-on #ui {
 html.lg-webgl-on #ui > .lg-canvas {
     position: fixed;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
     z-index: 0;
     pointer-events: none;
     display: block;
@@ -55,8 +56,15 @@ html.lg-webgl-on #ui .party-bg {
     background: transparent !important;
 }
 
+/* Schermate di avvio e contenitori di gioco: due ID per battere
+   `#ui :is(#start-screen, ...)` di experience-worlds.css. */
+html.lg-webgl-on #ui #app :is(.briscola-start, .briscola-game, .scopa-game, .solitario-game, .game-master-wrapper, .game-setup-overlay, .dnd-session) {
+    background: transparent !important;
+}
+
 /* Elemento tracciato dal renderer: il vetro è sul canvas, qui resta il testo */
-html.lg-webgl-on #ui :is(.lg-gl) {
+html.lg-webgl-on #ui .lg-gl,
+html.lg-webgl-on #ui #app .lg-gl {
     background: transparent !important;
     background-image: none !important;
     backdrop-filter: none !important;
@@ -68,7 +76,9 @@ html.lg-webgl-on #ui :is(.lg-gl) {
 
 /* Pulsanti chiari del Party Game: testo scuro sul vetro chiaro */
 html.lg-webgl-on #ui .lg-gl-light,
-html.lg-webgl-on #ui .lg-gl-light :is(span, b, strong) {
+html.lg-webgl-on #ui #app .lg-gl-light,
+html.lg-webgl-on #ui .lg-gl-light :is(span, b, strong),
+html.lg-webgl-on #ui #app .lg-gl-light :is(span, b, strong) {
     color: #1c1524 !important;
     text-shadow: none !important;
 }

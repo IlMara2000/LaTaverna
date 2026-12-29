@@ -227,9 +227,13 @@ const GROUPS = [
             '.session-tool-switcher button', '.dnd-tabs button', '.reading-tabs button',
             '.catalog-filter button', '.game-card', '.app-back-button',
             '.manual-filter-button', '.manual-complete-button',
+            '.reading-primary', '.reading-secondary', '.reading-star',
             '.scopa-button', '.scopa-capture-choice', '.scopa-cancel-choice',
             '.solitario-control', '.briscola-exit-button', '.briscola-top-actions button',
-            '.briscola-modal-actions button', '.party-btn-ghost', '.party-chip',
+            '.briscola-icon-button', '.briscola-text-button', '.briscola-level-button',
+            '.game-level-button', '.briscola-modal-actions button',
+            '.dnd-tool-actions button', '.dnd-tools-dice button', '.dnd-ability-modes button',
+            '.party-btn-ghost', '.party-chip',
             '.party-score-chip', '.room-pill', '.learning-pill',
             '.music-playlist-select', '.music-track', '.settings-nav button',
         ].join(', '),
@@ -462,8 +466,10 @@ class GlassRenderer {
 
     _resize(dpr) {
         const c = this.canvas;
-        const w = Math.max(1, Math.round((c.clientWidth || window.innerWidth) * dpr));
-        const h = Math.max(1, Math.round((c.clientHeight || window.innerHeight) * dpr));
+        // Viewport reale, non clientHeight: su mobile/WebKit il canvas può
+        // riportare un'altezza di layout diversa da quella visibile.
+        const w = Math.max(1, Math.round((window.innerWidth || 1280) * dpr));
+        const h = Math.max(1, Math.round((window.innerHeight || 720) * dpr));
         if (c.width !== w || c.height !== h) {
             c.width = w;
             c.height = h;
@@ -483,7 +489,8 @@ class GlassRenderer {
     }
 
     _readShapes(dpr) {
-        const base = this.canvas.getBoundingClientRect();
+        // Il canvas è fisso agli angoli del viewport: l'origine è (0, 0).
+        const base = { left: 0, top: 0 };
         const out = [];
         for (const el of this.targets || []) {
             const r = el.getBoundingClientRect();
@@ -703,9 +710,27 @@ export function installAmethystLiquidGlass() {
     }
 
     function refreshPools() {
+        // Un elemento ruotato (tavoli in verticale su telefono) ha un bounding
+        // box scambiato: il canvas disegnerebbe una lastra sbagliata, quindi
+        // resta sul vetro CSS, che ruota insieme al contenuto.
+        const rotated = (el) => {
+            let node = el, depth = 0;
+            while (node && node !== document.body && depth++ < 20) {
+                const t = getComputedStyle(node).transform;
+                if (t && t !== 'none') {
+                    const m = t.match(/matrix\(([^)]+)\)/);
+                    if (m) {
+                        const p = m[1].split(',');
+                        if (Math.abs(parseFloat(p[1])) > 0.01 || Math.abs(parseFloat(p[2])) > 0.01) return true;
+                    }
+                }
+                node = node.parentElement;
+            }
+            return false;
+        };
         for (const layer of layers) {
             try {
-                layer.pool = Array.from(document.querySelectorAll(layer.selector));
+                layer.pool = Array.from(document.querySelectorAll(layer.selector)).filter((el) => !rotated(el));
             } catch {
                 layer.pool = [];
             }
@@ -802,6 +827,15 @@ export function installAmethystLiquidGlass() {
         const t0 = performance.now();
         const dpr = dprFor();
         updateTargets();
+        // WebKit a volte monta il canvas prima che il layout sia pronto: lo
+        // sfondo statico si ridisegna appena la dimensione reale cambia.
+        if (backdropRenderer && backdropCanvas) {
+            const bw = Math.max(1, Math.round(window.innerWidth * dpr));
+            const bh = Math.max(1, Math.round(window.innerHeight * dpr));
+            if (backdropCanvas.width !== bw || backdropCanvas.height !== bh) {
+                backdropRenderer.render(dpr, 0);
+            }
+        }
         for (const layer of layers) {
             const has = layer.visible.length > 0;
             if (!has && !layer.hadShapes) continue;
