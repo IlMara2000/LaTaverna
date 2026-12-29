@@ -520,7 +520,6 @@ class GlassRenderer {
         gl.viewport(0, 0, cw, ch);
         gl.disable(gl.BLEND);
         gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(this.program);
 
         const shapes = this._readShapes(dpr);
@@ -538,6 +537,34 @@ class GlassRenderer {
         });
         const count = shapes.length;
         const minDim = count ? thin : ch;
+
+        // Layer di vetro: scissor sul riquadro delle forme (+ ombra/bordo).
+        // Fuori da lì il frammento è trasparente, quindi la GPU non lo disegna:
+        // su TV e schermi larghi il risparmio è grande.
+        if (!this.opaque) {
+            if (!count) {
+                gl.disable(gl.SCISSOR_TEST);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                return 0;
+            }
+            const margin = (p.shadow ? (p.shadowDistance || 0) + (p.shadowSoftness || 0) : 0) + (p.feather || 0) + 12;
+            const m = margin * dpr;
+            const sx = Math.max(0, Math.floor(minX - m));
+            const sy = Math.max(0, Math.floor(minY - m));
+            const sw = Math.min(cw, Math.ceil(maxX + m)) - sx;
+            const shh = Math.min(ch, Math.ceil(maxY + m)) - sy;
+            if (sw <= 0 || shh <= 0) {
+                gl.disable(gl.SCISSOR_TEST);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                return 0;
+            }
+            gl.enable(gl.SCISSOR_TEST);
+            gl.scissor(sx, ch - (sy + shh), sw, shh);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+        } else {
+            gl.disable(gl.SCISSOR_TEST);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+        }
 
         const ca = cw / ch;
         const m = this.aspect >= ca ? [ca / this.aspect, 1] : [1, this.aspect / ca];
@@ -588,6 +615,7 @@ class GlassRenderer {
         gl.bindTexture(gl.TEXTURE_2D, this.tex);
         gl.uniform1i(u.uBg, 0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (!this.opaque) gl.disable(gl.SCISSOR_TEST);
         this.dirty = false;
         return count;
     }
@@ -609,6 +637,17 @@ function isLowPower() {
     if (mem <= 2) return true;
     if (cores <= 2) return true;
     return false;
+}
+
+/** GPU software (anteprime, TV senza accelerazione): parte già più lenta. */
+function isSoftwareGPU(gl) {
+    try {
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+        return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -651,12 +690,18 @@ export function installAmethystLiquidGlass() {
     let backdrop;
     try { backdrop = paintBackdrop(); } catch { return; }
 
-    // Tetto di pixel per canvas: a 1920x1080 la densità scende sotto 1 così
-    // i layer a schermo intero restano leggeri anche su GPU integrate.
-    const dprFor = () => {
+    // Tetto di pixel per canvas: su schermi larghi (TV, desktop >= 1600px) si
+    // punta a 1:1 (1920x1080 nitido, niente ingrandimento morbido); su schermi
+    // piccoli resta il budget leggero di prima. I layer di vetro possono
+    // scendere di qualità solo se la GPU non tiene il passo (quality < 1).
+    let slowMode = false;
+    let quality = 1;
+    const dprFor = (forLayer = false) => {
         const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
-        const budget = Math.sqrt(1_200_000 / Math.max(1, vw * vh));
-        return Math.max(0.6, Math.min(window.devicePixelRatio || 1, vw < 800 ? 1.25 : 1.5, budget));
+        const budgetPx = (vw >= 1600 ? 2_100_000 : 1_200_000) * (forLayer ? quality * quality : 1);
+        const budget = Math.sqrt(budgetPx / Math.max(1, vw * vh));
+        const cap = vw < 800 ? 1.25 : 1.5;
+        return Math.max(0.5, Math.min(window.devicePixelRatio || 1, cap, budget));
     };
 
     // Canvas 0: solo lo sfondo della taverna, opaco e statico (ridisegnato
@@ -671,6 +716,7 @@ export function installAmethystLiquidGlass() {
         ui.insertBefore(backdropCanvas, ui.firstChild);
         backdropRenderer = new GlassRenderer(backdropCanvas, MATERIALS.surfaces, true);
         backdropRenderer.setBackground(backdrop, backdrop.width / backdrop.height);
+        slowMode = isSoftwareGPU(backdropRenderer.gl);
         backdropRenderer.render(dprFor(), 0);
     } catch {
         backdropCanvas?.remove();
@@ -814,39 +860,102 @@ export function installAmethystLiquidGlass() {
     let raf = 0;
     let time = 0;
     let lastTs = 0;
-    let frameMs = 33; // ~30 fps: fluido e leggero
+    let lastDrawTs = 0;
+    let slowFrames = 0;
+    let probeCount = 0;
+    let lastRafTs = 0;
+    let slowRaf = 0;
+    let fastRaf = 0;
+    const minFrameMs = slowMode ? 50 : 33; // GPU software: si parte da ~20 fps
+    let frameMs = minFrameMs;
 
     function loop(ts) {
         if (!raf) return;
         raf = requestAnimationFrame(loop);
-        if (document.hidden) { lastTs = ts; return; }
+        if (document.hidden) { lastTs = ts; lastDrawTs = 0; lastRafTs = ts; return; }
+        // Cadenza reale del browser: se anche i frame in cui non disegniamo
+        // arrivano tardi, il costo è del compositing/GPU (schermo grande o TV
+        // lenta). In quel caso si alleggerisce il vetro abbassandone i pixel.
+        const rafGap = lastRafTs ? ts - lastRafTs : 16;
+        lastRafTs = ts;
+        if (rafGap > 45) {
+            fastRaf = 0;
+            if (++slowRaf >= 20 && quality > 0.6) {
+                quality = Math.max(0.6, quality - 0.1);
+                frameMs = Math.min(150, frameMs + 8);
+                slowRaf = 0;
+            }
+        } else {
+            slowRaf = Math.max(0, slowRaf - 1);
+            if (rafGap < 22 && ++fastRaf >= 180 && quality < 1) {
+                fastRaf = 0;
+                quality = Math.min(1, quality + 0.05);
+            }
+        }
         if (ts - lastTs < frameMs) return;
         const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
         lastTs = ts;
         time += dt;
         const t0 = performance.now();
-        const dpr = dprFor();
+        const backdropDpr = dprFor(false);
+        const layerDpr = dprFor(true);
         updateTargets();
         // WebKit a volte monta il canvas prima che il layout sia pronto: lo
         // sfondo statico si ridisegna appena la dimensione reale cambia.
         if (backdropRenderer && backdropCanvas) {
-            const bw = Math.max(1, Math.round(window.innerWidth * dpr));
-            const bh = Math.max(1, Math.round(window.innerHeight * dpr));
+            const bw = Math.max(1, Math.round(window.innerWidth * backdropDpr));
+            const bh = Math.max(1, Math.round(window.innerHeight * backdropDpr));
             if (backdropCanvas.width !== bw || backdropCanvas.height !== bh) {
-                backdropRenderer.render(dpr, 0);
+                backdropRenderer.render(backdropDpr, 0);
             }
         }
+        let drew = false;
         for (const layer of layers) {
             const has = layer.visible.length > 0;
             if (!has && !layer.hadShapes) continue;
             if (!layer.renderer) { layer.hadShapes = has; continue; }
-            layer.renderer.render(dpr, time);
+            layer.renderer.render(layerDpr, time);
             layer.hadShapes = has;
+            drew = true;
         }
-        // Frame pacing adattivo: su GPU lente si scende di fps, mai si blocca
+        // Frame pacing adattivo: guarda sia il tempo CPU della draw sia il
+        // tempo reale tra un frame disegnato e il successivo (che include la
+        // GPU). Su GPU lenta si abbassano gli fps, poi la risoluzione del
+        // vetro, senza mai bloccarsi.
         const cost = performance.now() - t0;
-        if (cost > 22) frameMs = Math.min(90, frameMs + 8);
-        else if (cost < 8) frameMs = Math.max(33, frameMs - 3);
+        const gap = lastDrawTs ? ts - lastDrawTs : frameMs;
+        lastDrawTs = ts;
+        if (gap > frameMs * 1.9 + 24) {
+            frameMs = Math.min(150, frameMs + 8);
+            if (++slowFrames > 45 && quality > 0.6) {
+                quality = Math.max(0.6, quality - 0.15);
+                slowFrames = 0;
+            }
+        } else {
+            slowFrames = Math.max(0, slowFrames - 1);
+            if (cost < 8 && gap < frameMs * 1.3) frameMs = Math.max(minFrameMs, frameMs - 3);
+            else if (cost > 22) frameMs = Math.min(150, frameMs + 8);
+        }
+        // Sonda GPU ogni 30 frame: gl.finish() aspetta la fine del disegno,
+        // quindi misura il lavoro vero della GPU (non solo la CPU). Se la GPU
+        // è lenta si allungano i tempi e, se serve, cala la risoluzione del
+        // vetro; quando torna veloce risale.
+        if (drew && ++probeCount >= 30) {
+            probeCount = 0;
+            const t1 = performance.now();
+            for (const layer of layers) {
+                if (layer.renderer && layer.hadShapes) {
+                    try { layer.renderer.gl.finish(); } catch { /* nulla */ }
+                }
+            }
+            const gpu = performance.now() - t1;
+            if (gpu > 10) {
+                if (quality > 0.6) quality = Math.max(0.6, quality - 0.1);
+                frameMs = Math.min(150, frameMs + 8);
+            } else if (gpu < 4 && quality < 1) {
+                quality = Math.min(1, quality + 0.05);
+            }
+        }
     }
     raf = requestAnimationFrame(loop);
 
