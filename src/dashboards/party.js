@@ -135,6 +135,11 @@ function hostIntroMarkup(pub, { admin = true } = {}) {
         <footer class="host-foot">
             <span>Vuoi mostrare la stanza su un’altra TV o Chromecast? Apri <code>${esc(links.tv)}</code></span>
             <span class="host-foot-brand">La Taverna · giochi, storie, compagnia</span>
+            <nav class="party-legal-links host-legal" aria-label="Informazioni legali">
+                <a href="/privacy">Privacy</a><span aria-hidden="true">·</span>
+                <a href="/termini">Termini</a><span aria-hidden="true">·</span>
+                <a href="/cookie">Cookie e terzi</a>
+            </nav>
         </footer>
     </div>`;
 }
@@ -859,7 +864,13 @@ function mountLanding(container, preferredGame = '', onReplace = () => {}) {
                     </div>
                 </section>
             </main>
-            <footer class="landing-foot"><span>La Taverna · giochi, storie, compagnia</span><span>Serve solo il browser: funziona su telefoni in 4G e sulla rete di casa.</span></footer>
+            <footer class="landing-foot"><span>La Taverna · giochi, storie, compagnia</span><span>Serve solo il browser: funziona su telefoni in 4G e sulla rete di casa.</span>
+                <nav class="party-legal-links landing-legal" aria-label="Informazioni legali">
+                    <a href="/privacy">Privacy</a><span aria-hidden="true">·</span>
+                    <a href="/termini">Termini</a><span aria-hidden="true">·</span>
+                    <a href="/cookie">Cookie e terzi</a>
+                </nav>
+            </footer>
         </div>`;
 
         container.querySelector('[data-action="back-rpg"]').onclick = () => navigateTo('rpg', container);
@@ -1323,6 +1334,11 @@ function mountPlayer(container, code, { name: presetName = '' } = {}) {
                 </form>
                 <p class="phone-hint">Il codice e il link sono sulla TV: <code>${esc(links.player)}</code></p>
                 <button type="button" class="party-btn party-btn-ghost party-btn-wide" data-action="back-rpg">← Torna ai giochi di ruolo</button>
+                <nav class="party-legal-links phone-legal" aria-label="Informazioni legali">
+                    <a href="/privacy">Privacy</a><span aria-hidden="true">·</span>
+                    <a href="/termini">Termini</a><span aria-hidden="true">·</span>
+                    <a href="/cookie">Cookie e terzi</a>
+                </nav>
             </div>`;
         root.querySelector('[data-action="back-rpg"]').onclick = () => { destroy(); navigateTo('rpg', container); };
         root.querySelector('#phone-join-form').onsubmit = event => {

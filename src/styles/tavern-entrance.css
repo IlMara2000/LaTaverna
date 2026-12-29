@@ -38,6 +38,11 @@
 #ui .is-opening .tavern-door-arrow { display: none; }
 @keyframes tavern-arrow-nudge { 0%, 100% { transform: translateX(-3px) rotate(-3deg); } 50% { transform: translateX(3px) rotate(2deg); } }
 #ui .tavern-door-status { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+/* Link legali sempre raggiungibili già dalla porta, prima di entrare. */
+#ui .tavern-door-legal { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 5; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 8px; width: max-content; max-width: calc(100vw - 24px); padding: 2px 14px; border: 1px solid #c3a97766; border-radius: 999px; background: #140e1bd9; color: #d9c7ec; font-family: Manrope, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 12px; line-height: 1.3; }
+#ui .tavern-door-legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: #f2e7d7; text-decoration: underline; text-underline-offset: 3px; }
+#ui .tavern-door-legal a:hover, #ui .tavern-door-legal a:focus-visible { color: #ffffff; }
+#ui .tavern-door-legal span { color: #b99b6b; }
 #ui .tavern-entrance.is-busy .tavern-door-status { top: 16px; left: 50%; bottom: auto; z-index: 6; width: auto; height: auto; max-width: 90vw; padding: 10px 16px; transform: translateX(-50%); clip-path: none; overflow: visible; border: 1px solid #c3a977b8; border-radius: 999px; background: #1b121eee; color: #f4e7cf; font-size: 13px; line-height: 1.4; text-align: center; box-shadow: 0 6px 20px #08050a99; }
 #ui .tavern-auth-page { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; background: linear-gradient(#130d1b60, #130d1ba6), url('/assets/entrance/interior.webp') center / cover; }
 #ui .tavern-auth-page .auth-panel { max-width: 410px; background: #1b121eef !important; border: 2px solid #95745f77; box-shadow: 0 20px 80px #08060ce6, inset 0 0 0 5px #b7976e0d; padding: 28px 32px; }

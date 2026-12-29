@@ -30,6 +30,11 @@ export function renderTavernEntrance(container, onEnter) {
                     </div>
                 </div>
             </div>
+            <nav class="tavern-door-legal" aria-label="Informazioni legali">
+                <a href="/privacy">Privacy</a><span aria-hidden="true">·</span>
+                <a href="/termini">Termini</a><span aria-hidden="true">·</span>
+                <a href="/cookie">Cookie e terzi</a>
+            </nav>
             <p class="tavern-door-status" role="status" aria-live="polite"></p>
         </section>`;
     const scene = container.querySelector('.tavern-entrance');
