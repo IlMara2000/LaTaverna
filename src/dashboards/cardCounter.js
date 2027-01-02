@@ -1,4 +1,4 @@
-import { PRESETS, createMatch, changeScore, changeCommanderDamage, addExtraCounter, changeExtraCounter, removeExtraCounter, loadMatch, saveMatch } from '../services/cardCounter.js';
+import { PRESETS, createMatch, changeScore, changeCommanderDamage, hasLethalCommanderDamage, addExtraCounter, changeExtraCounter, removeExtraCounter, loadMatch, saveMatch } from '../services/cardCounter.js';
 import { navigateTo } from '../services/appNavigation.js';
 import { updateSidebarContext } from '../components/layout/Sidebar.js';
 import { getCachedAppPreference } from '../services/appPreferences.js';
@@ -40,7 +40,7 @@ export function showCardCounter(container, options = {}) {
     const saved = loadMatch(storage);
     let state = saved || createMatch(PRESETS[options.preset] ? options.preset : 'commander');
     let playing = false, suppressClickUntil = 0, coinTimer;
-    const presses = new Map(), lethalCards = new Map();
+    const presses = new Map(), lethalCards = new Map(), sources = new Map(), slots = new Map();
     let hold = null, cornerHold = null;
     const root = document.createElement('section');
     root.className = 'card-counter';
@@ -117,15 +117,29 @@ export function showCardCounter(container, options = {}) {
     }
     const counterLabel = kind => kind === 'commander' ? 'Danni da comandante' : 'Danni da veleno';
     const counterLimit = kind => kind === 'commander' ? COMMANDER_LIMIT : POISON_LIMIT;
-    // Un solo comandante per card: il primo avversario nell'ordine di tavolo.
-    const commanderSource = index => index === 0 ? 1 : 0;
+    // Ogni coppia (chi infligge, chi subisce) ha il suo conteggio: il giocatore
+    // sceglie l'avversario e il comandante (comandante o partner) da conteggiare.
+    function sourceFor(index) {
+        const stored = sources.get(index);
+        if (stored !== undefined && stored !== index && state.players[stored]) return stored;
+        return index === 0 ? 1 : 0;
+    }
+    const slotFor = index => slots.get(index) || 0;
+    function commanderRows(index) {
+        const pairs = state.players[index]?.commanderDamage || [];
+        return pairs.flatMap((pair, source) => pair.map((value, slot) => ({ source, slot, value })))
+            .filter(row => row.value > 0 && row.source !== index);
+    }
     function counterValue(index, kind) {
         const player = state.players[index];
-        if (kind === 'commander') return Math.min(player.commanderDamage?.[commanderSource(index)]?.[0] || 0, COMMANDER_LIMIT);
+        if (kind === 'commander') return Math.min(player.commanderDamage?.[sourceFor(index)]?.[slotFor(index)] || 0, COMMANDER_LIMIT);
         return Math.min(player.counters.find(c => c.name === 'Veleno')?.value || 0, POISON_LIMIT);
     }
     function counterAria(index, kind) {
-        return `${counterLabel(kind)} di ${state.players[index].name}: ${counterValue(index, kind)} su ${counterLimit(kind)}. Tocca per aumentare, tieni premuto per diminuire.`;
+        const who = kind === 'commander'
+            ? `${counterLabel(kind)} ${slotFor(index) + 1} di ${state.players[sourceFor(index)].name} a ${state.players[index].name}`
+            : `${counterLabel(kind)} di ${state.players[index].name}`;
+        return `${who}: ${counterValue(index, kind)} su ${counterLimit(kind)}. Tocca per aumentare, tieni premuto per diminuire.`;
     }
     function cornerMarkup(index, kind) {
         const value = counterValue(index, kind);
@@ -133,6 +147,13 @@ export function showCardCounter(container, options = {}) {
             <span class="counter-drawer" aria-hidden="true"><span data-drawer-value>${value}</span></span>
             <span class="counter-corner-icon" aria-hidden="true">${kind === 'commander' ? COMMANDER_ICON : POISON_ICON}</span>
         </button>`;
+    }
+    function sourceMarkup(index) {
+        const source = sourceFor(index), slot = slotFor(index);
+        return `<div class="counter-damage-source">
+            <select data-source aria-label="Avversario che infligge danni da comandante a ${escape(state.players[index].name)}">${state.players.map((p, j) => j === index ? '' : `<option value="${j}" ${j === source ? 'selected' : ''}>${escape(p.name)}</option>`).join('')}</select>
+            <button type="button" data-slot aria-label="Cambia comandante o partner di ${escape(state.players[source].name)}" title="Comandante o partner">${slot ? 'Partner' : 'Comandante'}</button>
+        </div>`;
     }
     function paintValue(index) {
         const el = find(`[data-player="${index}"] [data-value]`);
@@ -142,14 +163,17 @@ export function showCardCounter(container, options = {}) {
         el.textContent = value.toLocaleString('it-IT');
         el.setAttribute('aria-label', `${state.players[index].name}, ${PRESETS[state.preset].label}: ${value}`);
     }
-    // Card letale: 21 danni da comandante oppure 10 veleno.
+    // Card letale: 21 danni da comandante da un singolo avversario oppure 10 veleno.
     const threatOf = index => state.preset !== 'commander' ? ''
-        : counterValue(index, 'commander') >= COMMANDER_LIMIT ? 'commander'
+        : hasLethalCommanderDamage(state.players[index]) ? 'commander'
         : counterValue(index, 'poison') >= POISON_LIMIT ? 'poison' : '';
     function renderSummary() {
         const rows = state.players.map((player, i) => ({ player, i, threat: threatOf(i) })).filter(row => row.threat);
         summaryList.innerHTML = rows.length
-            ? rows.map(({ player, i, threat }) => `<li class="counter-summary-row"><span class="counter-summary-who"><strong>${escape(player.name)}</strong><span class="counter-summary-stats">Vita ${player.value} · Danni subiti ${Math.max(0, state.initial - player.value)}</span><span class="counter-summary-counters">Commander ${counterValue(i, 'commander')}/21 · Veleno ${counterValue(i, 'poison')}/10</span></span><span class="counter-summary-reason counter-summary-reason--${threat}">${threat === 'commander' ? '21 danni da comandante' : '10 veleno'}</span></li>`).join('')
+            ? rows.map(({ player, i, threat }) => {
+                const cmd = commanderRows(i).map(row => `${escape(state.players[row.source].name)}${row.slot ? ' (partner)' : ''} ${row.value}/21`).join(' · ') || 'nessuno';
+                return `<li class="counter-summary-row"><span class="counter-summary-who"><strong>${escape(player.name)}</strong><span class="counter-summary-stats">Vita ${player.value} · Danni subiti ${Math.max(0, state.initial - player.value)}</span><span class="counter-summary-counters">Comandante: ${cmd} · Veleno ${counterValue(i, 'poison')}/10</span></span><span class="counter-summary-reason counter-summary-reason--${threat}">${threat === 'commander' ? '21 danni da comandante' : '10 veleno'}</span></li>`;
+            }).join('')
             : '<li class="counter-summary-empty">Nessun giocatore eliminato: la partita continua.</li>';
     }
     function openSummary() {
@@ -187,10 +211,12 @@ export function showCardCounter(container, options = {}) {
     // Le icone d'angolo: pressione normale aggiunge, pressione prolungata toglie.
     function changeCounter(index, kind, delta) {
         if (state.preset !== 'commander') return;
-        const value = counterValue(index, kind);
+        const value = kind === 'commander'
+            ? state.players[index].commanderDamage?.[sourceFor(index)]?.[slotFor(index)] || 0
+            : counterValue(index, kind);
         if (delta > 0 ? value >= counterLimit(kind) : value <= 0) return;
         // Il danno da comandante scala anche il totale vita, come da regole.
-        if (kind === 'commander') { state = changeCommanderDamage(state, index, commanderSource(index), 0, delta, true); paintValue(index); }
+        if (kind === 'commander') { state = changeCommanderDamage(state, index, sourceFor(index), slotFor(index), delta, true); paintValue(index); }
         else {
             let poison = state.players[index].counters.find(c => c.name === 'Veleno');
             if (!poison) { state = structuredClone(state); poison = { id: crypto.randomUUID(), name: 'Veleno', value: 0, step: 1 }; state.players[index].counters.push(poison); }
@@ -199,15 +225,20 @@ export function showCardCounter(container, options = {}) {
         paintCounter(index, kind); persist(); announce(state.log.at(-1));
     }
     // Conferma prima di azzerare: un tocco accidentale non deve cancellare nulla.
-    const playerCounters = index => ({
-        damage: state.players[index].commanderDamage?.[commanderSource(index)]?.[0] || 0,
-        poison: state.players[index].counters.find(c => c.name === 'Veleno')?.value || 0
-    });
+    const playerCounters = index => {
+        const rows = commanderRows(index);
+        return {
+            rows,
+            damage: rows.reduce((sum, row) => sum + row.value, 0),
+            poison: state.players[index].counters.find(c => c.name === 'Veleno')?.value || 0
+        };
+    };
     function openResetConfirm(index) {
-        const player = state.players[index], { damage, poison } = playerCounters(index);
+        const player = state.players[index], { rows, damage, poison } = playerCounters(index);
         if (!damage && !poison) return;
         resetPending = index;
-        resetText.textContent = `${player.name}: danno da comandante ${damage}/21, veleno ${poison}/10. La vita torna a ${player.value + damage}.`;
+        const detail = rows.map(row => `${state.players[row.source].name}${row.slot ? ' (partner)' : ''} ${row.value}`).join(', ');
+        resetText.textContent = `${player.name}: danno da comandante ${damage ? `${damage} (${detail}; limite 21 per singolo avversario)` : '0'}, veleno ${poison}/10. La vita torna a ${player.value + damage}.`;
         resetDialog.showModal();
         find('[data-reset-cancel]').focus();
     }
@@ -222,10 +253,10 @@ export function showCardCounter(container, options = {}) {
     }
     // Azzera i contatori di un giocatore e restituisce la vita scalata dal comandante.
     function clearPlayerCounters(index) {
-        const { damage, poison } = playerCounters(index);
+        const { rows, damage, poison } = playerCounters(index);
         if (!damage && !poison) return false;
         const poisonId = state.players[index].counters.find(c => c.name === 'Veleno')?.id;
-        if (damage) state = changeCommanderDamage(state, index, commanderSource(index), 0, -damage, true);
+        for (const row of rows) state = changeCommanderDamage(state, index, row.source, row.slot, -row.value, true);
         if (poison && poisonId) state = changeScore(state, index, -poison, poisonId);
         paintValue(index); paintCounter(index, 'commander'); paintCounter(index, 'poison');
         return true;
@@ -278,7 +309,7 @@ export function showCardCounter(container, options = {}) {
             const value = player.value, label = PRESETS[state.preset].label;
             const extras = player.extras || [];
             const chips = extras.length ? `<div class="counter-extras" aria-label="Altri danni">${extras.map(c => `<span class="counter-extra-chip"><span>${escape(c.name)}</span><b>${c.value}/${c.limit}</b></span>`).join('')}</div>` : '';
-            const corners = state.preset === 'commander' ? `<div class="counter-corners">${cornerMarkup(i, 'commander')}<button type="button" class="counter-reset" data-reset aria-label="Azzera veleno e danno da comandante di ${escape(player.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>${cornerMarkup(i, 'poison')}</div>` : '';
+            const corners = state.preset === 'commander' ? `<div class="counter-corners">${cornerMarkup(i, 'commander')}${sourceMarkup(i)}<button type="button" class="counter-reset" data-reset aria-label="Azzera veleno e danno da comandante di ${escape(player.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>${cornerMarkup(i, 'poison')}</div>` : '';
             return `<article class="counter-player" data-player="${i}" aria-label="${escape(player.name)}">
                 ${chips}
                 <div class="counter-face"><button type="button" class="counter-tap" data-delta="-1" aria-label="Riduci ${escape(label)} di ${escape(player.name)}"><small data-count="-1"></small><span>−</span></button>
@@ -296,7 +327,7 @@ export function showCardCounter(container, options = {}) {
         event.preventDefault();
         try { state = createMatch(form.elements.preset.value, Number(form.elements.players.value), Number(form.elements.initial.value)); }
         catch (error) { announce(error.message); return; }
-        clearFeedback(); playing = true; summaryShown = false; if (summaryMenu.open) summaryMenu.close(); render(); persist(); find('[data-menu]').focus();
+        clearFeedback(); sources.clear(); slots.clear(); playing = true; summaryShown = false; if (summaryMenu.open) summaryMenu.close(); render(); persist(); find('[data-menu]').focus();
     };
     find('[data-home]').onclick = () => navigateTo(options.returnTo === 'magic' ? 'magic' : 'mtcg', container);
     find('[data-resume]').onclick = () => { playing = true; summaryShown = false; render(); find('[data-menu]').focus(); };
@@ -400,11 +431,22 @@ export function showCardCounter(container, options = {}) {
         const button = event.target.closest('button'); if (!button || button.disabled || Date.now() < suppressClickUntil) return;
         const i = Number(button.closest('[data-player]').dataset.player);
         if (button.hasAttribute('data-reset')) { openResetConfirm(i); return; }
+        if (button.hasAttribute('data-slot')) {
+            slots.set(i, (slots.get(i) || 0) ? 0 : 1);
+            clearFeedback(); render();
+            find(`[data-player="${i}"] [data-slot]`)?.focus({ preventScroll: true });
+            return;
+        }
         if (button.hasAttribute('data-counter')) { changeCounter(i, button.dataset.counter, 1); return; }
         if (!button.hasAttribute('data-delta')) return;
         const delta = Number(button.dataset.delta);
         applyDelta(i, delta);
         find(`[data-player="${i}"] [data-delta="${delta}"]`)?.focus({ preventScroll: true });
+    };
+    area.onchange = event => {
+        if (!event.target.matches('[data-source]')) return;
+        const i = Number(event.target.closest('[data-player]').dataset.player);
+        sources.set(i, Number(event.target.value)); clearFeedback(); render();
     };
     area.addEventListener('pointerdown', event => {
         const counter = event.target.closest('[data-counter]');

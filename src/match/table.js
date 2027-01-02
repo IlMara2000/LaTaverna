@@ -214,13 +214,26 @@ function choiceHtml(choice, selection) {
   </section>`;
 }
 
+// Danni da comandante per singolo avversario: una voce per chi infligge,
+// senza sommare avversari diversi. Accetta anche il vecchio oggetto {uid: valore}.
+function commanderEntries(commanderDamage) {
+  if (Array.isArray(commanderDamage)) {
+    return commanderDamage
+      .map(row => ({ label: row.label || '', value: Number(row.value) || 0, lethal: Boolean(row.lethal) }))
+      .filter(row => row.value > 0);
+  }
+  return Object.entries(commanderDamage || {})
+    .map(([key, value]) => ({ label: key, value: Number(value) || 0, lethal: Number(value) >= 21 }))
+    .filter(row => row.value > 0);
+}
+
 function opponentHeadHtml(foe) {
   if (!foe) return '<div class="mt-opponent-head"><span>In attesa di un avversario</span></div>';
-  const commandDamage = Math.max(0, ...Object.values(foe.commanderDamage || {}).map(Number));
+  const cmd = commanderEntries(foe.commanderDamage);
   return `<div class="mt-opponent-head${foe.eliminated ? ' is-out' : ''}">
     <span class="mt-opponent-head__name">${esc(foe.name)}</span>
     <span class="mt-opponent-head__life"><b>${esc(foe.life)}</b> ♥</span>
-    ${commandDamage > 0 ? `<span class="mt-opponent-head__cmd">CMD ${commandDamage}/21</span>` : ''}
+    ${cmd.length ? `<span class="mt-opponent-head__cmd">${cmd.map(row => `CMD ${esc(row.label)} ${row.value}/21`).join(' · ')}</span>` : ''}
     <span class="mt-opponent-head__count">${foe.cards.length} in campo · ${foe.handCount ?? '?'} in mano · ${foe.graveyardCount ?? 0} al cimitero</span>
   </div>`;
 }
@@ -336,6 +349,7 @@ export function showMatchTable(host, options = {}) {
     own: options.own || [],
     hand: options.hand || [],
     opponents: options.opponents || [],
+    commanderDamage: options.commanderDamage || [],
     activeOpponentId: options.opponents?.[0]?.id || null,
     commands: options.commands || '',
     zones: options.zones || null,
@@ -505,8 +519,10 @@ export function showMatchTable(host, options = {}) {
       if (state.lastMana !== undefined && mana !== state.lastMana) flash(slots.vitals, 'is-mana');
       state.lastMana = mana;
       const lost = state.life !== '' && state.lastLife !== '' && Number(state.life) < Number(state.lastLife);
+      const ownCmd = commanderEntries(state.commanderDamage).map(row => `${row.label} ${row.value}/21`).join(' · ');
       slots.vitals.textContent = [
         state.life === '' ? '' : `Vite ${state.life}`,
+        ownCmd ? `Comandante: ${ownCmd}` : '',
         state.mana ? `Riserva ${state.mana}` : '',
       ].filter(Boolean).join(' · ');
       if (lost) {
@@ -943,6 +959,7 @@ export function showMatchTable(host, options = {}) {
       let barChanged = false;
       if (next.own) { state.own = next.own; changed = true; }
       if (next.hand) { state.hand = next.hand; changed = true; }
+      if (next.commanderDamage !== undefined) { state.commanderDamage = next.commanderDamage; barChanged = true; }
       if (next.opponents) {
         state.opponents = next.opponents;
         if (!state.opponents.some(foe => foe.id === state.activeOpponentId)) {

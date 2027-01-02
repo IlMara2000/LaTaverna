@@ -227,7 +227,7 @@ body.magic-table-active .floating-trigger { display: none !important; }
    in chiaro: due modi per dire «questo è un numero». Ora tutti i contatori
    della testata sono testo, con le cifre a larghezza fissa; il rosso resta
    solo dove c'è qualcosa da temere. */
-.mt-opponent-head__cmd { color: #ffb4b4; font-size: calc(1.3 * var(--u)); font-variant-numeric: tabular-nums; }
+.mt-opponent-head__cmd { color: #ffb4b4; font-size: calc(1.3 * var(--u)); font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
 .mt-opponent-head__count { margin-inline-start: auto; font-size: calc(1.3 * var(--u)); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
 
 /* ─────────────────── la mano: striscia di miniature ───────────────────
@@ -1013,6 +1013,8 @@ body.magic-table-active .floating-trigger { display: none !important; }
 .mt-table .mt-menu__item { font-size: max(11px, calc(1.7 * var(--u))); }
 .mt-table .mt-opponent-head { font-size: max(11px, calc(1.5 * var(--u))); }
 .mt-table :is(.mt-opponent-head__count, .mt-opponent-head__cmd) { font-size: max(10px, calc(1.3 * var(--u))); }
+.mt-table .mp-own-cmd { display: none; margin: 0; color: #ffb4b4; font-size: max(10px, calc(1.15 * var(--u))); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .mt-table .mp-own-cmd { display: block; } }
 .mt-table .mt-opponent-head__life { font-size: max(12px, calc(1.9 * var(--u))); }
 .mt-table .mt-opponent-head__life :is(b, strong) { font-size: max(12px, calc(1.9 * var(--u))); }
 .mt-table .mt-opponents__stat { font-size: max(10px, calc(1.2 * var(--u))); }

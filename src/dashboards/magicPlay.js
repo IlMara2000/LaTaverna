@@ -1235,18 +1235,17 @@ export function showMagicPlay(container, options = {}) {
             <header class="mp-hud">
                 <div><span class="mp-overline">TURNO ${current.turn} · ${esc(PHASE_LABEL[current.phase] || current.phase)}</span>
                 <strong>${current.activePlayer === clientId ? 'Tocca a te' : `Tocca a ${esc(activeName)}`}</strong>
-                <small>Vite ${mine.life} · mano ${mine.hand.length} · grimorio ${mine.library.length}${(() => { const cmd = Math.max(0, ...Object.values(mine.commanderDamage || {})); return cmd > 0 ? ` · Cmd ${cmd}/21` : ''; })()}${current.pendingDiscard && mine.hand.length > 7 ? ' · devi scartare' : ''}</small></div>
+                <small>Vite ${mine.life} · mano ${mine.hand.length} · grimorio ${mine.library.length}${commanderLabel(mine) ? ` · ${commanderLabel(mine)}` : ''}${current.pendingDiscard && mine.hand.length > 7 ? ' · devi scartare' : ''}</small></div>
                 <div class="mp-row">${phaseButton(mine)}<button type="button" class="mp-small" data-leave>Lascia il tavolo</button></div>
             </header>
             ${mulliganPanel()}
             <div class="mp-opponents">${opponents.map(id => {
                 const foe = current.playersData[id];
-                const cmd = Math.max(0, ...Object.values(foe.commanderDamage || {}));
-                const cmdLabel = cmd > 0 ? ` · Cmd ${cmd}/21` : '';
+                const cmdLabel = commanderLabel(foe) ? ` · ${commanderLabel(foe)}` : '';
                 return `<article class="mp-opponent"><header><strong>${esc(nameOf(id))}</strong><span>${foe.life} vite${cmdLabel}</span></header>${board(foe.battlefield, false)}</article>`;
             }).join('')}</div>
             <div class="mp-own">
-                <header><strong>Il tuo campo</strong><span>${mine.life} vite${(() => { const cmd = Math.max(0, ...Object.values(mine.commanderDamage || {})); return cmd > 0 ? ` · Cmd ${cmd}/21` : ''; })()}</span></header>
+                <header><strong>Il tuo campo</strong><span>${mine.life} vite${commanderLabel(mine) ? ` · ${commanderLabel(mine)}` : ''}</span></header>
                 ${board(mine.battlefield, true)}
             </div>
             <div class="mp-mana">
@@ -1372,6 +1371,38 @@ export function showMagicPlay(container, options = {}) {
         closeCardZoom();
     };
 
+    // Danni da comandante divisi per chi li infligge: ogni comandante resta un
+    // conteggio a sé, con il nome del giocatore proprietario.
+    const commanderDamageRows = data => {
+        const current = gameState();
+        const rows = Object.entries(data?.commanderDamage || {})
+            .map(([key, value]) => ({ key, value: Number(value) || 0 }))
+            .filter(row => row.value > 0)
+            .map(row => {
+                let ownerId = '';
+                let commanderName = '';
+                for (const id of current?.players || []) {
+                    const d = current.playersData?.[id] || {};
+                    const zones = [d.commandZone, d.battlefield, d.graveyard, d.exile, d.hand];
+                    const card = zones.flat().find(item => item && (String(item.uid) === row.key || idOf(item) === row.key));
+                    if (card) { ownerId = id; commanderName = String(card.name || ''); break; }
+                }
+                return { ...row, ownerId, commanderName };
+            });
+        const ownerCount = new Map();
+        rows.forEach(row => ownerCount.set(row.ownerId, (ownerCount.get(row.ownerId) || 0) + 1));
+        return rows.map(row => {
+            const name = row.ownerId ? nameOf(row.ownerId) : row.key;
+            return {
+                label: (ownerCount.get(row.ownerId) || 0) > 1 && row.commanderName && row.commanderName !== name
+                    ? `${name} · ${row.commanderName}` : name,
+                value: row.value,
+                lethal: row.value >= MATCH_RULES.commanderDamageLethal
+            };
+        });
+    };
+    const commanderLabel = data => commanderDamageRows(data).map(row => `Cmd ${row.label} ${row.value}/21`).join(' · ');
+
     // Le liste che il tavolo legge. Gli avversari restano separati: il selettore
     // mostra quello attivo, così le carte di due giocatori non si mescolano.
     const tableView = current => {
@@ -1389,6 +1420,7 @@ export function showMagicPlay(container, options = {}) {
             ? { ...card, power: String(statValue(card, 'power')), toughness: String(statValue(card, 'toughness')) }
             : card);
         return {
+            commanderDamage: commanderDamageRows(mine),
             own: (mine.battlefield || []).map(conStatistiche),
             hand: mine.hand || [],
             opponents: current.players
@@ -1400,7 +1432,7 @@ export function showMagicPlay(container, options = {}) {
                         eliminated: Boolean(data.eliminated), cards: (data.battlefield || []).map(conStatistiche),
                         handCount: (data.hand || []).length,
                         graveyardCount: (data.graveyard || []).length,
-                        commanderDamage: data.commanderDamage || {}
+                        commanderDamage: commanderDamageRows(data)
                     };
                 }),
             // Cimiteri, esilio e zona di comando: in Commander sono parte del
@@ -1520,6 +1552,7 @@ export function showMagicPlay(container, options = {}) {
         // tendina fissa era uno dei comandi che ingombravano per niente.
         const legali = engineMeta(current).actions;
         const serveBersaglio = Array.isArray(legali) && legali.some(action => action?.requiresTarget);
+        const ownCmd = commanderDamageRows(mine).map(row => `${row.label} ${row.value}/21`).join(' · ');
         // La colonna di comando è tre cose: vita, comandante, tasto del turno.
         // Tutto il resto resta sotto, in una striscia che parla solo se ha
         // qualcosa da dire.
@@ -1530,6 +1563,7 @@ export function showMagicPlay(container, options = {}) {
                 ${phaseButton(mine)}
             </div>
             <div class="mp-aux">
+                ${ownCmd ? `<p class="mp-own-cmd">Comandante: ${esc(ownCmd)}</p>` : ''}
                 ${discard}
                 ${manaRow}
                 <p id="play-notice" class="mp-notice" role="status" aria-live="polite" title="${esc(notice)}">${esc(notice)}</p>
@@ -1700,6 +1734,7 @@ export function showMagicPlay(container, options = {}) {
                 own: views.own,
                 hand: views.hand,
                 opponents: views.opponents,
+                commanderDamage: views.commanderDamage,
                 commands: commandsMarkup(),
                 zones: views.zones,
                 status: views.status,
@@ -1726,7 +1761,7 @@ export function showMagicPlay(container, options = {}) {
         }
         if (table.update({
             own: views.own, hand: views.hand, opponents: views.opponents,
-            commands: commandsMarkup(), zones: views.zones,
+            commanderDamage: views.commanderDamage, commands: commandsMarkup(), zones: views.zones,
             status: views.status, mana: views.mana, life: views.life,
             phases: meta.phases, priority: meta.priority, priorityMine: meta.priorityMine,
             actions: meta.actions || [], stack: meta.stack, pendingChoice: meta.pendingChoice
